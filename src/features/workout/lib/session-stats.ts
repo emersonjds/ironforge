@@ -45,7 +45,9 @@ export function deltaVsPrevious(opts: {
   planExerciseId: string;
 }) {
   return _deltaVsPrevious({
-    currentSets: opts.currentSets,
+    currentSets: opts.currentSets
+      .filter((set) => set.planExerciseId === opts.planExerciseId)
+      .map((set) => ({ ...set, exerciseId: opts.planExerciseId })),
     previousSets: opts.previousSets,
     exerciseId: opts.planExerciseId,
   });
