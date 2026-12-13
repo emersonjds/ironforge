@@ -43,6 +43,36 @@ the profile and coach guidance screens.
 An active session counts as synced when the API knows it (`syncedAt` set) and all its sets are
 synced; the server keeps it open and `reconcileActiveSession` resumes it on the next sign-in.
 
+While the sync runs, `useSignOutWithSyncGuard` exposes `syncing`: the "Sair da conta" button
+shows a spinner and is disabled.
+
+## Pending finish retry rules
+
+- **Server session id.** Each `pendingFinishes` entry stores `serverSessionId` (null while
+  unknown). It is set at `endSession` when the start already resolved, or later when the original
+  `startSessionRequest` resolves after the workout ended. On retry with a null id, the store waits
+  for the original start, then calls `startSessionRequest` with the original payload
+  (`assignedPlanId`, `planDayId`, `startedAt`) and stores the returned id; then sets, then finish.
+- **Set marking.** A set confirmed by the API is marked synced (and `createdOnServer`) both in the
+  active session and inside any pending finish with the same set id.
+- **409.** `SET_ALREADY_EXISTS` on POST counts as synced; if the set was edited, the edit is sent
+  with PATCH right after.
+- **POST vs PATCH.** Each set tracks `createdOnServer` (false when logged locally, true when the
+  API confirmed it or the session was adopted from the server). A set never created is POSTed even
+  after an edit; an edited set whose PATCH answers 404 falls back to POST.
+- **Single flight.** `syncPendingWork` shares one in-flight promise; concurrent callers await it.
+- **Triggers.** Sign-out guard; authenticated boot once the workout store hydrated; and every
+  return of the app to the foreground (`AppState` "active"). The app has no NetInfo dependency, so
+  there is no connectivity trigger; foreground is the proxy.
+
+## Accepted data loss: account switch
+
+When a different student signs in on the same device, `signIn` purges the previous owner's data,
+including any `pendingFinishes` still unsynced. Accepted: the new student's tokens cannot upload
+another student's workouts, and keeping them on disk would leave the previous student's health
+data readable by the new one. The previous student was warned by the sign-out guard before
+choosing "Sair mesmo assim"; the only unwarned path is a 401 expiry followed by a different login.
+
 ## Purge epoch
 
 `purgeUserData` increments an epoch before resetting anything. Writers that await before
@@ -53,4 +83,6 @@ student's data.
 
 ## Tests
 
-`tests/unit/features/auth/purge-user-data.test.ts`, `tests/unit/features/auth/sign-out-guard.test.ts`.
+`tests/unit/features/auth/purge-user-data.test.ts`, `tests/unit/features/auth/sign-out-guard.test.ts`,
+`tests/unit/features/workout/store.test.ts` (pending finish retry),
+`tests/unit/features/workout/pending-work-sync.test.ts`.
