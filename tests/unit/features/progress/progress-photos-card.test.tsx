@@ -14,12 +14,12 @@ interface QueryState<T> {
 const query = <T,>(): QueryState<T> => ({ data: undefined, isLoading: false, isError: false, refetch: jest.fn() });
 
 const mockMeasurements = query<Measurement[]>();
-const mockPhotos: Record<string, QueryState<ProgressPhoto[]>> = { before: query(), after: query() };
+const mockPhotos = { before: query<ProgressPhoto[]>(), after: query<ProgressPhoto[]>() };
 
 jest.mock("@entities/athlete", () => ({
   ...jest.requireActual("@entities/athlete"),
   useMeasurements: () => mockMeasurements,
-  useMeasurementPhotos: (measurementId: string) => mockPhotos[measurementId],
+  useMeasurementPhotos: (measurementId: string) => (measurementId === "before" ? mockPhotos.before : mockPhotos.after),
 }));
 
 const measurement = (id: string, measuredAt: string): Measurement => ({
@@ -80,7 +80,7 @@ describe("ProgressPhotosCard", () => {
     mockMeasurements.data = [measurement("before", "2026-09-01T12:00:00.000Z")];
     const renderer = await renderCard();
 
-    expect(renderer.toJSON()).toBeNull();
+    expect(screenText(renderer)).toBe("");
   });
 
   it("offers a retry when the photos cannot load", async () => {

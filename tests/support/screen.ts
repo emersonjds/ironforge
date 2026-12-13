@@ -27,3 +27,12 @@ export const press = async (renderer: ReactTestRenderer, labelOrText: string): P
     await onPress();
   });
 };
+
+export const typeText = async (renderer: ReactTestRenderer, text: string): Promise<void> => {
+  const onChangeText = renderer.root.findAll((node) => typeof node.props.onChangeText === "function")[0]?.props
+    .onChangeText;
+  if (typeof onChangeText !== "function") throw new Error("nothing to type into");
+  await act(async () => {
+    onChangeText(text);
+  });
+};

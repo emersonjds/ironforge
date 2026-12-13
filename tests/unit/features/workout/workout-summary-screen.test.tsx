@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from "@lib/storage/keys";
 import type { SetLog } from "@entities/session";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { WorkoutSummaryScreen } from "@features/workout/screens/workout-summary-screen";
-import { press, screenText } from "../../../support/screen";
+import { press, screenText, typeText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -89,7 +89,7 @@ describe("WorkoutSummaryScreen", () => {
 
     const input = renderer.root.findByType(TextInput);
     expect(input.props.value).toBe("Ombro bem");
-    await act(async () => input.props.onChangeText("Cansado hoje"));
+    await typeText(renderer, "Cansado hoje");
     await press(renderer, "CONCLUIR SESSÃO");
     const stored = JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.lastFinishedSession)) ?? "null");
     expect(stored.notes).toBe("Cansado hoje");

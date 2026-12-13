@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import type { Measurement } from "@entities/athlete";
 import type { Session } from "@entities/session";
 import type { PersonalRecordEntry, WeekSummary } from "@entities/load-history";
-import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
 import { useAuthStore } from "@features/auth/store";
 import ProgressScreen from "@app/(app)/progress";
 import { press, screenText } from "../../support/screen";
@@ -80,7 +79,7 @@ const pressAll = async (renderer: ReactTestRenderer, label: string): Promise<voi
   const targets = renderer.root.findAll(
     (node) => typeof node.type !== "string" && typeof node.props.onPress === "function" && node.props.label === label,
   );
-  for (const target of targets) await act(async () => target.props.onPress());
+  for (const target of targets) await act(async () => target.props.onPress?.());
 };
 
 describe("ProgressScreen", () => {
@@ -155,7 +154,7 @@ describe("ProgressScreen", () => {
     ];
     mockRecords.data = [
       { exerciseId: "ex-unknown", weight: 100, reps: 1, performedAt: "2026-11-01T12:00:00.000Z" },
-      { exerciseId: EXERCISE_CATALOG[0].id, weight: 90, reps: 4, performedAt: "2026-12-02T12:00:00.000Z" },
+      { exerciseId: "ex-bench-barbell", weight: 90, reps: 4, performedAt: "2026-12-02T12:00:00.000Z" },
     ];
     const renderer = await renderProgress();
     const text = screenText(renderer);
@@ -166,7 +165,7 @@ describe("ProgressScreen", () => {
     expect(text).toContain("+1.5t");
     expect(text).toContain("1 rep ·");
     expect(text).toContain("4 reps ·");
-    expect(text.indexOf(EXERCISE_CATALOG[0].name)).toBeLessThan(text.indexOf("Exercício"));
+    expect(text.indexOf("Supino reto")).toBeLessThan(text.indexOf("Exercício"));
   });
 
   it("shows a single weigh-in and a falling week without a trend from nothing", async () => {

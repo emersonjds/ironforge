@@ -2,7 +2,6 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Alert, Share } from "react-native";
 import type { CoachPayment } from "@entities/athlete";
 import type { PersonalRecordEntry, WeekSummary } from "@entities/load-history";
-import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
 import { useAuthStore } from "@features/auth/store";
 import ProfileScreen from "@app/(app)/profile";
 import { isDisabled, press, screenText } from "../../support/screen";
@@ -82,7 +81,7 @@ describe("ProfileScreen", () => {
     const retries = renderer.root.findAll(
       (node) => typeof node.type !== "string" && typeof node.props.onPress === "function" && node.props.label === "Tentar de novo",
     );
-    for (const retry of retries) await act(async () => retry.props.onPress());
+    for (const retry of retries) await act(async () => retry.props.onPress?.());
     expect(mockSessionsCount.refetch).toHaveBeenCalled();
     expect(mockSummary.refetch).toHaveBeenCalled();
     expect(mockRecords.refetch).toHaveBeenCalledTimes(2);
@@ -127,7 +126,7 @@ describe("ProfileScreen", () => {
     });
     mockSessionsCount.data = 14;
     mockRecords.data = [
-      { exerciseId: EXERCISE_CATALOG[0].id, weight: 80, reps: 5, performedAt: "2026-12-01" },
+      { exerciseId: "ex-bench-barbell", weight: 80, reps: 5, performedAt: "2026-12-01" },
       { exerciseId: "ex-unknown", weight: 120, reps: 3, performedAt: "2026-12-02" },
     ];
     mockSummary.data = [
