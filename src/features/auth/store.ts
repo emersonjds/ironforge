@@ -13,7 +13,7 @@ import {
 } from "@shared/lib/api/auth-token";
 import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
 import { mockRelation } from "@shared/mocks";
-import { login, logout, fetchMe, refreshSession, type AuthUser } from "./api";
+import { login, logout, fetchMe, refreshSession, registerWithInvite, type AuthUser, type InviteRegistration } from "./api";
 import type { User } from "@/types/domain";
 import type { AthleteProfile } from "@/types/domain";
 
@@ -44,6 +44,7 @@ interface AuthState extends PersistedAuthState {
   setUser: (user: User) => void;
   completeOnboarding: (patch: Partial<AthleteProfile>) => void;
   loginWithPassword: (email: string, password: string, role: UserRole) => Promise<void>;
+  signUpWithInvite: (registration: InviteRegistration) => Promise<void>;
 }
 
 const SIGNED_OUT_STATE: Omit<PersistedAuthState, "dataOwnerId"> = {
@@ -135,6 +136,16 @@ export const useAuthStore = create<AuthState>()(
             : undefined;
 
         await get().signIn(domainUser, { accessToken, refreshToken }, athleteProfile, role);
+      },
+
+      signUpWithInvite: async (registration) => {
+        const { accessToken, refreshToken, user } = await registerWithInvite(registration);
+        await get().signIn(
+          toDomainUser(user),
+          { accessToken, refreshToken },
+          { userId: user.id, coachId: user.coachId, ...DEFAULT_ATHLETE_PROFILE },
+          "athlete",
+        );
       },
     }),
     {
