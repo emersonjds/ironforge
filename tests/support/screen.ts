@@ -36,3 +36,11 @@ export const typeText = async (renderer: ReactTestRenderer, text: string): Promi
     onChangeText(text);
   });
 };
+
+export const pressWithoutWaiting = async (renderer: ReactTestRenderer, labelOrText: string): Promise<void> => {
+  const onPress = findPressable(renderer, labelOrText)?.props.onPress;
+  if (!onPress) throw new Error(`nothing to press with "${labelOrText}"`);
+  await act(async () => {
+    void onPress();
+  });
+};
