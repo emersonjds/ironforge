@@ -4,13 +4,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { cssInterop } from "nativewind";
 import { Screen, VStack, Text, Button, Logo } from "@ui/index";
 import { colors } from "@theme/colors";
-import { useAuthStore } from "@features/auth/store";
+import { signOutWithSyncGuard } from "@features/auth/sign-out-guard";
 import { WEB_PANEL_URL } from "@shared/config/web-panel";
 
 cssInterop(View, { className: "style" });
 
 export default function CoachGuidanceScreen() {
-  const signOut = useAuthStore((s) => s.signOut);
 
   function confirmSignOut() {
     Alert.alert("Sair da conta?", "Você precisará entrar novamente.", [
@@ -18,10 +17,7 @@ export default function CoachGuidanceScreen() {
       {
         text: "Sair",
         style: "destructive",
-        onPress: () => {
-          void signOut().catch(() => undefined);
-          router.replace("/(auth)/welcome");
-        },
+        onPress: () => void signOutWithSyncGuard(() => router.replace("/(auth)/welcome")),
       },
     ]);
   }

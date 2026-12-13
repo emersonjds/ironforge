@@ -8,6 +8,7 @@ import { Screen, VStack, HStack, Text, Card, Button, Divider, AppHeader, EmptySt
 import { colors } from "@theme/colors";
 import { formatCurrencyBRL } from "@lib/utils/format";
 import { useAuthStore } from "@features/auth/store";
+import { signOutWithSyncGuard } from "@features/auth/sign-out-guard";
 import {
   useCoachPayment,
   type CoachPayment,
@@ -53,7 +54,6 @@ function memberSince(createdAt: string): string {
 export default function ProfileScreen() {
   const authUser = useAuthStore((s) => s.user);
   const athleteProfile = useAuthStore((s) => s.athleteProfile);
-  const signOut = useAuthStore((s) => s.signOut);
 
   function confirmSignOut() {
     Alert.alert("Sair da conta?", "Você precisará entrar novamente.", [
@@ -61,10 +61,7 @@ export default function ProfileScreen() {
       {
         text: "Sair",
         style: "destructive",
-        onPress: () => {
-          void signOut().catch(() => undefined);
-          router.replace("/(auth)/welcome");
-        },
+        onPress: () => void signOutWithSyncGuard(() => router.replace("/(auth)/welcome")),
       },
     ]);
   }
