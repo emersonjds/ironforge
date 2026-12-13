@@ -25,6 +25,11 @@
       "<rootDir>/tests/setup/secure-store-mock.ts",
       "<rootDir>/tests/msw/setup.ts"
     ],
+    "collectCoverageFrom": [
+      "app/**/*.{ts,tsx}",
+      "src/**/*.{ts,tsx}",
+      "!**/*.d.ts"
+    ],
     "moduleNameMapper": {
       "^@entities/(.*)$": "<rootDir>/src/entities/$1",
       "^@shared/(.*)$": "<rootDir>/src/shared/$1",
