@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@lib/storage/keys";
+import { onUserDataPurge } from "@lib/storage/user-data";
 import { randomUuidV4 } from "@lib/utils/uuid";
 import {
   SessionWithSetsSchema,
@@ -322,6 +323,10 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
     {
       name: STORAGE_KEYS.activeSession,
       storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        ...state,
+        session: state.session && { ...state.session, bodyweightKg: null },
+      }),
       // Valida o estado persistido no limite do storage com os schemas v2.
       // Se a sessão ou o plano persistidos estiverem corrompidos/fora do schema,
       // descarta a sessão ativa de forma consistente (sem quebrar o app).
@@ -344,6 +349,10 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       },
     },
   ),
+);
+
+onUserDataPurge(() =>
+  useActiveSessionStore.setState({ session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null }),
 );
 
 /**

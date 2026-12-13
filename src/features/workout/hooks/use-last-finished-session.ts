@@ -25,7 +25,8 @@ export function parseStoredSession(raw: string): StoredSession | null {
   return { ...result.data, sets: withoutDeleted(result.data.sets) };
 }
 
-export async function persistLastFinishedSession(session: StoredSession): Promise<void> {
+export async function persistLastFinishedSession(finished: StoredSession): Promise<void> {
+  const session: StoredSession = { ...finished, bodyweightKg: null };
   await AsyncStorage.setItem(LAST_SESSION_KEY, JSON.stringify(session));
   await persistSessionToHistory(session);
 }

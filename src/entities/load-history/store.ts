@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import { onUserDataPurge } from "@shared/lib/storage/user-data";
 import { LoadHistoryEntrySchema } from "./schema";
 import type { LoadHistoryEntry } from "./schema";
 
@@ -102,3 +103,5 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
     return (get().entries[cacheKey] ?? []).filter((e) => !e.invalidatedAt);
   },
 }));
+
+onUserDataPurge(() => useLoadHistoryStore.setState({ entries: {} }));
