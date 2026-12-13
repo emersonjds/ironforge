@@ -10,6 +10,7 @@ declare module "react-test-renderer" {
 
   export interface ReactTestRenderer {
     root: ReactTestInstance;
+    unmount(): void;
   }
 
   export function create(element: ReactElement): ReactTestRenderer;
