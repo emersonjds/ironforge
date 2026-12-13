@@ -23,7 +23,8 @@
     ],
     "setupFilesAfterEnv": [
       "<rootDir>/tests/setup/secure-store-mock.ts",
-      "<rootDir>/tests/msw/setup.ts"
+      "<rootDir>/tests/msw/setup.ts",
+      "<rootDir>/tests/setup/vector-icons-mock.ts"
     ],
     "collectCoverageFrom": [
       "app/**/*.{ts,tsx}",
