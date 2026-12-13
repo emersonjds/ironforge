@@ -99,6 +99,32 @@ describe("SignUpScreen in development", () => {
     onPress();
     expect(router.replace).toHaveBeenCalledWith("/(auth)/welcome");
   });
+
+  it("shows an error and re-enables the form when the sign-in fails", async () => {
+    jest.mocked(router.replace).mockClear();
+    useAuthStore.setState({ signIn: jest.fn().mockRejectedValue(new Error("keychain locked")) });
+    const renderer = await renderScreen();
+    const [nameInput, emailInput, passwordInput] = renderer.root.findAllByType(Input);
+    const typedValues = ["Ana", "ana@example.com", "strong-password"];
+    await act(async () => {
+      [nameInput, emailInput, passwordInput].forEach((input, index) => {
+        const onChangeText = input?.props.onChangeText;
+        if (typeof onChangeText === "function") onChangeText(typedValues[index]);
+      });
+    });
+    const { onPress } = renderer.root.findByType(Button).props;
+    if (!onPress) throw new Error("sign-up button has no press handler");
+
+    await act(async () => {
+      const submitting = onPress();
+      jest.advanceTimersByTime(500);
+      await submitting;
+    });
+
+    expect(renderer.root.findByType(Button).props.label).toBe("CRIAR CONTA");
+    expect(renderer.root.findByProps({ children: "Não foi possível criar a conta agora." })).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
 });
 
 describe("SignUpScreen in a release build", () => {
