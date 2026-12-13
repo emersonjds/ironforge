@@ -154,7 +154,7 @@ describe("WorkoutPreviewScreen", () => {
     const bench = renderer.root.findAll(
       (node) => typeof node.type !== "string" && String(node.props.accessibilityLabel ?? "").endsWith("Ver execução."),
     )[0];
-    await act(async () => bench?.props.onPress());
+    await act(async () => bench?.props.onPress?.());
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/(workout)/exercise/[planExerciseId]",
       params: expect.objectContaining({ planExerciseId: "pe-1", coachNote: "Desça devagar", targetSets: "3" }),

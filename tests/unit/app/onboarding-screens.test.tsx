@@ -1,11 +1,10 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { TextInput } from "react-native";
 import { router } from "expo-router";
 import { useAuthStore } from "@features/auth/store";
 import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
 import OnboardingGoal from "@app/(onboarding)/goal";
 import OnboardingRestrictions from "@app/(onboarding)/restrictions";
-import { isDisabled, press, screenText } from "../../support/screen";
+import { isDisabled, press, screenText, typeText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -55,7 +54,7 @@ describe("onboarding", () => {
     useOnboardingDraftStore.getState().setStep1({ goal: "cutting", experienceLevel: "beginner", unitSystem: "kg" });
     const renderer = await render(<OnboardingRestrictions />);
 
-    await act(async () => renderer.root.findByType(TextInput).props.onChangeText("72,5"));
+    await typeText(renderer, "72,5");
     await press(renderer, "Lombar");
     await press(renderer, "Joelho direito");
     await press(renderer, "Joelho direito");
@@ -79,7 +78,7 @@ describe("onboarding", () => {
 
     await press(renderer, "Cervical");
     await press(renderer, "Nenhuma restrição por enquanto");
-    await act(async () => renderer.root.findByType(TextInput).props.onChangeText("abc"));
+    await typeText(renderer, "abc");
     await press(renderer, "CONCLUIR");
 
     expect(completeOnboarding).toHaveBeenCalledWith(
