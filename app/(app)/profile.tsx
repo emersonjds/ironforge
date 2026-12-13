@@ -8,7 +8,7 @@ import { Screen, VStack, HStack, Text, Card, Button, Divider, AppHeader, EmptySt
 import { colors } from "@theme/colors";
 import { formatCurrencyBRL } from "@lib/utils/format";
 import { useAuthStore } from "@features/auth/store";
-import { signOutWithSyncGuard } from "@features/auth/sign-out-guard";
+import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
 import {
   useCoachPayment,
   type CoachPayment,
@@ -55,13 +55,15 @@ export default function ProfileScreen() {
   const authUser = useAuthStore((s) => s.user);
   const athleteProfile = useAuthStore((s) => s.athleteProfile);
 
+  const { syncing, signOut } = useSignOutWithSyncGuard(() => router.replace("/(auth)/welcome"));
+
   function confirmSignOut() {
     Alert.alert("Sair da conta?", "Você precisará entrar novamente.", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Sair",
         style: "destructive",
-        onPress: () => void signOutWithSyncGuard(() => router.replace("/(auth)/welcome")),
+        onPress: () => void signOut(),
       },
     ]);
   }
@@ -140,7 +142,16 @@ export default function ProfileScreen() {
               </View>
             </Card>
 
-            <Button label="Sair da conta" variant="outline" size="md" fullWidth onPress={confirmSignOut} />
+            <Button
+              label="Sair da conta"
+              variant="outline"
+              size="md"
+              fullWidth
+              disabled={syncing}
+              accessibilityState={{ busy: syncing, disabled: syncing }}
+              leading={syncing ? <ActivityIndicator color={colors.forest[500]} /> : undefined}
+              onPress={confirmSignOut}
+            />
           </VStack>
         </View>
       </ScrollView>

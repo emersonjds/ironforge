@@ -1,7 +1,9 @@
 import { Alert } from "react-native";
 import { finishSessionRequest, logSetRequest, type SessionWithSets, type SetLog } from "@entities/session";
 import { useAuthStore } from "@features/auth/store";
-import { signOutWithSyncGuard } from "@features/auth/sign-out-guard";
+import { createElement } from "react";
+import { act, create } from "react-test-renderer";
+import { signOutWithSyncGuard, useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
 import { useActiveSessionStore } from "@features/workout/store";
 import type { User } from "@/types/domain";
 
@@ -146,5 +148,37 @@ describe("sign-out sync guard", () => {
     expect(onSignedOut).toHaveBeenCalled();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(useActiveSessionStore.getState().session).toBeNull();
+  });
+});
+
+describe("useSignOutWithSyncGuard", () => {
+  it("reports syncing while pending workouts upload", async () => {
+    const onSignedOut = jest.fn();
+    const realSync = useActiveSessionStore.getState().syncPendingWork;
+    let finishSync: (synced: boolean) => void = () => undefined;
+    useActiveSessionStore.setState({ syncPendingWork: () => new Promise((resolve) => (finishSync = resolve)) });
+    let guard: ReturnType<typeof useSignOutWithSyncGuard> | undefined;
+    const Probe = () => {
+      guard = useSignOutWithSyncGuard(onSignedOut);
+      return null;
+    };
+    await act(async () => {
+      create(createElement(Probe));
+    });
+    expect(guard?.syncing).toBe(false);
+
+    let pendingSignOut: Promise<void> | undefined;
+    await act(async () => {
+      pendingSignOut = guard?.signOut();
+    });
+    expect(guard?.syncing).toBe(true);
+
+    await act(async () => {
+      finishSync(true);
+      await pendingSignOut;
+    });
+    expect(guard?.syncing).toBe(false);
+    expect(onSignedOut).toHaveBeenCalled();
+    useActiveSessionStore.setState({ syncPendingWork: realSync });
   });
 });
