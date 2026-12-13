@@ -57,6 +57,8 @@ const refreshOnce = (): Promise<string | null> => {
   return inFlightRefresh;
 };
 
+export const whenRefreshSettled = (): Promise<string | null> => inFlightRefresh ?? Promise.resolve(null);
+
 /**
  * Registrado pelo store de auth na inicialização (evita client.ts → store,
  * que criaria import circular já que o store importa deste módulo).
@@ -84,10 +86,12 @@ const send = (path: string, options: RequestOptions, token: string | null): Prom
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   await whenTokensRestored();
-  let response = await send(path, options, getApiAuthToken());
+  const sentToken = getApiAuthToken();
+  let response = await send(path, options, sentToken);
 
   if (response.status === 401 && !ROUTES_WITHOUT_ACCESS_TOKEN.has(path)) {
-    const renewedToken = await refreshOnce();
+    const currentToken = getApiAuthToken();
+    const renewedToken = currentToken && currentToken !== sentToken ? currentToken : await refreshOnce();
     if (renewedToken) response = await send(path, options, renewedToken);
     if (response.status === 401) await unauthorizedHandler?.();
   }
