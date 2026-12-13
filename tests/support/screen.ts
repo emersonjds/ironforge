@@ -21,8 +21,9 @@ export const isDisabled = (renderer: ReactTestRenderer, labelOrText: string): bo
 
 export const press = async (renderer: ReactTestRenderer, labelOrText: string): Promise<void> => {
   const target = findPressable(renderer, labelOrText);
-  if (!target) throw new Error(`nothing to press with "${labelOrText}"`);
+  const onPress = target?.props.onPress;
+  if (!onPress) throw new Error(`nothing to press with "${labelOrText}"`);
   await act(async () => {
-    await target.props.onPress();
+    await onPress();
   });
 };

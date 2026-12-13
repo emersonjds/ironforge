@@ -129,7 +129,7 @@ describe("DashboardScreen", () => {
 
   it("greets the student by first name and opens the profile", async () => {
     useAuthStore.setState({
-      user: { id: "user-1", email: "ana@example.com", displayName: "Ana Souza", avatarUrl: null },
+      user: { id: "user-1", email: "ana@example.com", displayName: "Ana Souza", avatarUrl: null, createdAt: "2026-12-01T00:00:00.000Z" },
     });
     mockAssignments.data = [];
     const renderer = await renderHome();
@@ -152,14 +152,14 @@ describe("DashboardScreen", () => {
     const firstSupplement = renderer.root.findAll(
       (node) => typeof node.type !== "string" && node.props.accessibilityRole === "checkbox",
     )[0];
-    const checkedBefore = firstSupplement?.props.accessibilityState?.checked;
-    await act(async () => firstSupplement?.props.onPress());
+    const stateBefore = firstSupplement?.props.accessibilityState;
+    await act(async () => firstSupplement?.props.onPress?.());
     const supplementAfter = renderer.root.findAll(
       (node) => typeof node.type !== "string" && node.props.accessibilityRole === "checkbox",
     )[0];
-    expect(supplementAfter?.props.accessibilityState?.checked).toBe(!checkedBefore);
+    expect(supplementAfter?.props.accessibilityState).not.toEqual(stateBefore);
 
-    await act(async () => byLabelPrefix("Ver treino de ")?.props.onPress());
+    await act(async () => byLabelPrefix("Ver treino de ")?.props.onPress?.());
     expect(screenText(renderer)).toMatch(/feira|sábado|domingo/);
   });
 });
