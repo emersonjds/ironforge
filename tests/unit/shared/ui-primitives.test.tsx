@@ -1,10 +1,13 @@
 import type { ReactElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Text } from "react-native";
-import { AppHeader, Card, EmptyState, Input } from "@ui/index";
+import { haptics } from "@lib/haptics";
+import { AppHeader, Button, Card, EmptyState, Input } from "@ui/index";
 import { press, screenText } from "../../support/screen";
 
 jest.mock("expo-image", () => ({ Image: () => null }));
+jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
+jest.mock("@lib/haptics", () => ({ haptics: { tap: jest.fn() } }));
 
 const render = async (element: ReactElement): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
@@ -86,5 +89,39 @@ describe("EmptyState", () => {
   it("renders a custom icon, and hides the action without a handler", async () => {
     const renderer = await render(<EmptyState title="Vazio" icon={<Text>ícone</Text>} actionLabel="Tentar" />);
     expect(screenText(renderer)).toBe("íconeVazio");
+  });
+});
+
+describe("Button", () => {
+  const handler = (renderer: ReactTestRenderer, name: "onPressIn" | "onPressOut" | "onPress") => {
+    const callback = renderer.root.findAll((node) => node.props.accessibilityRole === "button" && typeof node.props[name] === "function")[0]?.props[name];
+    if (typeof callback !== "function") throw new Error(`no ${name}`);
+    return callback;
+  };
+
+  it("forwards press in and out and skips the haptic when turned off", async () => {
+    const onPressIn = jest.fn();
+    const onPressOut = jest.fn();
+    const onPress = jest.fn();
+    const renderer = await render(<Button label="Salvar" haptic={false} onPressIn={onPressIn} onPressOut={onPressOut} onPress={onPress} />);
+    await act(async () => {
+      handler(renderer, "onPressIn")({});
+      handler(renderer, "onPressOut")({});
+      handler(renderer, "onPress")({});
+    });
+    expect(onPressIn).toHaveBeenCalled();
+    expect(onPressOut).toHaveBeenCalled();
+    expect(onPress).toHaveBeenCalled();
+    expect(haptics.tap).not.toHaveBeenCalled();
+  });
+
+  it("animates without handlers and taps by default", async () => {
+    const renderer = await render(<Button label="Salvar" />);
+    await act(async () => {
+      handler(renderer, "onPressIn")({});
+      handler(renderer, "onPressOut")({});
+      handler(renderer, "onPress")({});
+    });
+    expect(haptics.tap).toHaveBeenCalled();
   });
 });
