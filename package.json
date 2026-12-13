@@ -47,6 +47,11 @@
       "/node_modules/",
       "/.claude/"
     ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/tests/",
+      "\\.d\\.ts$"
+    ],
     "coverageThreshold": {
       "global": {
         "statements": 90,
