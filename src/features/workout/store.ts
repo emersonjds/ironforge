@@ -2,9 +2,12 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@lib/storage/keys";
+import { onSignOutSync, onUserDataPurge } from "@lib/storage/user-data";
 import { randomUuidV4 } from "@lib/utils/uuid";
+import { ApiError } from "@shared/lib/api/client";
 import {
   SessionWithSetsSchema,
+  SetLogSchema,
   startSessionRequest,
   finishSessionRequest,
   logSetRequest,
@@ -15,6 +18,7 @@ import {
   mapApiSetToLocal,
   type ApiSessionDetail,
 } from "@entities/session";
+import { z } from "zod";
 import { PlanDaySchema } from "@entities/plan";
 import type { AssignedPlan } from "@entities/plan";
 import { withoutDeleted, useLoadHistoryStore } from "@entities/load-history";
@@ -43,9 +47,24 @@ export interface EditSetPatch {
   notes?: string | null;
 }
 
+type LocalSet = SetLog & { createdOnServer?: boolean };
+
 interface SessionWithSets extends Session {
-  sets: SetLog[];
+  sets: LocalSet[];
 }
+
+interface PendingFinish extends SessionWithSets {
+  serverSessionId: string | null;
+}
+
+const LocalSessionSchema = SessionWithSetsSchema.extend({
+  sets: z.array(SetLogSchema.extend({ createdOnServer: z.boolean().optional() })).default([]),
+});
+const PendingFinishSchema = LocalSessionSchema.extend({ serverSessionId: z.string().nullable().default(null) });
+
+const isApiStatus = (error: unknown, status: number): boolean => error instanceof ApiError && error.status === status;
+
+let inFlightSync: Promise<boolean> | null = null;
 
 export interface PendingAction {
   type: "openKeypad";
@@ -55,6 +74,7 @@ export interface PendingAction {
 
 interface ActiveSessionState {
   session: SessionWithSets | null;
+  pendingFinishes: PendingFinish[];
   planDay: PlanDay | null;
   currentExerciseIndex: number;
   pendingAction: PendingAction | null;
@@ -72,6 +92,7 @@ interface ActiveSessionState {
   endSession: () => SessionWithSets | null;
   cancelSession: () => void;
   adoptResumableSession: (detail: ApiSessionDetail, planDay: PlanDay) => void;
+  syncPendingWork: () => Promise<boolean>;
 
   setsForExercise: (planExerciseId: string) => SetLog[];
 }
@@ -87,61 +108,133 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
   persist(
     (set, get) => {
       function markSetSynced(setId: string) {
-        const { session } = get();
-        if (!session) return;
-        const idx = session.sets.findIndex((s) => s.id === setId);
-        if (idx === -1) return;
-        const sets = [...session.sets];
-        sets[idx] = { ...sets[idx]!, syncedAt: new Date().toISOString() };
-        set({ session: { ...session, sets } });
+        const syncedAt = new Date().toISOString();
+        const markIn = <Owner extends SessionWithSets>(owner: Owner): Owner => ({
+          ...owner,
+          sets: owner.sets.map((setLog) => (setLog.id === setId ? { ...setLog, syncedAt, createdOnServer: true } : setLog)),
+        });
+        set((state) => ({
+          session: state.session && markIn(state.session),
+          pendingFinishes: state.pendingFinishes.map(markIn),
+        }));
       }
+
+      const updatePendingFinish = (finishedId: string, patch: Partial<PendingFinish>) =>
+        set((state) => ({
+          pendingFinishes: state.pendingFinishes.map((pending) =>
+            pending.id === finishedId ? { ...pending, ...patch } : pending,
+          ),
+        }));
 
       async function resolveSessionId(fallback: string): Promise<string> {
         return pendingSessionCreate ? pendingSessionCreate : fallback;
       }
 
-      async function syncNewSet(newSet: SetLog) {
-        try {
-          const sessionId = await resolveSessionId(newSet.sessionId);
-          const apiSet = await logSetRequest(sessionId, newSet);
-          markSetSynced(apiSet.id);
-        } catch {
-          // Sem fila offline aqui (SPA-106): a série fica local com syncedAt nulo.
-        }
-      }
+      const patchSet = (setLog: SetLog) =>
+        updateSetRequest(setLog.id, {
+          weight: setLog.weight,
+          reps: setLog.reps,
+          rir: setLog.rir,
+          restTakenSeconds: setLog.restTakenSeconds,
+          completedAt: setLog.completedAt,
+          notes: setLog.notes,
+        });
 
-      async function syncEditSet(setLog: SetLog) {
+      async function syncNewSet(newSet: LocalSet, knownSessionId?: string): Promise<boolean> {
         try {
-          const apiSet = await updateSetRequest(setLog.id, {
-            weight: setLog.weight,
-            reps: setLog.reps,
-            rir: setLog.rir,
-            restTakenSeconds: setLog.restTakenSeconds,
-            completedAt: setLog.completedAt,
-            notes: setLog.notes,
+          const sessionId = knownSessionId ?? (await resolveSessionId(newSet.sessionId));
+          await logSetRequest(sessionId, newSet).catch(async (error: unknown) => {
+            if (!isApiStatus(error, 409)) throw error;
+            if (newSet.editedAt) await patchSet(newSet);
           });
-          markSetSynced(apiSet.id);
+          markSetSynced(newSet.id);
+          return true;
         } catch {
-          // idem: sem retry automático, edição fica marcada como não sincronizada
+          return false;
         }
       }
 
-      async function syncEndSession(finished: SessionWithSets) {
+      async function syncEditSet(setLog: LocalSet, knownSessionId?: string): Promise<boolean> {
         try {
-          const sessionId = await resolveSessionId(finished.id);
+          await patchSet(setLog);
+          markSetSynced(setLog.id);
+          return true;
+        } catch (error) {
+          return isApiStatus(error, 404) ? syncNewSet(setLog, knownSessionId) : false;
+        }
+      }
+
+      const syncSet = (setLog: LocalSet, knownSessionId?: string): Promise<boolean> =>
+        setLog.editedAt && setLog.createdOnServer !== false
+          ? syncEditSet(setLog, knownSessionId)
+          : syncNewSet(setLog, knownSessionId);
+
+      const isSynced = (setLog: SetLog): boolean => setLog.syncedAt !== null;
+
+      const dropPendingFinish = (finishedId: string) =>
+        set((state) => ({ pendingFinishes: state.pendingFinishes.filter((pending) => pending.id !== finishedId) }));
+
+      const findPendingFinish = (finishedId: string) =>
+        get().pendingFinishes.find((pending) => pending.id === finishedId);
+
+      async function syncEndSession(finished: PendingFinish, knownSessionId?: string): Promise<boolean> {
+        try {
+          const sessionId = knownSessionId ?? (await resolveSessionId(finished.id));
           await finishSessionRequest(sessionId, {
             endedAt: finished.endedAt ?? new Date().toISOString(),
             bodyweightKg: finished.bodyweightKg,
             perceivedFatigue: finished.perceivedFatigue,
             notes: finished.notes,
           });
+          if (findPendingFinish(finished.id)?.sets.every(isSynced)) dropPendingFinish(finished.id);
+          return true;
         } catch {
-          // A cópia local já foi persistida (persistLastFinishedSession); sem retry aqui.
+          return false;
         }
+      }
+
+      async function ensureServerSession(finishedId: string): Promise<string | null> {
+        const knownId = findPendingFinish(finishedId)?.serverSessionId;
+        if (knownId) return knownId;
+        await pendingSessionCreate;
+        const pending = findPendingFinish(finishedId);
+        if (!pending) return null;
+        if (pending.serverSessionId) return pending.serverSessionId;
+        try {
+          const apiSession = await startSessionRequest({
+            assignedPlanId: pending.assignedPlanId,
+            planDayId: pending.planDayId,
+            startedAt: pending.startedAt,
+          });
+          updatePendingFinish(finishedId, { serverSessionId: apiSession.id });
+          return apiSession.id;
+        } catch {
+          return null;
+        }
+      }
+
+      async function syncFinishedSession(finished: PendingFinish): Promise<boolean> {
+        const serverSessionId = await ensureServerSession(finished.id);
+        if (!serverSessionId) return false;
+        const unsyncedSets = finished.sets.filter((setLog) => !isSynced(setLog));
+        const setResults = await Promise.all(unsyncedSets.map((setLog) => syncSet(setLog, serverSessionId)));
+        const synced = setResults.every(Boolean) && (await syncEndSession(finished, serverSessionId));
+        if (synced) dropPendingFinish(finished.id);
+        return synced;
+      }
+
+      async function runPendingSync(): Promise<boolean> {
+        const active = get().session;
+        if (active) await Promise.all(active.sets.filter((setLog) => !isSynced(setLog)).map((setLog) => syncSet(setLog)));
+        await Promise.all(get().pendingFinishes.map(syncFinishedSession));
+        const current = get().session;
+        const activeSynced = !current || (current.syncedAt !== null && current.sets.every(isSynced));
+        return activeSynced && get().pendingFinishes.length === 0;
       }
 
       return {
         session: null,
+        pendingFinishes: [],
         planDay: null,
         currentExerciseIndex: 0,
         pendingAction: null,
@@ -183,6 +276,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
                   },
                 });
               }
+              updatePendingFinish(localId, { serverSessionId: apiSession.id });
               return apiSession.id;
             })
             .catch(() => localId);
@@ -191,7 +285,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         logSet: (input) => {
           const { session } = get();
           if (!session) throw new Error("no active session");
-          const newSet: SetLog = {
+          const newSet: LocalSet = {
             id: randomUuidV4(),
             sessionId: session.id,
             exerciseId: input.exerciseId,
@@ -209,6 +303,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             originalWeight: null,
             deletedAt: null,
             syncedAt: null,
+            createdOnServer: false,
           };
           set({
             session: { ...session, sets: [...session.sets, newSet] },
@@ -240,7 +335,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           const idx = session.sets.findIndex((s) => s.id === id);
           if (idx === -1) return;
           const original = session.sets[idx]!;
-          const updated: SetLog = {
+          const updated: LocalSet = {
             ...original,
             ...patch,
             editedAt: new Date().toISOString(),
@@ -250,7 +345,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           const sets = [...session.sets];
           sets[idx] = updated;
           set({ session: { ...session, sets } });
-          void syncEditSet(updated);
+          void syncSet(updated);
         },
 
         deleteSet: (id) => {
@@ -289,8 +384,17 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         endSession: () => {
           const { session } = get();
           if (!session) return null;
-          const finished: SessionWithSets = { ...session, endedAt: new Date().toISOString() };
-          set({ session: null, planDay: null, currentExerciseIndex: 0 });
+          const finished: PendingFinish = {
+            ...session,
+            endedAt: new Date().toISOString(),
+            serverSessionId: session.syncedAt === null ? null : session.id,
+          };
+          set((state) => ({
+            session: null,
+            planDay: null,
+            currentExerciseIndex: 0,
+            pendingFinishes: [...state.pendingFinishes, finished],
+          }));
           void syncEndSession(finished);
           return finished;
         },
@@ -305,11 +409,18 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           set({
             session: {
               ...mapApiSessionToLocal(detail),
-              sets: detail.sets.map(mapApiSetToLocal),
+              sets: detail.sets.map((apiSet) => ({ ...mapApiSetToLocal(apiSet), createdOnServer: true })),
             },
             planDay,
             currentExerciseIndex: 0,
           });
+        },
+
+        syncPendingWork: () => {
+          inFlightSync ??= runPendingSync().finally(() => {
+            inFlightSync = null;
+          });
+          return inFlightSync;
         },
 
         setsForExercise: (planExerciseId) => {
@@ -322,19 +433,28 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
     {
       name: STORAGE_KEYS.activeSession,
       storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        ...state,
+        session: state.session && { ...state.session, bodyweightKg: null },
+        pendingFinishes: state.pendingFinishes.map((finished) => ({ ...finished, bodyweightKg: null })),
+      }),
+      onRehydrateStorage: () => () => useActiveSessionStore.setState({}),
       // Valida o estado persistido no limite do storage com os schemas v2.
       // Se a sessão ou o plano persistidos estiverem corrompidos/fora do schema,
       // descarta a sessão ativa de forma consistente (sem quebrar o app).
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<ActiveSessionState>;
-        const sessionResult = p.session ? SessionWithSetsSchema.safeParse(p.session) : null;
+        const sessionResult = p.session ? LocalSessionSchema.safeParse(p.session) : null;
         const planDayResult = p.planDay ? PlanDaySchema.safeParse(p.planDay) : null;
+        const pendingResult = z.array(PendingFinishSchema).safeParse(p.pendingFinishes);
+        const pendingFinishes = pendingResult.success ? pendingResult.data : [];
         const valid = sessionResult?.success && planDayResult?.success;
         if (!valid) {
-          return { ...current, session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null };
+          return { ...current, pendingFinishes, session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null };
         }
         return {
           ...current,
+          pendingFinishes,
           session: { ...sessionResult.data, sets: withoutDeleted(sessionResult.data.sets) },
           planDay: planDayResult.data,
           currentExerciseIndex:
@@ -345,6 +465,17 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
     },
   ),
 );
+
+onUserDataPurge(() =>
+  useActiveSessionStore.setState({
+    session: null,
+    pendingFinishes: [],
+    planDay: null,
+    currentExerciseIndex: 0,
+    pendingAction: null,
+  }),
+);
+onSignOutSync(() => useActiveSessionStore.getState().syncPendingWork());
 
 /**
  * Roda no boot (ou quando os planos do aluno carregam): se o servidor tem

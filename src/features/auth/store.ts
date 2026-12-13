@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import { purgeUserData } from "@shared/lib/storage/user-data";
 import {
   clearTokens,
   getRefreshToken,
@@ -29,6 +30,7 @@ interface PersistedAuthState {
   athleteProfile: AthleteProfile | null;
   isAuthenticated: boolean;
   hasCompletedOnboarding: boolean;
+  dataOwnerId: string | null;
 }
 
 interface AuthState extends PersistedAuthState {
@@ -44,7 +46,7 @@ interface AuthState extends PersistedAuthState {
   loginWithPassword: (email: string, password: string, role: UserRole) => Promise<void>;
 }
 
-const SIGNED_OUT_STATE: PersistedAuthState = {
+const SIGNED_OUT_STATE: Omit<PersistedAuthState, "dataOwnerId"> = {
   user: null,
   role: null,
   athleteProfile: null,
@@ -76,6 +78,7 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       ...SIGNED_OUT_STATE,
+      dataOwnerId: null,
       signIn: async (user, tokens, athleteProfile, role = "athlete") => {
         const profile: AthleteProfile = athleteProfile ?? {
           userId: user.id,
@@ -83,7 +86,9 @@ export const useAuthStore = create<AuthState>()(
           ...DEFAULT_ATHLETE_PROFILE,
         };
         await saveTokens(tokens);
+        if (get().dataOwnerId !== user.id) await purgeUserData();
         set({
+          dataOwnerId: user.id,
           user,
           role,
           athleteProfile: profile,
@@ -94,7 +99,9 @@ export const useAuthStore = create<AuthState>()(
       },
       signOut: async () => {
         const refreshToken = getRefreshToken();
+        set({ dataOwnerId: null });
         await expireSession();
+        await purgeUserData();
         if (refreshToken) await logout(refreshToken).catch(() => undefined);
       },
       setUser: (user) => set({ user }),
@@ -134,17 +141,19 @@ export const useAuthStore = create<AuthState>()(
       name: STORAGE_KEYS.auth,
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ user, role, athleteProfile, isAuthenticated, hasCompletedOnboarding }): PersistedAuthState => ({
+      partialize: ({ user, role, athleteProfile, isAuthenticated, hasCompletedOnboarding, dataOwnerId }): PersistedAuthState => ({
         user,
         role,
-        athleteProfile,
+        athleteProfile: athleteProfile && { ...athleteProfile, bodyweightKg: null },
         isAuthenticated,
         hasCompletedOnboarding,
+        dataOwnerId,
       }),
-      migrate: () => SIGNED_OUT_STATE,
+      migrate: () => ({ ...SIGNED_OUT_STATE, dataOwnerId: null }),
       onRehydrateStorage: () => {
         const restoring = restoreTokens();
         return () => {
+          useAuthStore.setState({});
           void restoring.then(resumeSession);
         };
       },
