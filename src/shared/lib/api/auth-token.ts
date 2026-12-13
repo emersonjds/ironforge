@@ -11,6 +11,7 @@ export interface AuthTokens {
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let restoring: Promise<void> = Promise.resolve();
+let generation = 0;
 
 export const setApiAuthToken = (token: string | null): void => {
   accessToken = token;
@@ -20,19 +21,21 @@ export const getApiAuthToken = (): string | null => accessToken;
 
 export const getRefreshToken = (): string | null => refreshToken;
 
-export const saveTokens = async (tokens: AuthTokens): Promise<void> => {
+export const getTokenGeneration = (): number => generation;
+
+export const saveTokens = async (tokens: AuthTokens, startedAtGeneration = generation): Promise<void> => {
+  if (startedAtGeneration !== generation) return;
   accessToken = tokens.accessToken;
   refreshToken = tokens.refreshToken;
-  await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, tokens.accessToken),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken),
-  ]);
+  await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, tokens.accessToken);
 };
 
 export const clearTokens = async (): Promise<void> => {
+  generation += 1;
   accessToken = null;
   refreshToken = null;
-  await Promise.all([
+  await Promise.allSettled([
     SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
     SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
   ]);
