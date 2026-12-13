@@ -1,16 +1,16 @@
-import { Alert, Linking, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { cssInterop } from "nativewind";
 import { Screen, VStack, Text, Button, Logo } from "@ui/index";
 import { colors } from "@theme/colors";
-import { useAuthStore } from "@features/auth/store";
+import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
 import { WEB_PANEL_URL } from "@shared/config/web-panel";
 
 cssInterop(View, { className: "style" });
 
 export default function CoachGuidanceScreen() {
-  const signOut = useAuthStore((s) => s.signOut);
+  const { syncing, signOut } = useSignOutWithSyncGuard(() => router.replace("/(auth)/welcome"));
 
   function confirmSignOut() {
     Alert.alert("Sair da conta?", "Você precisará entrar novamente.", [
@@ -18,10 +18,7 @@ export default function CoachGuidanceScreen() {
       {
         text: "Sair",
         style: "destructive",
-        onPress: () => {
-          void signOut().catch(() => undefined);
-          router.replace("/(auth)/welcome");
-        },
+        onPress: () => void signOut(),
       },
     ]);
   }
@@ -67,6 +64,9 @@ export default function CoachGuidanceScreen() {
             size="md"
             fullWidth
             accessibilityLabel="Sair da conta"
+            disabled={syncing}
+            accessibilityState={{ busy: syncing, disabled: syncing }}
+            leading={syncing ? <ActivityIndicator color={colors.forest[500]} /> : undefined}
             onPress={confirmSignOut}
           />
         </VStack>
