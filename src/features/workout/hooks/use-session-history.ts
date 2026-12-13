@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@lib/storage/keys";
+import { getPurgeEpoch } from "@lib/storage/user-data";
 import { SessionWithSetsSchema } from "@entities/session";
 import { withoutDeleted } from "@entities/load-history";
 import type { StoredSession } from "./use-last-finished-session";
@@ -34,12 +35,18 @@ function parseHistory(raw: string): SessionHistoryMap {
   return out;
 }
 
-export async function persistSessionToHistory(session: StoredSession): Promise<void> {
+export async function persistSessionToHistory(
+  session: StoredSession,
+  epoch: number = getPurgeEpoch(),
+): Promise<void> {
   const raw = await AsyncStorage.getItem(STORAGE_KEYS.sessionHistory);
+  if (epoch !== getPurgeEpoch()) return;
   const history: SessionHistoryMap = raw ? parseHistory(raw) : {};
-  const key = toDateKey(session.startedAt);
-  history[key] = session;
-  await AsyncStorage.setItem(STORAGE_KEYS.sessionHistory, JSON.stringify(history));
+  history[toDateKey(session.startedAt)] = session;
+  const stripped = Object.fromEntries(
+    Object.entries(history).map(([key, entry]) => [key, { ...entry, bodyweightKg: null }]),
+  );
+  await AsyncStorage.setItem(STORAGE_KEYS.sessionHistory, JSON.stringify(stripped));
 }
 
 export function useSessionHistory(): SessionHistoryMap {

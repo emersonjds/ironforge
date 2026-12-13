@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@lib/storage/keys";
-import { onUserDataPurge } from "@lib/storage/user-data";
+import { onSignOutSync, onUserDataPurge } from "@lib/storage/user-data";
 import { randomUuidV4 } from "@lib/utils/uuid";
 import {
   SessionWithSetsSchema,
@@ -16,6 +16,7 @@ import {
   mapApiSetToLocal,
   type ApiSessionDetail,
 } from "@entities/session";
+import { z } from "zod";
 import { PlanDaySchema } from "@entities/plan";
 import type { AssignedPlan } from "@entities/plan";
 import { withoutDeleted, useLoadHistoryStore } from "@entities/load-history";
@@ -56,6 +57,7 @@ export interface PendingAction {
 
 interface ActiveSessionState {
   session: SessionWithSets | null;
+  pendingFinishes: SessionWithSets[];
   planDay: PlanDay | null;
   currentExerciseIndex: number;
   pendingAction: PendingAction | null;
@@ -73,6 +75,7 @@ interface ActiveSessionState {
   endSession: () => SessionWithSets | null;
   cancelSession: () => void;
   adoptResumableSession: (detail: ApiSessionDetail, planDay: PlanDay) => void;
+  syncPendingWork: () => Promise<boolean>;
 
   setsForExercise: (planExerciseId: string) => SetLog[];
 }
@@ -101,17 +104,19 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         return pendingSessionCreate ? pendingSessionCreate : fallback;
       }
 
-      async function syncNewSet(newSet: SetLog) {
+      async function syncNewSet(newSet: SetLog, knownSessionId?: string): Promise<boolean> {
         try {
-          const sessionId = await resolveSessionId(newSet.sessionId);
+          const sessionId = knownSessionId ?? (await resolveSessionId(newSet.sessionId));
           const apiSet = await logSetRequest(sessionId, newSet);
           markSetSynced(apiSet.id);
+          return true;
         } catch {
           // Sem fila offline aqui (SPA-106): a série fica local com syncedAt nulo.
+          return false;
         }
       }
 
-      async function syncEditSet(setLog: SetLog) {
+      async function syncEditSet(setLog: SetLog): Promise<boolean> {
         try {
           const apiSet = await updateSetRequest(setLog.id, {
             weight: setLog.weight,
@@ -122,27 +127,49 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             notes: setLog.notes,
           });
           markSetSynced(apiSet.id);
+          return true;
         } catch {
           // idem: sem retry automático, edição fica marcada como não sincronizada
+          return false;
         }
       }
 
-      async function syncEndSession(finished: SessionWithSets) {
+      const syncSet = (setLog: SetLog, knownSessionId?: string): Promise<boolean> =>
+        setLog.editedAt ? syncEditSet(setLog) : syncNewSet(setLog, knownSessionId);
+
+      const isSynced = (setLog: SetLog): boolean => setLog.syncedAt !== null;
+
+      const dropPendingFinish = (finishedId: string) =>
+        set((state) => ({ pendingFinishes: state.pendingFinishes.filter((pending) => pending.id !== finishedId) }));
+
+      async function syncEndSession(finished: SessionWithSets, knownSessionId?: string): Promise<boolean> {
         try {
-          const sessionId = await resolveSessionId(finished.id);
+          const sessionId = knownSessionId ?? (await resolveSessionId(finished.id));
           await finishSessionRequest(sessionId, {
             endedAt: finished.endedAt ?? new Date().toISOString(),
             bodyweightKg: finished.bodyweightKg,
             perceivedFatigue: finished.perceivedFatigue,
             notes: finished.notes,
           });
+          if (finished.sets.every(isSynced)) dropPendingFinish(finished.id);
+          return true;
         } catch {
-          // A cópia local já foi persistida (persistLastFinishedSession); sem retry aqui.
+          // A cópia local já foi persistida (persistLastFinishedSession); o retry acontece antes do logout.
+          return false;
         }
+      }
+
+      async function syncFinishedSession(finished: SessionWithSets): Promise<boolean> {
+        const unsyncedSets = finished.sets.filter((setLog) => !isSynced(setLog));
+        const setResults = await Promise.all(unsyncedSets.map((setLog) => syncSet(setLog, finished.id)));
+        const synced = setResults.every(Boolean) && (await syncEndSession(finished, finished.id));
+        if (synced) dropPendingFinish(finished.id);
+        return synced;
       }
 
       return {
         session: null,
+        pendingFinishes: [],
         planDay: null,
         currentExerciseIndex: 0,
         pendingAction: null,
@@ -291,7 +318,12 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           const { session } = get();
           if (!session) return null;
           const finished: SessionWithSets = { ...session, endedAt: new Date().toISOString() };
-          set({ session: null, planDay: null, currentExerciseIndex: 0 });
+          set((state) => ({
+            session: null,
+            planDay: null,
+            currentExerciseIndex: 0,
+            pendingFinishes: [...state.pendingFinishes, finished],
+          }));
           void syncEndSession(finished);
           return finished;
         },
@@ -313,6 +345,16 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           });
         },
 
+        syncPendingWork: async () => {
+          const active = get().session;
+          if (active) await Promise.all(active.sets.filter((setLog) => !isSynced(setLog)).map((setLog) => syncSet(setLog)));
+          await Promise.all(get().pendingFinishes.map(syncFinishedSession));
+          const current = get().session;
+          const activeSynced =
+            !current || (current.syncedAt !== null && current.sets.every(isSynced));
+          return activeSynced && get().pendingFinishes.length === 0;
+        },
+
         setsForExercise: (planExerciseId) => {
           const { session } = get();
           if (!session) return [];
@@ -326,7 +368,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       partialize: (state) => ({
         ...state,
         session: state.session && { ...state.session, bodyweightKg: null },
+        pendingFinishes: state.pendingFinishes.map((finished) => ({ ...finished, bodyweightKg: null })),
       }),
+      onRehydrateStorage: () => () => useActiveSessionStore.setState({}),
       // Valida o estado persistido no limite do storage com os schemas v2.
       // Se a sessão ou o plano persistidos estiverem corrompidos/fora do schema,
       // descarta a sessão ativa de forma consistente (sem quebrar o app).
@@ -334,12 +378,15 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         const p = (persisted ?? {}) as Partial<ActiveSessionState>;
         const sessionResult = p.session ? SessionWithSetsSchema.safeParse(p.session) : null;
         const planDayResult = p.planDay ? PlanDaySchema.safeParse(p.planDay) : null;
+        const pendingResult = z.array(SessionWithSetsSchema).safeParse(p.pendingFinishes);
+        const pendingFinishes = pendingResult.success ? pendingResult.data : [];
         const valid = sessionResult?.success && planDayResult?.success;
         if (!valid) {
-          return { ...current, session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null };
+          return { ...current, pendingFinishes, session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null };
         }
         return {
           ...current,
+          pendingFinishes,
           session: { ...sessionResult.data, sets: withoutDeleted(sessionResult.data.sets) },
           planDay: planDayResult.data,
           currentExerciseIndex:
@@ -352,8 +399,15 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
 );
 
 onUserDataPurge(() =>
-  useActiveSessionStore.setState({ session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null }),
+  useActiveSessionStore.setState({
+    session: null,
+    pendingFinishes: [],
+    planDay: null,
+    currentExerciseIndex: 0,
+    pendingAction: null,
+  }),
 );
+onSignOutSync(() => useActiveSessionStore.getState().syncPendingWork());
 
 /**
  * Roda no boot (ou quando os planos do aluno carregam): se o servidor tem
