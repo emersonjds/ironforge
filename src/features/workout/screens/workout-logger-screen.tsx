@@ -41,6 +41,7 @@ export function WorkoutLoggerScreen() {
   const athleteId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
   const elapsed = useSessionTimer(session?.startedAt ?? null);
   const timer = useRestTimer();
+  const insets = useSafeAreaInsets();
   const [keypadVisible, setKeypadVisible] = useState(false);
   const [lastPRMessage, setLastPRMessage] = useState<string | null>(null);
 
@@ -196,7 +197,6 @@ export function WorkoutLoggerScreen() {
     .join(", ") || "—";
 
   const sessionBestE1RM = bestE1RM(doneSets.map((s) => ({ weight: s.weight, reps: s.reps })));
-  const insets = useSafeAreaInsets();
 
   // iOS: insets.top já inclui status bar + notch/Dynamic Island
   // Android: StatusBar.currentHeight cobre a barra de status
