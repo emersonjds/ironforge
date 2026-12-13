@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { getApiAuthToken, getRefreshToken, whenTokensRestored, type AuthTokens } from "./auth-token";
+import { getApiAuthToken, getRefreshToken, getTokenGeneration, whenTokensRestored, type AuthTokens } from "./auth-token";
 import { resolveApiBaseUrl } from "./resolve-base-url";
 
 // Em dev o Expo expõe o host que serve o bundle (hostUri) — é o mesmo endereço
@@ -47,17 +47,12 @@ const refreshOnce = (): Promise<string | null> => {
   if (!refreshToken || !refreshHandler) return Promise.resolve(null);
 
   inFlightRefresh = refreshHandler(refreshToken)
-    .then(
-      (tokens) => tokens.accessToken,
-      () => null,
-    )
+    .then((tokens) => tokens.accessToken)
     .finally(() => {
       inFlightRefresh = null;
     });
   return inFlightRefresh;
 };
-
-export const whenRefreshSettled = (): Promise<string | null> => inFlightRefresh ?? Promise.resolve(null);
 
 /**
  * Registrado pelo store de auth na inicialização (evita client.ts → store,
@@ -73,25 +68,51 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-const send = (path: string, options: RequestOptions, token: string | null): Promise<Response> =>
-  fetch(`${API_BASE_URL}${path}`, {
-    method: options.method ?? "GET",
-    signal: options.signal,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+const REQUEST_TIMEOUT_MS = 15_000;
+
+const send = async (path: string, options: RequestOptions, token: string | null): Promise<Response> => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  if (options.signal?.aborted) controller.abort();
+  options.signal?.addEventListener("abort", () => controller.abort());
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? "GET",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+const renewAccessToken = async (sentToken: string | null): Promise<string | null> => {
+  const currentToken = getApiAuthToken();
+  if (currentToken && currentToken !== sentToken) return currentToken;
+  try {
+    return await refreshOnce();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) await unauthorizedHandler?.();
+    throw error;
+  }
+};
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   await whenTokensRestored();
   const sentToken = getApiAuthToken();
+  const sentGeneration = getTokenGeneration();
   let response = await send(path, options, sentToken);
 
-  if (response.status === 401 && !ROUTES_WITHOUT_ACCESS_TOKEN.has(path)) {
-    const currentToken = getApiAuthToken();
-    const renewedToken = currentToken && currentToken !== sentToken ? currentToken : await refreshOnce();
+  if (
+    response.status === 401 &&
+    !ROUTES_WITHOUT_ACCESS_TOKEN.has(path) &&
+    getTokenGeneration() === sentGeneration
+  ) {
+    const renewedToken = await renewAccessToken(sentToken);
     if (renewedToken) response = await send(path, options, renewedToken);
     if (response.status === 401) await unauthorizedHandler?.();
   }

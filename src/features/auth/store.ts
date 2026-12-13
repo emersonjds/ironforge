@@ -10,7 +10,7 @@ import {
   saveTokens,
   type AuthTokens,
 } from "@shared/lib/api/auth-token";
-import { ApiError, setRefreshHandler, setUnauthorizedHandler, whenRefreshSettled } from "@shared/lib/api/client";
+import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
 import { mockRelation } from "@shared/mocks";
 import { login, logout, fetchMe, refreshSession, type AuthUser } from "./api";
 import type { User } from "@/types/domain";
@@ -93,7 +93,6 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       signOut: async () => {
-        await whenRefreshSettled();
         const refreshToken = getRefreshToken();
         await expireSession();
         if (refreshToken) await logout(refreshToken).catch(() => undefined);
@@ -169,7 +168,9 @@ setRefreshHandler(async (refreshToken) => {
   const generation = getTokenGeneration();
   const tokens = await refreshSession(refreshToken);
   await saveTokens(tokens, generation);
-  return tokens;
+  if (generation === getTokenGeneration()) return tokens;
+  void logout(tokens.refreshToken).catch(() => undefined);
+  throw new Error("Sessão encerrada durante a renovação.");
 });
 
 /**

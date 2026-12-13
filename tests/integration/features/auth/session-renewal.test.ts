@@ -128,22 +128,31 @@ describe("signed-in session", () => {
     expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
   });
 
-  it("signOut waits for a refresh in flight and revokes the rotated token", async () => {
+  it("signOut does not wait for a stuck refresh and revokes the rotated token it drops", async () => {
     const revokedRefreshTokens: string[] = [];
     let markRefreshStarted: () => void = () => undefined;
+    let releaseRefresh: () => void = () => undefined;
+    let markRotatedRevoked: () => void = () => undefined;
     const refreshStarted = new Promise<void>((resolve) => {
       markRefreshStarted = resolve;
+    });
+    const refreshReleased = new Promise<void>((resolve) => {
+      releaseRefresh = resolve;
+    });
+    const rotatedRevoked = new Promise<void>((resolve) => {
+      markRotatedRevoked = resolve;
     });
     server.use(
       protectedRouteThatExpired("/plans"),
       http.post(`${API_BASE_URL}/auth/refresh`, async () => {
         markRefreshStarted();
-        await delay(10);
+        await refreshReleased;
         return HttpResponse.json({ ...ROTATED_TOKENS, user: ATHLETE_ACCOUNT.user });
       }),
       http.post(`${API_BASE_URL}/auth/logout`, async ({ request }) => {
         const body = (await request.json()) as { refreshToken: string };
         revokedRefreshTokens.push(body.refreshToken);
+        if (body.refreshToken === ROTATED_TOKENS.refreshToken) markRotatedRevoked();
         return new HttpResponse(null, { status: 204 });
       }),
     );
@@ -151,11 +160,32 @@ describe("signed-in session", () => {
     const pendingRequest = apiRequest("/plans").catch(() => undefined);
     await refreshStarted;
     await useAuthStore.getState().signOut();
-    await pendingRequest;
 
-    expect(revokedRefreshTokens).toEqual([ROTATED_TOKENS.refreshToken]);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(revokedRefreshTokens).toEqual([ATHLETE_ACCOUNT.refreshToken]);
+
+    releaseRefresh();
+    await pendingRequest;
+    await rotatedRevoked;
+
+    expect(revokedRefreshTokens).toEqual([ATHLETE_ACCOUNT.refreshToken, ROTATED_TOKENS.refreshToken]);
     expect(getApiAuthToken()).toBeNull();
     expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
+  });
+
+  it.each([
+    ["a 502", () => HttpResponse.json({ error: { code: "BAD_GATEWAY", message: "Bad gateway" } }, { status: 502 })],
+    ["a network error", () => HttpResponse.error()],
+  ])("keeps the session and the tokens when the refresh fails with %s", async (_label, refreshResponse) => {
+    server.use(protectedRouteThatExpired("/plans"), http.post(`${API_BASE_URL}/auth/refresh`, refreshResponse));
+
+    await expect(apiRequest("/plans")).rejects.toThrow();
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(await storedTokens()).toEqual({
+      accessToken: ATHLETE_ACCOUNT.accessToken,
+      refreshToken: ATHLETE_ACCOUNT.refreshToken,
+    });
   });
 
   it("signOut still revokes when a SecureStore delete throws", async () => {
