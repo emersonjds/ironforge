@@ -62,7 +62,7 @@ export default function ProfileScreen() {
         text: "Sair",
         style: "destructive",
         onPress: () => {
-          signOut();
+          void signOut().catch(() => undefined);
           router.replace("/(auth)/welcome");
         },
       },
