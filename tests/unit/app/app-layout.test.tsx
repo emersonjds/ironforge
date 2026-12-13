@@ -1,7 +1,11 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as SecureStore from "expo-secure-store";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Redirect, Tabs } from "expo-router";
 import { useAuthStore } from "@features/auth/store";
+import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import AppLayout from "@app/(app)/_layout";
+import { ATHLETE_ACCOUNT } from "../../msw/auth-handlers";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -14,42 +18,52 @@ jest.mock("expo-router", () => {
 
 jest.mock("@shared/tab-bar", () => ({ TabBar: () => null }));
 
-const renderLayout = async (): Promise<ReactTestRenderer> => {
+const storeSession = async (isAuthenticated: boolean): Promise<void> => {
+  const state = { user: null, role: "athlete", athleteProfile: null, isAuthenticated, hasCompletedOnboarding: true };
+  await AsyncStorage.setItem(STORAGE_KEYS.auth, JSON.stringify({ state, version: 1 }));
+  if (!isAuthenticated) return;
+  await SecureStore.setItemAsync("ironforge.access-token", ATHLETE_ACCOUNT.accessToken);
+  await SecureStore.setItemAsync("ironforge.refresh-token", ATHLETE_ACCOUNT.refreshToken);
+};
+
+const renderUnhydrated = async (): Promise<ReactTestRenderer> => {
+  const hasHydrated = jest.spyOn(useAuthStore.persist, "hasHydrated").mockReturnValue(false);
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(<AppLayout />);
   });
   if (!renderer) throw new Error("layout did not render");
+  expect(renderer.root.findAllByType(Redirect)).toHaveLength(0);
+  expect(renderer.root.findAllByType(Tabs)).toHaveLength(0);
+  hasHydrated.mockRestore();
   return renderer;
 };
 
-describe("AppLayout", () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  it("renders nothing until the auth store is hydrated", async () => {
-    jest.spyOn(useAuthStore.persist, "hasHydrated").mockReturnValue(false);
-    useAuthStore.setState({ isAuthenticated: false });
-
-    const renderer = await renderLayout();
-
-    expect(renderer.root.findAllByType(Redirect)).toHaveLength(0);
-    expect(renderer.root.findAllByType(Tabs)).toHaveLength(0);
+const hydrate = () =>
+  act(async () => {
+    await useAuthStore.persist.rehydrate();
   });
 
-  it("redirects to welcome when hydrated and signed out", async () => {
-    jest.spyOn(useAuthStore.persist, "hasHydrated").mockReturnValue(true);
-    useAuthStore.setState({ isAuthenticated: false });
+describe("AppLayout", () => {
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await AsyncStorage.clear();
+  });
 
-    const renderer = await renderLayout();
+  it("renders nothing until hydrated, then redirects a signed-out profile to welcome", async () => {
+    await storeSession(false);
+    const renderer = await renderUnhydrated();
+
+    await hydrate();
 
     expect(renderer.root.findByType(Redirect).props.href).toBe("/(auth)/welcome");
   });
 
-  it("renders the tabs when hydrated and signed in", async () => {
-    jest.spyOn(useAuthStore.persist, "hasHydrated").mockReturnValue(true);
-    useAuthStore.setState({ isAuthenticated: true });
+  it("renders nothing until hydrated, then the tabs for a stored session", async () => {
+    await storeSession(true);
+    const renderer = await renderUnhydrated();
 
-    const renderer = await renderLayout();
+    await hydrate();
 
     expect(renderer.root.findAllByType(Tabs)).toHaveLength(1);
     expect(renderer.root.findAllByType(Redirect)).toHaveLength(0);
