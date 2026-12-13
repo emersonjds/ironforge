@@ -1,10 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuthStore } from "@features/auth/store";
+import { useAuthStore, validateSession } from "@features/auth/store";
+import { fetchMe } from "@features/auth/api";
 import { useActiveSessionStore } from "@features/workout/store";
-import { persistLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
+import {
+  persistLastFinishedSession,
+  updateLastFinishedSessionNotes,
+} from "@features/workout/hooks/use-last-finished-session";
 import { useLoadHistoryStore } from "@entities/load-history/store";
+import { ApiError } from "@shared/lib/api/client";
 import { queryClient } from "@shared/lib/query/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import { onUserDataPurge, purgeUserData } from "@shared/lib/storage/user-data";
 import type { SessionWithSets } from "@entities/session";
 import type { User } from "@/types/domain";
 
@@ -15,6 +21,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("@features/auth/api", () => ({
   ...jest.requireActual("@features/auth/api"),
   logout: jest.fn().mockResolvedValue(undefined),
+  fetchMe: jest.fn(),
 }));
 
 const STUDENT_A: User = {
@@ -135,6 +142,97 @@ describe("user data purge", () => {
     await useAuthStore.getState().signIn(STUDENT_A, TOKENS);
 
     expect(await storedKeys()).toContain(`${STORAGE_KEYS.loadHistoryPrefix}:student-a:bench`);
+  });
+
+  it("a 401 expiry keeps the data and the same student signing in again keeps it", async () => {
+    await seedStudentData();
+    jest.mocked(fetchMe).mockRejectedValueOnce(new ApiError("expired", 401, null));
+
+    await validateSession();
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    await useAuthStore.getState().signIn(STUDENT_A, TOKENS);
+
+    expect(await storedKeys()).toEqual(expect.arrayContaining(USER_KEYS));
+    expect(useActiveSessionStore.getState().session).not.toBeNull();
+  });
+
+  it("an unreadable key list falls back to removing the known user keys", async () => {
+    await seedStudentData();
+    jest.spyOn(AsyncStorage, "getAllKeys").mockRejectedValueOnce(new Error("disk"));
+
+    await useAuthStore.getState().signOut();
+
+    const keys = await storedKeys();
+    expect(keys).not.toContain(STORAGE_KEYS.sessionHistory);
+    expect(keys).not.toContain(`${STORAGE_KEYS.activeSession}:last-finished`);
+    expect(keys).not.toContain(STORAGE_KEYS.auth);
+  });
+
+  it("a finished session write that resumes after the purge does not restore data", async () => {
+    let releaseRead: (value: string | null) => void = () => undefined;
+    jest
+      .spyOn(AsyncStorage, "getItem")
+      .mockImplementationOnce(() => new Promise((resolve) => (releaseRead = resolve)));
+
+    const writing = persistLastFinishedSession(SESSION);
+    await flush();
+    await purgeUserData();
+    releaseRead(null);
+    await writing;
+
+    const keys = await storedKeys();
+    expect(keys).not.toContain(STORAGE_KEYS.sessionHistory);
+    expect(keys).not.toContain(`${STORAGE_KEYS.activeSession}:last-finished`);
+  });
+
+  it("legacy persisted body weight is stripped after hydration", async () => {
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.auth,
+      JSON.stringify({
+        state: {
+          user: STUDENT_A,
+          role: "athlete",
+          athleteProfile: { userId: "student-a", coachId: null, goal: "hypertrophy", experienceLevel: "intermediate", unitSystem: "kg", bodyweightKg: 82.5, restrictions: [], videoPerformerPref: "any", onboardingCompleted: true },
+          isAuthenticated: false,
+          hasCompletedOnboarding: true,
+          dataOwnerId: "student-a",
+        },
+        version: 1,
+      }),
+    );
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.activeSession,
+      JSON.stringify({ state: { session: SESSION, planDay: null, currentExerciseIndex: 0 }, version: 0 }),
+    );
+
+    await useAuthStore.persist.rehydrate();
+    await useActiveSessionStore.persist.rehydrate();
+    await flush();
+
+    expect(await AsyncStorage.getItem(STORAGE_KEYS.auth)).not.toContain("82.5");
+    expect(await AsyncStorage.getItem(STORAGE_KEYS.activeSession)).not.toContain("82.5");
+  });
+
+  it("rewriting session history strips legacy body weight from older entries", async () => {
+    const legacyEntry = { ...SESSION, id: "session-0", startedAt: "2026-11-30T10:00:00.000Z" };
+    await AsyncStorage.setItem(STORAGE_KEYS.sessionHistory, JSON.stringify({ "2026-11-30": legacyEntry }));
+    await AsyncStorage.setItem(`${STORAGE_KEYS.activeSession}:last-finished`, JSON.stringify(SESSION));
+
+    await updateLastFinishedSessionNotes("good one");
+
+    const stored = await AsyncStorage.multiGet(await storedKeys());
+    stored.forEach(([, value]) => expect(value).not.toContain("82.5"));
+  });
+
+  it("a failing reset callback still completes the purge", async () => {
+    await seedStudentData();
+    onUserDataPurge(() => {
+      throw new Error("reset failed");
+    });
+
+    await expect(useAuthStore.getState().signOut()).resolves.toBeUndefined();
+
+    expect(await storedKeys()).not.toContain(STORAGE_KEYS.sessionHistory);
   });
 
   it("body weight never reaches AsyncStorage", async () => {

@@ -153,6 +153,7 @@ export const useAuthStore = create<AuthState>()(
       onRehydrateStorage: () => {
         const restoring = restoreTokens();
         return () => {
+          useAuthStore.setState({});
           void restoring.then(resumeSession);
         };
       },

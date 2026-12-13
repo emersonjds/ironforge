@@ -1,6 +1,7 @@
 export const STORAGE_KEYS = {
   auth: "auth",
   activeSession: "active-session",
+  lastFinishedSession: "active-session:last-finished",
   sessionHistory: "session-history",
   onboarding: "onboarding",
   appSettings: "app-settings",
@@ -13,6 +14,7 @@ export const STORAGE_KEYS = {
 export const USER_SCOPED_KEYS: readonly string[] = [
   STORAGE_KEYS.auth,
   STORAGE_KEYS.activeSession,
+  STORAGE_KEYS.lastFinishedSession,
   STORAGE_KEYS.sessionHistory,
   STORAGE_KEYS.coachAthleteRelations,
   STORAGE_KEYS.loadHistoryPrefix,
