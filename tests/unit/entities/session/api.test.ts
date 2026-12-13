@@ -252,3 +252,119 @@ describe("fetchSessions", () => {
     expect(url).toContain("offset=0");
   });
 });
+
+describe("request bodies carry only the filled optional fields", () => {
+  const sentBody = (): unknown => {
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+    return JSON.parse(init.body as string);
+  };
+
+  it("start sends plan, day and bodyweight when present", async () => {
+    mockFetchOk(API_SESSION, 201);
+
+    await startSessionRequest({
+      assignedPlanId: "plan-1",
+      planDayId: "day-1",
+      startedAt: API_SESSION.startedAt,
+      bodyweightKg: 82.5,
+    });
+
+    expect(sentBody()).toEqual({
+      assignedPlanId: "plan-1",
+      planDayId: "day-1",
+      startedAt: API_SESSION.startedAt,
+      bodyweightKg: 82.5,
+    });
+  });
+
+  it("finish sends bodyweight, fatigue and notes when present", async () => {
+    mockFetchOk(API_SESSION);
+
+    await finishSessionRequest(API_SESSION.id, {
+      endedAt: "2026-08-27T11:00:00.000Z",
+      bodyweightKg: 82.5,
+      perceivedFatigue: 7,
+      notes: "Pesado",
+    });
+
+    expect(sentBody()).toEqual({
+      endedAt: "2026-08-27T11:00:00.000Z",
+      bodyweightKg: 82.5,
+      perceivedFatigue: 7,
+      notes: "Pesado",
+    });
+  });
+
+  it("finish leaves out empty optional fields", async () => {
+    mockFetchOk(API_SESSION);
+
+    await finishSessionRequest(API_SESSION.id, {
+      endedAt: "2026-08-27T11:00:00.000Z",
+      bodyweightKg: null,
+      perceivedFatigue: null,
+      notes: "",
+    });
+
+    expect(sentBody()).toEqual({ endedAt: "2026-08-27T11:00:00.000Z" });
+  });
+
+  it("log set sends notes and plan links when present and drops empty rir and rest", async () => {
+    mockFetchOk(API_SET);
+    const set: SetLog = {
+      id: API_SET.id,
+      sessionId: API_SESSION.id,
+      exerciseId: "exercise-1",
+      planExerciseId: "plan-exercise-1",
+      assignedPlanId: "plan-1",
+      setIndex: 2,
+      type: "working",
+      weight: 100,
+      reps: 8,
+      rir: null,
+      restTakenSeconds: null,
+      completedAt: "2026-08-27T10:05:00.000Z",
+      notes: "Falhou",
+      editedAt: null,
+      originalWeight: null,
+      deletedAt: null,
+      syncedAt: null,
+    };
+
+    await logSetRequest(API_SESSION.id, set);
+
+    expect(sentBody()).toEqual({
+      id: API_SET.id,
+      exerciseId: "exercise-1",
+      setIndex: 1,
+      type: "working",
+      weight: 100,
+      reps: 8,
+      completedAt: "2026-08-27T10:05:00.000Z",
+      notes: "Falhou",
+      planExerciseId: "plan-exercise-1",
+      assignedPlanId: "plan-1",
+    });
+  });
+
+  it("update set sends every field that was filled", async () => {
+    mockFetchOk(API_SET);
+
+    await updateSetRequest(API_SET.id, {
+      weight: 105,
+      reps: 6,
+      rir: 1,
+      restTakenSeconds: 120,
+      completedAt: "2026-08-27T10:07:00.000Z",
+      notes: "Ajuste",
+    });
+
+    expect(sentBody()).toEqual({
+      weight: 105,
+      reps: 6,
+      rir: 1,
+      restTakenSeconds: 120,
+      completedAt: "2026-08-27T10:07:00.000Z",
+      notes: "Ajuste",
+    });
+  });
+});
