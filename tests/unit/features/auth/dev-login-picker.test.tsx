@@ -77,6 +77,6 @@ describe("DevLoginPicker", () => {
   it("renders nothing without dev accounts", async () => {
     mockAccounts.length = 0;
     const renderer = await renderPicker();
-    expect(renderer.toJSON()).toBeNull();
+    expect(renderer.root.children).toEqual([]);
   });
 });

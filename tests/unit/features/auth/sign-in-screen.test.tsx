@@ -29,8 +29,10 @@ const fillForm = async (renderer: ReactTestRenderer, email: string, password: st
     (node) => typeof node.type === "string" && typeof node.props.onChangeText === "function",
   );
   await act(async () => {
-    inputs[0]?.props.onChangeText(email);
-    inputs[1]?.props.onChangeText(password);
+    [email, password].forEach((value, index) => {
+      const onChangeText = inputs[index]?.props.onChangeText;
+      if (typeof onChangeText === "function") onChangeText(value);
+    });
   });
 };
 
@@ -38,8 +40,10 @@ const submitFromKeyboard = async (renderer: ReactTestRenderer): Promise<void> =>
   const passwordField = renderer.root.findAll(
     (node) => typeof node.type === "string" && typeof node.props.onSubmitEditing === "function",
   )[0];
+  const onSubmitEditing = passwordField?.props.onSubmitEditing;
+  if (typeof onSubmitEditing !== "function") throw new Error("password field cannot submit");
   await act(async () => {
-    passwordField?.props.onSubmitEditing();
+    onSubmitEditing();
   });
 };
 

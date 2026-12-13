@@ -15,12 +15,13 @@ const strengthLabel = (password: string): string | null => {
   const labelled = renderer.root.findAll(
     (node) => typeof node.props.accessibilityLabel === "string" && node.props.accessibilityLabel.startsWith("Força"),
   )[0];
-  return labelled ? labelled.props.accessibilityLabel : null;
+  const label = labelled?.props.accessibilityLabel;
+  return typeof label === "string" ? label : null;
 };
 
 describe("PasswordStrengthBar", () => {
   it("renders nothing for an empty password", () => {
-    expect(renderBar("").toJSON()).toBeNull();
+    expect(renderBar("").root.children).toEqual([]);
   });
 
   it.each([
