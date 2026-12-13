@@ -103,6 +103,12 @@ describe("InviteScreen", () => {
     expect(router.replace).toHaveBeenCalledWith("/(auth)/welcome");
   });
 
+  it("shows a generic message when the API fails without an error code", async () => {
+    server.use(http.get(`${API_BASE_URL}/invites/:token`, () => new HttpResponse(null, { status: 500 })));
+    const renderer = await renderScreen("broken-token");
+    expect(screenText(renderer)).toContain("Não foi possível concluir agora. Tente de novo em instantes.");
+  });
+
   it("offers a retry when the network fails and loads the invite on retry", async () => {
     server.use(http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.json(PREVIEW)));
     server.use(http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.error(), { once: true }));
