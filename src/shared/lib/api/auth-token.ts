@@ -28,17 +28,23 @@ export const saveTokens = async (tokens: AuthTokens, startedAtGeneration = gener
   accessToken = tokens.accessToken;
   refreshToken = tokens.refreshToken;
   await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  if (startedAtGeneration !== generation) return deleteStoredTokens();
   await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, tokens.accessToken);
+  if (startedAtGeneration !== generation) return deleteStoredTokens();
+};
+
+const deleteStoredTokens = async (): Promise<void> => {
+  await Promise.allSettled([
+    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
+    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+  ]);
 };
 
 export const clearTokens = async (): Promise<void> => {
   generation += 1;
   accessToken = null;
   refreshToken = null;
-  await Promise.allSettled([
-    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
-  ]);
+  await deleteStoredTokens();
 };
 
 export const restoreTokens = (): Promise<void> => {
