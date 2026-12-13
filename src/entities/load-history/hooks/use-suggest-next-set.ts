@@ -95,7 +95,7 @@ export function useSuggestNextSet({
     };
   }
 
-  const lastSets = validEntries.slice(0, 4).map((e) => ({
+  const lastSets = validEntries.slice(0, 4).reverse().map((e) => ({
     weight: e.weight,
     reps: e.reps,
     rir: e.rir,
