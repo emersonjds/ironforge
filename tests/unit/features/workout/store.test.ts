@@ -10,6 +10,7 @@ import {
   type ApiSetLog,
 } from "@entities/session";
 import type { PlanDay, AssignedPlan } from "@entities/plan";
+import { ApiError } from "@shared/lib/api/client";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -378,5 +379,150 @@ describe("useActiveSessionStore — sincronização com a api", () => {
       await expect(reconcileActiveSession(ASSIGNMENTS)).resolves.toBeUndefined();
       expect(useActiveSessionStore.getState().session).toBeNull();
     });
+  });
+});
+
+describe("useActiveSessionStore — pending finish retry", () => {
+  const LOCAL_SET = {
+    id: "set-local-1",
+    sessionId: "local-session-1",
+    exerciseId: "ex-1",
+    planExerciseId: "pe-1",
+    assignedPlanId: null,
+    setIndex: 1,
+    type: "working" as const,
+    weight: 100,
+    reps: 8,
+    rir: 2,
+    restTakenSeconds: 90,
+    completedAt: "2026-08-27T10:05:00.000Z",
+    notes: null,
+    editedAt: null,
+    originalWeight: null,
+    deletedAt: null,
+    syncedAt: null,
+  };
+  const FINISHED = {
+    id: "local-session-1",
+    athleteId: "athlete-1",
+    assignedPlanId: null,
+    planDayId: PLAN_DAY.id,
+    startedAt: "2026-08-27T10:00:00.000Z",
+    endedAt: "2026-08-27T11:00:00.000Z",
+    bodyweightKg: null,
+    notes: null,
+    perceivedFatigue: null,
+    syncedAt: null,
+    sets: [LOCAL_SET],
+  };
+  const ACTIVE = { ...FINISHED, endedAt: null, syncedAt: "2026-08-27T10:00:01.000Z" };
+  const echoSet = () =>
+    logSetMock.mockImplementation((sessionId, sentSet) => Promise.resolve(apiSetFor({ id: sentSet.id, sessionId })));
+
+  beforeEach(async () => {
+    startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "settled-session"));
+    useActiveSessionStore.getState().startSession(PLAN_DAY, "athlete-1");
+    await flush();
+    startSessionMock.mockReset();
+    finishSessionMock.mockReset();
+    logSetMock.mockReset();
+    updateSetMock.mockReset();
+    useActiveSessionStore.setState({ session: null, planDay: null, pendingFinishes: [] });
+  });
+
+  it("marks the set synced inside the pending finish even when the finish fails", async () => {
+    echoSet();
+    finishSessionMock.mockRejectedValue(new Error("offline"));
+    useActiveSessionStore.setState({ pendingFinishes: [{ ...FINISHED, serverSessionId: "server-session-1" }] });
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(false);
+
+    expect(useActiveSessionStore.getState().pendingFinishes[0]!.sets[0]!.syncedAt).not.toBeNull();
+  });
+
+  it("treats SET_ALREADY_EXISTS as synced", async () => {
+    logSetMock.mockRejectedValue(new ApiError("exists", 409, "SET_ALREADY_EXISTS"));
+    useActiveSessionStore.setState({ session: ACTIVE });
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+
+    expect(useActiveSessionStore.getState().session!.sets[0]!.syncedAt).not.toBeNull();
+  });
+
+  it("creates the server session first when its id is unknown and keeps the id for the next retry", async () => {
+    startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "server-9"));
+    logSetMock.mockRejectedValueOnce(new Error("offline"));
+    finishSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "server-9"));
+    useActiveSessionStore.setState({ pendingFinishes: [{ ...FINISHED, serverSessionId: null }] });
+
+    await useActiveSessionStore.getState().syncPendingWork();
+    expect(startSessionMock).toHaveBeenCalledWith({
+      assignedPlanId: null,
+      planDayId: PLAN_DAY.id,
+      startedAt: FINISHED.startedAt,
+    });
+    expect(useActiveSessionStore.getState().pendingFinishes[0]!.serverSessionId).toBe("server-9");
+
+    echoSet();
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+    expect(startSessionMock).toHaveBeenCalledTimes(1);
+    expect(logSetMock).toHaveBeenLastCalledWith("server-9", expect.objectContaining({ id: LOCAL_SET.id }));
+    expect(finishSessionMock).toHaveBeenCalledWith("server-9", expect.anything());
+    expect(useActiveSessionStore.getState().pendingFinishes).toHaveLength(0);
+  });
+
+  it("stores the server id on the pending finish when the start resolves after the workout ended", async () => {
+    let resolveStart: (session: ApiSession) => void = () => undefined;
+    startSessionMock.mockReturnValue(new Promise((resolve) => (resolveStart = resolve)));
+    finishSessionMock.mockRejectedValue(new Error("offline"));
+    useActiveSessionStore.getState().startSession(PLAN_DAY, "athlete-1");
+    useActiveSessionStore.getState().endSession();
+
+    resolveStart(apiSessionFor(PLAN_DAY, "server-7"));
+    await flush();
+
+    expect(useActiveSessionStore.getState().pendingFinishes[0]!.serverSessionId).toBe("server-7");
+  });
+
+  it("posts a set that never reached the server even after it was edited", async () => {
+    logSetMock.mockRejectedValueOnce(new Error("offline"));
+    startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY));
+    useActiveSessionStore.getState().startSession(PLAN_DAY, "athlete-1");
+    await flush();
+    const logged = useActiveSessionStore.getState().logSet(draftSet(1));
+    await flush();
+    echoSet();
+
+    useActiveSessionStore.getState().editSet(logged.id, { weight: 105 });
+    await flush();
+
+    expect(updateSetMock).not.toHaveBeenCalled();
+    expect(logSetMock).toHaveBeenLastCalledWith("server-session-1", expect.objectContaining({ weight: 105 }));
+    expect(useActiveSessionStore.getState().session!.sets[0]!.syncedAt).not.toBeNull();
+  });
+
+  it("falls back to POST when the PATCH answers 404", async () => {
+    updateSetMock.mockRejectedValue(new ApiError("not found", 404, "SET_NOT_FOUND"));
+    echoSet();
+    useActiveSessionStore.setState({
+      session: { ...ACTIVE, id: "settled-session", sets: [{ ...LOCAL_SET, editedAt: "2026-08-27T10:06:00.000Z" }] },
+    });
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+
+    expect(logSetMock).toHaveBeenCalledWith("settled-session", expect.objectContaining({ id: LOCAL_SET.id }));
+  });
+
+  it("runs a single sync when called concurrently", async () => {
+    echoSet();
+    useActiveSessionStore.setState({ session: ACTIVE });
+
+    const [first, second] = await Promise.all([
+      useActiveSessionStore.getState().syncPendingWork(),
+      useActiveSessionStore.getState().syncPendingWork(),
+    ]);
+
+    expect([first, second]).toEqual([true, true]);
+    expect(logSetMock).toHaveBeenCalledTimes(1);
   });
 });
