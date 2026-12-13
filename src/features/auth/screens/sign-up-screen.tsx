@@ -19,37 +19,44 @@ export function SignUpScreen() {
   const { role: roleParam } = useLocalSearchParams<{ role?: string }>();
   const role = roleParam === "coach" ? "coach" : "athlete";
 
-  const canSubmit = !!name && !!email && password.length >= 8 && !loading;
+  const canSubmit = __DEV__ && !!name && !!email && password.length >= 8 && !loading;
+  const submitLabel = loading ? "Criando conta..." : "CRIAR CONTA";
 
   async function handleSignUp() {
+    if (!__DEV__) return;
     setLoading(true);
     setError(null);
     // TODO: signup real via features/auth/api.ts
-    await new Promise((r) => setTimeout(r, 500));
-    signIn(
-      {
-        id: "mock-user-id",
-        email,
-        displayName: name,
-        avatarUrl: null,
-        createdAt: new Date().toISOString(),
-      },
-      "mock-token",
-      {
-        userId: "mock-user-id",
-        coachId: null,
-        goal: "hypertrophy",
-        experienceLevel: "intermediate",
-        unitSystem: "kg",
-        bodyweightKg: null,
-        restrictions: [],
-        videoPerformerPref: "any",
-        onboardingCompleted: false,
-      },
-      role,
-    );
-    setLoading(false);
-    router.replace("/");
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await signIn(
+        {
+          id: "mock-user-id",
+          email,
+          displayName: name,
+          avatarUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+        { accessToken: "mock-token", refreshToken: "mock-refresh-token" },
+        {
+          userId: "mock-user-id",
+          coachId: null,
+          goal: "hypertrophy",
+          experienceLevel: "intermediate",
+          unitSystem: "kg",
+          bodyweightKg: null,
+          restrictions: [],
+          videoPerformerPref: "any",
+          onboardingCompleted: false,
+        },
+        role,
+      );
+      router.replace("/");
+    } catch {
+      setError("Não foi possível criar a conta agora.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -125,7 +132,7 @@ export function SignUpScreen() {
           ) : null}
 
           <Button
-            label={loading ? "Criando conta..." : "CRIAR CONTA"}
+            label={__DEV__ ? submitLabel : "EM BREVE"}
             variant="solid"
             size="xl"
             fullWidth
