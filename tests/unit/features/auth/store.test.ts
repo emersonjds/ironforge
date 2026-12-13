@@ -45,8 +45,8 @@ describe("useAuthStore", () => {
   });
 
   describe("signIn", () => {
-    it("aluno sem athleteProfile: monta perfil default com o coach do mock e onboarding pendente", () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS);
+    it("aluno sem athleteProfile: monta perfil default com o coach do mock e onboarding pendente", async () => {
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
       const state = useAuthStore.getState();
       expect(state.role).toBe("athlete");
@@ -55,8 +55,8 @@ describe("useAuthStore", () => {
       expect(getApiAuthToken()).toBe("token-1");
     });
 
-    it("coach sem athleteProfile: coachId nulo e onboarding sempre completo", () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS, undefined, "coach");
+    it("coach sem athleteProfile: coachId nulo e onboarding sempre completo", async () => {
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS, undefined, "coach");
 
       const state = useAuthStore.getState();
       expect(state.role).toBe("coach");
@@ -64,8 +64,8 @@ describe("useAuthStore", () => {
       expect(state.hasCompletedOnboarding).toBe(true);
     });
 
-    it("com athleteProfile explícito: usa o onboardingCompleted do perfil recebido", () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS, {
+    it("com athleteProfile explícito: usa o onboardingCompleted do perfil recebido", async () => {
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS, {
         userId: BASE_USER.id,
         coachId: "coach-x",
         goal: "hypertrophy",
@@ -85,7 +85,7 @@ describe("useAuthStore", () => {
 
   describe("signOut", () => {
     it("limpa o estado e o token da API", async () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS);
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
       await useAuthStore.getState().signOut();
 
@@ -98,8 +98,8 @@ describe("useAuthStore", () => {
   });
 
   describe("setUser", () => {
-    it("substitui apenas o usuário mantendo o resto do estado", () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS);
+    it("substitui apenas o usuário mantendo o resto do estado", async () => {
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS);
       const updated: User = { ...BASE_USER, displayName: "Novo Nome" };
 
       useAuthStore.getState().setUser(updated);
@@ -110,8 +110,8 @@ describe("useAuthStore", () => {
   });
 
   describe("completeOnboarding", () => {
-    it("com athleteProfile presente: aplica o patch e marca onboarding completo", () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS);
+    it("com athleteProfile presente: aplica o patch e marca onboarding completo", async () => {
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
       useAuthStore.getState().completeOnboarding({ goal: "strength" });
 
@@ -206,7 +206,7 @@ describe("useAuthStore", () => {
     });
 
     it("qualquer chamada à API que responda 401 derruba a sessão via signOut", async () => {
-      useAuthStore.getState().signIn(BASE_USER, TOKENS);
+      await useAuthStore.getState().signIn(BASE_USER, TOKENS);
       global.fetch = jest.fn().mockResolvedValue({
         ok: false,
         status: 401,

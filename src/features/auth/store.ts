@@ -5,11 +5,12 @@ import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import {
   clearTokens,
   getRefreshToken,
+  getTokenGeneration,
   restoreTokens,
   saveTokens,
   type AuthTokens,
 } from "@shared/lib/api/auth-token";
-import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
+import { ApiError, setRefreshHandler, setUnauthorizedHandler, whenRefreshSettled } from "@shared/lib/api/client";
 import { mockRelation } from "@shared/mocks";
 import { login, logout, fetchMe, refreshSession, type AuthUser } from "./api";
 import type { User } from "@/types/domain";
@@ -75,13 +76,13 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       ...SIGNED_OUT_STATE,
-      signIn: (user, tokens, athleteProfile, role = "athlete") => {
+      signIn: async (user, tokens, athleteProfile, role = "athlete") => {
         const profile: AthleteProfile = athleteProfile ?? {
           userId: user.id,
           coachId: role === "athlete" ? mockRelation.coachId : null,
           ...DEFAULT_ATHLETE_PROFILE,
         };
-        const saving = saveTokens(tokens);
+        await saveTokens(tokens);
         set({
           user,
           role,
@@ -90,9 +91,9 @@ export const useAuthStore = create<AuthState>()(
           // coach não passa pelo onboarding de aluno
           hasCompletedOnboarding: role === "coach" ? true : profile.onboardingCompleted,
         });
-        return saving;
       },
       signOut: async () => {
+        await whenRefreshSettled();
         const refreshToken = getRefreshToken();
         await expireSession();
         if (refreshToken) await logout(refreshToken).catch(() => undefined);
@@ -158,14 +159,16 @@ async function expireSession(): Promise<void> {
 }
 
 async function resumeSession(): Promise<void> {
+  if (!useAuthStore.getState().isAuthenticated) return clearTokens();
   if (getRefreshToken()) return validateSession();
-  if (useAuthStore.getState().isAuthenticated) await expireSession();
+  await expireSession();
 }
 
 setUnauthorizedHandler(expireSession);
 setRefreshHandler(async (refreshToken) => {
+  const generation = getTokenGeneration();
   const tokens = await refreshSession(refreshToken);
-  await saveTokens(tokens);
+  await saveTokens(tokens, generation);
   return tokens;
 });
 

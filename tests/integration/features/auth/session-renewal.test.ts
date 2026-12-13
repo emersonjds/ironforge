@@ -128,6 +128,53 @@ describe("signed-in session", () => {
     expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
   });
 
+  it("signOut waits for a refresh in flight and revokes the rotated token", async () => {
+    const revokedRefreshTokens: string[] = [];
+    let markRefreshStarted: () => void = () => undefined;
+    const refreshStarted = new Promise<void>((resolve) => {
+      markRefreshStarted = resolve;
+    });
+    server.use(
+      protectedRouteThatExpired("/plans"),
+      http.post(`${API_BASE_URL}/auth/refresh`, async () => {
+        markRefreshStarted();
+        await delay(10);
+        return HttpResponse.json({ ...ROTATED_TOKENS, user: ATHLETE_ACCOUNT.user });
+      }),
+      http.post(`${API_BASE_URL}/auth/logout`, async ({ request }) => {
+        const body = (await request.json()) as { refreshToken: string };
+        revokedRefreshTokens.push(body.refreshToken);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const pendingRequest = apiRequest("/plans").catch(() => undefined);
+    await refreshStarted;
+    await useAuthStore.getState().signOut();
+    await pendingRequest;
+
+    expect(revokedRefreshTokens).toEqual([ROTATED_TOKENS.refreshToken]);
+    expect(getApiAuthToken()).toBeNull();
+    expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
+  });
+
+  it("signOut still revokes when a SecureStore delete throws", async () => {
+    const revokedRefreshTokens: string[] = [];
+    server.use(
+      http.post(`${API_BASE_URL}/auth/logout`, async ({ request }) => {
+        const body = (await request.json()) as { refreshToken: string };
+        revokedRefreshTokens.push(body.refreshToken);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error("keychain locked"));
+
+    await expect(useAuthStore.getState().signOut()).resolves.toBeUndefined();
+
+    expect(revokedRefreshTokens).toEqual([ATHLETE_ACCOUNT.refreshToken]);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+  });
+
   it("signOut still clears SecureStore when the logout call fails", async () => {
     server.use(http.post(`${API_BASE_URL}/auth/logout`, () => HttpResponse.error()));
 
@@ -138,8 +185,43 @@ describe("signed-in session", () => {
   });
 });
 
+describe("signIn", () => {
+  beforeEach(resetStore);
+
+  it("marks the session authenticated only after the tokens are stored", async () => {
+    let finishWrite: () => void = () => undefined;
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishWrite = resolve;
+        }),
+    );
+
+    const signingIn = useAuthStore
+      .getState()
+      .signIn(ATHLETE_ACCOUNT.user, { accessToken: ATHLETE_ACCOUNT.accessToken, refreshToken: ATHLETE_ACCOUNT.refreshToken });
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    finishWrite();
+    await signingIn;
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+});
+
 describe("app launch", () => {
   beforeEach(resetStore);
+
+  it("wipes keychain tokens left over when the profile is signed out", async () => {
+    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, ATHLETE_ACCOUNT.accessToken);
+    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, ATHLETE_ACCOUNT.refreshToken);
+
+    await useAuthStore.persist.rehydrate();
+    await whenTokensRestored();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(getApiAuthToken()).toBeNull();
+    expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
+  });
 
   it("drops a legacy token persisted in AsyncStorage and asks for sign-in again", async () => {
     await AsyncStorage.setItem(
