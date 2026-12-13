@@ -1,0 +1,249 @@
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { ActivityIndicator, Alert, type AlertButton } from "react-native";
+import { router } from "expo-router";
+import { useExercise } from "@entities/exercise";
+import { getExercise } from "@entities/exercise/catalog";
+import type { PlanDay, PlanExercise } from "@entities/plan";
+import { useActiveSessionStore } from "@features/workout/store";
+import { useRestTimerStore } from "@features/workout/store-rest-timer";
+import { WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
+import { press, screenText } from "../../../support/screen";
+
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
+jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual<typeof import("react")>("react");
+  return {
+    router: { dismiss: jest.fn(), replace: jest.fn(), push: jest.fn() },
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+jest.mock("@entities/exercise", () => ({ useExercise: jest.fn() }));
+jest.mock("@entities/session", () => ({
+  ...jest.requireActual("@entities/session"),
+  startSessionRequest: jest.fn(() => new Promise(() => undefined)),
+  finishSessionRequest: jest.fn(() => new Promise(() => undefined)),
+  logSetRequest: jest.fn(() => new Promise(() => undefined)),
+}));
+
+const planExercise = (overrides: Partial<PlanExercise>): PlanExercise => ({
+  id: "pe-1",
+  exerciseId: "ex-bench-barbell",
+  order: 0,
+  targetSets: 2,
+  repRangeMin: 6,
+  repRangeMax: 10,
+  restSeconds: 90,
+  targetRir: 2,
+  isSupersetWith: null,
+  coachNote: "Desça controlado",
+  ...overrides,
+});
+
+const planDayWith = (exercises: PlanExercise[]): PlanDay => ({
+  id: "day-1",
+  slotLabel: "A",
+  slotIndex: 0,
+  name: "Peito e tríceps",
+  targetDaysOfWeek: [],
+  exercises,
+});
+
+const TWO_EXERCISES = planDayWith([
+  planExercise({}),
+  planExercise({ id: "pe-2", exerciseId: "ex-incline-db", order: 1, targetSets: 1, coachNote: null }),
+]);
+
+const startWith = (planDay: PlanDay | null): void => {
+  useActiveSessionStore.setState({
+    planDay,
+    currentExerciseIndex: 0,
+    pendingAction: null,
+    session: planDay
+      ? {
+          id: "session-1",
+          athleteId: "athlete-1",
+          assignedPlanId: null,
+          planDayId: planDay.id,
+          startedAt: new Date().toISOString(),
+          endedAt: null,
+          bodyweightKg: null,
+          perceivedFatigue: null,
+          notes: null,
+          syncedAt: null,
+          sets: [],
+        }
+      : null,
+  });
+};
+
+const renderLogger = async (): Promise<ReactTestRenderer> => {
+  let renderer: ReactTestRenderer | undefined;
+  await act(async () => {
+    renderer = create(<WorkoutLoggerScreen />);
+  });
+  if (!renderer) throw new Error("logger did not render");
+  return renderer;
+};
+
+const logSet = async (renderer: ReactTestRenderer, setNumber: number, kgKeys: string[]): Promise<void> => {
+  await press(renderer, `Registrar série ${setNumber}`);
+  await press(renderer, "⌫");
+  for (const key of kgKeys) await press(renderer, key);
+  await press(renderer, "próximo →");
+  await press(renderer, "próximo →");
+  await press(renderer, "✓ confirmar série");
+};
+
+const alertButton = (text: string): AlertButton => {
+  const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2] ?? [];
+  const button = buttons.find((candidate) => candidate.text === text);
+  if (!button?.onPress) throw new Error(`alert has no "${text}" button`);
+  return button;
+};
+
+describe("WorkoutLoggerScreen", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    useRestTimerStore.setState(useRestTimerStore.getInitialState());
+    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    jest.mocked(useExercise).mockImplementation((exerciseId) => ({
+      exercise: exerciseId ? (getExercise(exerciseId) ?? null) : null,
+      isLoading: false,
+      isError: false,
+    }));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.clearAllMocks();
+  });
+
+  it("sends the student home when there is no active session", async () => {
+    startWith(null);
+    const renderer = await renderLogger();
+
+    expect(screenText(renderer)).toContain("Nenhuma sessão ativa");
+    await press(renderer, "voltar para home");
+    expect(router.dismiss).toHaveBeenCalled();
+  });
+
+  it("says the exercise could not load when the catalog has no match", async () => {
+    startWith(planDayWith([planExercise({ exerciseId: "missing" })]));
+    const renderer = await renderLogger();
+
+    expect(screenText(renderer)).toContain("Não foi possível carregar este exercício agora.");
+  });
+
+  it("shows a spinner while the exercise is still loading", async () => {
+    startWith(TWO_EXERCISES);
+    jest.mocked(useExercise).mockReturnValue({ exercise: null, isLoading: true, isError: false });
+    const renderer = await renderLogger();
+
+    expect(renderer.root.findAllByType(ActivityIndicator)).toHaveLength(1);
+  });
+
+  it("draws the exercise once it finishes loading", async () => {
+    startWith(TWO_EXERCISES);
+    const loaded = jest.mocked(useExercise).getMockImplementation();
+    jest.mocked(useExercise).mockReturnValue({ exercise: null, isLoading: true, isError: false });
+    const renderer = await renderLogger();
+
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    if (loaded) jest.mocked(useExercise).mockImplementation(loaded);
+    await act(async () => renderer.update(<WorkoutLoggerScreen />));
+
+    expect(screenText(renderer)).toContain(getExercise("ex-bench-barbell")?.name);
+    expect(consoleError.mock.calls.flat().join(" ")).not.toContain("order of Hooks");
+    consoleError.mockRestore();
+  });
+
+  it("logs every set, flags a record, rests and finishes on the summary", async () => {
+    startWith(TWO_EXERCISES);
+    const renderer = await renderLogger();
+    expect(screenText(renderer)).toContain(getExercise("ex-bench-barbell")?.name);
+
+    await logSet(renderer, 1, ["6", "0"]);
+    expect(screenText(renderer)).toContain("60×6");
+    await logSet(renderer, 2, ["7", "0"]);
+    expect(screenText(renderer)).toContain("Novo recorde");
+    expect(screenText(renderer)).toContain("Exercício concluído");
+    await press(renderer, "+15s");
+    await press(renderer, "-15s");
+    await act(async () => jest.advanceTimersByTime(1000));
+    await press(renderer, "pular");
+    expect(screenText(renderer)).not.toContain("pular");
+
+    await press(renderer, "Próximo exercício");
+    expect(screenText(renderer)).toContain(getExercise("ex-incline-db")?.name);
+    await logSet(renderer, 1, ["2", "0"]);
+    await press(renderer, "Exercício anterior");
+    expect(screenText(renderer)).toContain("exercício 1 de 2");
+    await press(renderer, "Próximo exercício");
+    await press(renderer, "Finalizar treino");
+
+    expect(router.replace).toHaveBeenCalledWith("/(workout)/summary");
+  });
+
+  it("opens the exercise details with the plan targets", async () => {
+    startWith(TWO_EXERCISES);
+    const renderer = await renderLogger();
+
+    await press(renderer, `Detalhes de ${getExercise("ex-bench-barbell")?.name}`);
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(workout)/exercise/[planExerciseId]",
+      params: expect.objectContaining({ planExerciseId: "pe-1", coachNote: "Desça controlado", targetSets: "2" }),
+    });
+  });
+
+  it("opens the keypad straight away when the details screen asked to log a set", async () => {
+    startWith(TWO_EXERCISES);
+    useActiveSessionStore.setState({ pendingAction: { type: "openKeypad", planExerciseId: "pe-1", setIndex: 1 } });
+    const renderer = await renderLogger();
+
+    expect(screenText(renderer)).toContain("próximo →");
+    expect(useActiveSessionStore.getState().pendingAction).toBeNull();
+  });
+
+  it("tags a superset and holds the rest timer until the partner is done", async () => {
+    startWith(
+      planDayWith([
+        planExercise({ isSupersetWith: "pe-2", targetSets: 1 }),
+        planExercise({ id: "pe-2", exerciseId: "ex-incline-db", order: 1, isSupersetWith: "pe-1", targetSets: 1 }),
+      ]),
+    );
+    const renderer = await renderLogger();
+    expect(screenText(renderer)).toContain(`SUPERSET · com ${getExercise("ex-incline-db")?.name}`);
+
+    await logSet(renderer, 1, ["5", "0"]);
+
+    expect(screenText(renderer)).not.toContain("pular");
+  });
+
+  it("discards the workout from the close confirmation", async () => {
+    startWith(TWO_EXERCISES);
+    const renderer = await renderLogger();
+
+    await press(renderer, "Encerrar treino");
+    expect(jest.mocked(Alert.alert).mock.calls[0]?.[1]).toBe("0 séries registradas.");
+    await act(async () => alertButton("Descartar").onPress?.());
+
+    expect(useActiveSessionStore.getState().session).toBeNull();
+    expect(router.dismiss).toHaveBeenCalled();
+  });
+
+  it("saves a partial workout from the close confirmation", async () => {
+    startWith(TWO_EXERCISES);
+    const renderer = await renderLogger();
+    await logSet(renderer, 1, ["6", "0"]);
+
+    await press(renderer, "Encerrar treino");
+    expect(jest.mocked(Alert.alert).mock.calls[0]?.[1]).toBe("1 série registrada.");
+    await act(async () => alertButton("Salvar e sair").onPress?.());
+
+    expect(router.replace).toHaveBeenCalledWith("/(workout)/summary");
+  });
+});
