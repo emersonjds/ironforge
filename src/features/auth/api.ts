@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiRequest } from "@shared/lib/api/client";
+import type { AuthTokens } from "@shared/lib/api/auth-token";
 
 export const AuthUserSchema = z.object({
   id: z.string(),
@@ -23,6 +24,17 @@ export async function login(email: string, password: string): Promise<LoginRespo
   const raw = await apiRequest<unknown>("/auth/login", { method: "POST", body: { email, password } });
   return LoginResponseSchema.parse(raw);
 }
+
+const TokenPairSchema = LoginResponseSchema.pick({ accessToken: true, refreshToken: true });
+
+export const refreshSession = async (refreshToken: string): Promise<AuthTokens> => {
+  const raw = await apiRequest<unknown>("/auth/refresh", { method: "POST", body: { refreshToken } });
+  return TokenPairSchema.parse(raw);
+};
+
+export const logout = async (refreshToken: string): Promise<void> => {
+  await apiRequest<void>("/auth/logout", { method: "POST", body: { refreshToken } });
+};
 
 export async function fetchMe(): Promise<AuthUser> {
   const raw = await apiRequest<unknown>("/auth/me");

@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuthStore } from "@features/auth/store";
-import { getApiAuthToken } from "@shared/lib/api/auth-token";
+import * as SecureStore from "expo-secure-store";
+import { getApiAuthToken, whenTokensRestored } from "@shared/lib/api/auth-token";
 import { login, fetchMe } from "@features/auth/api";
 import { ApiError, apiRequest } from "@shared/lib/api/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
@@ -14,6 +15,7 @@ jest.mock("@features/auth/api", () => ({
   ...jest.requireActual("@features/auth/api"),
   login: jest.fn(),
   fetchMe: jest.fn(),
+  logout: jest.fn().mockResolvedValue(undefined),
 }));
 
 const loginMock = login as jest.MockedFunction<typeof login>;
@@ -27,6 +29,8 @@ const BASE_USER: User = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
+const TOKENS = { accessToken: "token-1", refreshToken: "refresh-1" };
+
 describe("useAuthStore", () => {
   beforeEach(() => {
     loginMock.mockReset();
@@ -35,7 +39,6 @@ describe("useAuthStore", () => {
       user: null,
       role: null,
       athleteProfile: null,
-      token: null,
       isAuthenticated: false,
       hasCompletedOnboarding: false,
     });
@@ -43,7 +46,7 @@ describe("useAuthStore", () => {
 
   describe("signIn", () => {
     it("aluno sem athleteProfile: monta perfil default com o coach do mock e onboarding pendente", () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1");
+      useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
       const state = useAuthStore.getState();
       expect(state.role).toBe("athlete");
@@ -53,7 +56,7 @@ describe("useAuthStore", () => {
     });
 
     it("coach sem athleteProfile: coachId nulo e onboarding sempre completo", () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1", undefined, "coach");
+      useAuthStore.getState().signIn(BASE_USER, TOKENS, undefined, "coach");
 
       const state = useAuthStore.getState();
       expect(state.role).toBe("coach");
@@ -62,7 +65,7 @@ describe("useAuthStore", () => {
     });
 
     it("com athleteProfile explícito: usa o onboardingCompleted do perfil recebido", () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1", {
+      useAuthStore.getState().signIn(BASE_USER, TOKENS, {
         userId: BASE_USER.id,
         coachId: "coach-x",
         goal: "hypertrophy",
@@ -81,14 +84,14 @@ describe("useAuthStore", () => {
   });
 
   describe("signOut", () => {
-    it("limpa o estado e o token da API", () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1");
+    it("limpa o estado e o token da API", async () => {
+      useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
-      useAuthStore.getState().signOut();
+      await useAuthStore.getState().signOut();
 
       const state = useAuthStore.getState();
       expect(state.user).toBeNull();
-      expect(state.token).toBeNull();
+      expect(getApiAuthToken()).toBeNull();
       expect(state.isAuthenticated).toBe(false);
       expect(getApiAuthToken()).toBeNull();
     });
@@ -96,19 +99,19 @@ describe("useAuthStore", () => {
 
   describe("setUser", () => {
     it("substitui apenas o usuário mantendo o resto do estado", () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1");
+      useAuthStore.getState().signIn(BASE_USER, TOKENS);
       const updated: User = { ...BASE_USER, displayName: "Novo Nome" };
 
       useAuthStore.getState().setUser(updated);
 
       expect(useAuthStore.getState().user?.displayName).toBe("Novo Nome");
-      expect(useAuthStore.getState().token).toBe("token-1");
+      expect(getApiAuthToken()).toBe("token-1");
     });
   });
 
   describe("completeOnboarding", () => {
     it("com athleteProfile presente: aplica o patch e marca onboarding completo", () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1");
+      useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
       useAuthStore.getState().completeOnboarding({ goal: "strength" });
 
@@ -149,7 +152,7 @@ describe("useAuthStore", () => {
 
       const state = useAuthStore.getState();
       expect(state.isAuthenticated).toBe(true);
-      expect(state.token).toBe("access-1");
+      expect(getApiAuthToken()).toBe("access-1");
       expect(state.athleteProfile?.coachId).toBe("coach-real");
       expect(state.athleteProfile?.onboardingCompleted).toBe(true);
     });
@@ -203,7 +206,7 @@ describe("useAuthStore", () => {
     });
 
     it("qualquer chamada à API que responda 401 derruba a sessão via signOut", async () => {
-      useAuthStore.getState().signIn(BASE_USER, "token-1");
+      useAuthStore.getState().signIn(BASE_USER, TOKENS);
       global.fetch = jest.fn().mockResolvedValue({
         ok: false,
         status: 401,
@@ -213,7 +216,7 @@ describe("useAuthStore", () => {
       await expect(apiRequest("/plans")).rejects.toThrow(ApiError);
 
       expect(useAuthStore.getState().isAuthenticated).toBe(false);
-      expect(useAuthStore.getState().token).toBeNull();
+      expect(getApiAuthToken()).toBeNull();
     });
   });
 
@@ -232,15 +235,15 @@ describe("useAuthStore", () => {
         athleteId: "athlete-1",
         createdAt: "2026-01-01T00:00:00.000Z",
       });
+      await SecureStore.setItemAsync("ironforge.access-token", "persisted-token");
+      await SecureStore.setItemAsync("ironforge.refresh-token", "persisted-refresh-token");
       await AsyncStorage.setItem(
         STORAGE_KEYS.auth,
-        JSON.stringify({
-          state: { token: "persisted-token", user: BASE_USER, isAuthenticated: true },
-          version: 0,
-        }),
+        JSON.stringify({ state: { user: BASE_USER, isAuthenticated: true }, version: 1 }),
       );
 
       await useAuthStore.persist.rehydrate();
+      await whenTokensRestored();
 
       expect(getApiAuthToken()).toBe("persisted-token");
       expect(fetchMeMock).toHaveBeenCalledTimes(1);
@@ -249,10 +252,11 @@ describe("useAuthStore", () => {
     it("sem token persistido: limpa o token da API e não valida sessão", async () => {
       await AsyncStorage.setItem(
         STORAGE_KEYS.auth,
-        JSON.stringify({ state: { token: null, isAuthenticated: false }, version: 0 }),
+        JSON.stringify({ state: { isAuthenticated: false }, version: 1 }),
       );
 
       await useAuthStore.persist.rehydrate();
+      await whenTokensRestored();
 
       expect(getApiAuthToken()).toBeNull();
       expect(fetchMeMock).not.toHaveBeenCalled();

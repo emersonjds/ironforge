@@ -1,4 +1,5 @@
 import { ApiError } from "@shared/lib/api/client";
+import { clearTokens, getApiAuthToken, saveTokens } from "@shared/lib/api/auth-token";
 import { useAuthStore, validateSession } from "@features/auth/store";
 import { fetchMe } from "@features/auth/api";
 import type { User } from "@/types/domain";
@@ -23,19 +24,20 @@ const EXISTING_USER: User = {
 };
 
 describe("validateSession", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     fetchMeMock.mockReset();
+    await saveTokens({ accessToken: "stale-or-valid-token", refreshToken: "refresh-token" });
     useAuthStore.setState({
       user: EXISTING_USER,
       role: "athlete",
-      token: "stale-or-valid-token",
       isAuthenticated: true,
       hasCompletedOnboarding: true,
     });
   });
 
   it("não faz nada quando não há token persistido", async () => {
-    useAuthStore.setState({ token: null, isAuthenticated: false });
+    await clearTokens();
+    useAuthStore.setState({ isAuthenticated: false });
 
     await validateSession();
 
@@ -57,7 +59,7 @@ describe("validateSession", () => {
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(true);
-    expect(state.token).toBe("stale-or-valid-token");
+    expect(getApiAuthToken()).toBe("stale-or-valid-token");
     expect(state.user?.displayName).toBe("Bruno Aluno Atualizado");
   });
 
@@ -69,7 +71,7 @@ describe("validateSession", () => {
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(false);
     expect(state.user).toBeNull();
-    expect(state.token).toBeNull();
+    expect(getApiAuthToken()).toBeNull();
   });
 
   it("erro transiente (não 401): mantém a sessão local", async () => {
@@ -79,6 +81,6 @@ describe("validateSession", () => {
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(true);
-    expect(state.token).toBe("stale-or-valid-token");
+    expect(getApiAuthToken()).toBe("stale-or-valid-token");
   });
 });

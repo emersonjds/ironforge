@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { getApiAuthToken } from "./auth-token";
+import { getApiAuthToken, getRefreshToken, whenTokensRestored, type AuthTokens } from "./auth-token";
 import { resolveApiBaseUrl } from "./resolve-base-url";
 
 // Em dev o Expo expõe o host que serve o bundle (hostUri) — é o mesmo endereço
@@ -23,9 +23,39 @@ export class ApiError extends Error {
   }
 }
 
-type UnauthorizedHandler = () => void;
+type UnauthorizedHandler = () => void | Promise<void>;
+type RefreshHandler = (refreshToken: string) => Promise<AuthTokens>;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
+let refreshHandler: RefreshHandler | null = null;
+let inFlightRefresh: Promise<string | null> | null = null;
+
+const ROUTES_WITHOUT_ACCESS_TOKEN = new Set(["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"]);
+
+export const setRefreshHandler = (handler: RefreshHandler | null): void => {
+  refreshHandler = handler;
+};
+
+/**
+ * The API rotates the refresh token and revokes the whole family on reuse,
+ * so concurrent 401s must share a single refresh.
+ */
+const refreshOnce = (): Promise<string | null> => {
+  if (inFlightRefresh) return inFlightRefresh;
+
+  const refreshToken = getRefreshToken();
+  if (!refreshToken || !refreshHandler) return Promise.resolve(null);
+
+  inFlightRefresh = refreshHandler(refreshToken)
+    .then(
+      (tokens) => tokens.accessToken,
+      () => null,
+    )
+    .finally(() => {
+      inFlightRefresh = null;
+    });
+  return inFlightRefresh;
+};
 
 /**
  * Registrado pelo store de auth na inicialização (evita client.ts → store,
@@ -41,10 +71,8 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const token = getApiAuthToken();
-
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+const send = (path: string, options: RequestOptions, token: string | null): Promise<Response> =>
+  fetch(`${API_BASE_URL}${path}`, {
     method: options.method ?? "GET",
     signal: options.signal,
     headers: {
@@ -54,8 +82,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  await whenTokensRestored();
+  let response = await send(path, options, getApiAuthToken());
+
+  if (response.status === 401 && !ROUTES_WITHOUT_ACCESS_TOKEN.has(path)) {
+    const renewedToken = await refreshOnce();
+    if (renewedToken) response = await send(path, options, renewedToken);
+    if (response.status === 401) await unauthorizedHandler?.();
+  }
+
   if (!response.ok) {
-    if (response.status === 401) unauthorizedHandler?.();
     // A API responde { error: { code, message, details } }; versões antigas usavam o topo.
     const payload = (await response.json().catch(() => null)) as {
       error?: { code?: string; message?: string };
