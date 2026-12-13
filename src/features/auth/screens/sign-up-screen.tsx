@@ -19,14 +19,16 @@ export function SignUpScreen() {
   const { role: roleParam } = useLocalSearchParams<{ role?: string }>();
   const role = roleParam === "coach" ? "coach" : "athlete";
 
-  const canSubmit = !!name && !!email && password.length >= 8 && !loading;
+  const canSubmit = __DEV__ && !!name && !!email && password.length >= 8 && !loading;
+  const submitLabel = loading ? "Criando conta..." : "CRIAR CONTA";
 
   async function handleSignUp() {
+    if (!__DEV__) return;
     setLoading(true);
     setError(null);
     // TODO: signup real via features/auth/api.ts
     await new Promise((r) => setTimeout(r, 500));
-    signIn(
+    await signIn(
       {
         id: "mock-user-id",
         email,
@@ -125,7 +127,7 @@ export function SignUpScreen() {
           ) : null}
 
           <Button
-            label={loading ? "Criando conta..." : "CRIAR CONTA"}
+            label={__DEV__ ? submitLabel : "EM BREVE"}
             variant="solid"
             size="xl"
             fullWidth
