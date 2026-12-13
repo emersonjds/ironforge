@@ -1,5 +1,92 @@
-import { apiRequest, ApiError, setUnauthorizedHandler } from "@shared/lib/api/client";
-import { setApiAuthToken } from "@shared/lib/api/auth-token";
+import { apiRequest, ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
+import { clearTokens, saveTokens, setApiAuthToken } from "@shared/lib/api/auth-token";
+
+describe("apiRequest - renewal on 401", () => {
+  const originalFetch = global.fetch;
+  const refreshHandler = jest.fn();
+
+  beforeEach(async () => {
+    await saveTokens({ accessToken: "stale-access-token", refreshToken: "refresh-token" });
+    setRefreshHandler(refreshHandler);
+  });
+
+  afterEach(async () => {
+    global.fetch = originalFetch;
+    setRefreshHandler(null);
+    refreshHandler.mockReset();
+    await clearTokens();
+  });
+
+  it("never refreshes for a 401 from an auth route", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ message: "E-mail ou senha inválidos" }),
+    }) as unknown as typeof fetch;
+
+    await expect(apiRequest("/auth/login", { method: "POST", body: {} })).rejects.toThrow(ApiError);
+    expect(refreshHandler).not.toHaveBeenCalled();
+  });
+
+  it("retries with the current token when another request already renewed it", async () => {
+    const fetchMock = jest
+      .fn()
+      .mockImplementationOnce(async () => {
+        setApiAuthToken("renewed-access-token");
+        return { ok: false, status: 401, json: async () => ({}) };
+      })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: "plan-1" }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await expect(apiRequest("/plans/plan-1")).resolves.toEqual({ id: "plan-1" });
+
+    expect(refreshHandler).not.toHaveBeenCalled();
+    const [, retryInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect((retryInit.headers as Record<string, string>).Authorization).toBe("Bearer renewed-access-token");
+  });
+
+  it("fails without retrying when another session replaced the tokens", async () => {
+    const unauthorizedHandler = jest.fn();
+    setUnauthorizedHandler(unauthorizedHandler);
+    const fetchMock = jest.spyOn(global, "fetch").mockImplementationOnce(async () => {
+      await clearTokens();
+      await saveTokens({ accessToken: "other-user-access-token", refreshToken: "other-user-refresh-token" });
+      return new Response("{}", { status: 401 });
+    });
+
+    await expect(apiRequest("/plans/plan-1")).rejects.toMatchObject({ status: 401 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refreshHandler).not.toHaveBeenCalled();
+    expect(unauthorizedHandler).not.toHaveBeenCalled();
+    setUnauthorizedHandler(null);
+  });
+});
+
+describe("apiRequest - timeout", () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.useRealTimers();
+  });
+
+  it("aborts a request that gets no answer in 15 seconds", async () => {
+    jest.useFakeTimers();
+    jest.spyOn(global, "fetch").mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+
+    const pending = apiRequest("/plans");
+    const outcome = expect(pending).rejects.toThrow("aborted");
+    await jest.advanceTimersByTimeAsync(15_000);
+
+    await outcome;
+  });
+});
 
 describe("apiRequest - resposta 401", () => {
   const originalFetch = global.fetch;

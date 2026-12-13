@@ -19,7 +19,7 @@ export default function CoachGuidanceScreen() {
         text: "Sair",
         style: "destructive",
         onPress: () => {
-          signOut();
+          void signOut().catch(() => undefined);
           router.replace("/(auth)/welcome");
         },
       },
