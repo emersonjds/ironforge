@@ -22,8 +22,8 @@
       "**/tests/integration/**/*.test.tsx"
     ],
     "setupFilesAfterEnv": [
-      "<rootDir>/tests/msw/setup.ts",
-      "<rootDir>/tests/setup/secure-store-mock.ts"
+      "<rootDir>/tests/setup/secure-store-mock.ts",
+      "<rootDir>/tests/msw/setup.ts"
     ],
     "moduleNameMapper": {
       "^@entities/(.*)$": "<rootDir>/src/entities/$1",

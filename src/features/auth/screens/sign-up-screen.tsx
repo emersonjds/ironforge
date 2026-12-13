@@ -34,7 +34,7 @@ export function SignUpScreen() {
         avatarUrl: null,
         createdAt: new Date().toISOString(),
       },
-      "mock-token",
+      { accessToken: "mock-token", refreshToken: "mock-refresh-token" },
       {
         userId: "mock-user-id",
         coachId: null,

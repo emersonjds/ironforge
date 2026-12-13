@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "../../../msw/server";
 import { ATHLETE_ACCOUNT, COACH_ONLY_ACCOUNT, VALID_PASSWORD } from "../../../msw/auth-handlers";
 import { API_BASE_URL } from "@shared/lib/api/client";
-import { setApiAuthToken } from "@shared/lib/api/auth-token";
+import { clearTokens, getApiAuthToken, saveTokens } from "@shared/lib/api/auth-token";
 import { AuthUserSchema } from "@features/auth/api";
 import { useAuthStore, validateSession } from "@features/auth/store";
 import { resolveRootRoute } from "@shared/lib/routing/resolve-root-route";
@@ -12,16 +12,15 @@ jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 
-beforeEach(() => {
+beforeEach(async () => {
   useAuthStore.setState({
     user: null,
     role: null,
     athleteProfile: null,
-    token: null,
     isAuthenticated: false,
     hasCompletedOnboarding: false,
   });
-  setApiAuthToken(null);
+  await clearTokens();
 });
 
 describe("login de aluno", () => {
@@ -35,7 +34,7 @@ describe("login de aluno", () => {
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(true);
-    expect(state.token).toBe(ATHLETE_ACCOUNT.accessToken);
+    expect(getApiAuthToken()).toBe(ATHLETE_ACCOUNT.accessToken);
     expect(state.role).toBe("athlete");
     expect(UserSchema.safeParse(state.user).success).toBe(true);
 
@@ -79,7 +78,7 @@ describe("credencial inválida", () => {
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(false);
-    expect(state.token).toBeNull();
+    expect(getApiAuthToken()).toBeNull();
   });
 });
 
@@ -88,6 +87,9 @@ describe("sessão inválida no boot", () => {
     server.use(
       http.get(`${API_BASE_URL}/auth/me`, () =>
         HttpResponse.json({ error: { code: "UNAUTHORIZED", message: "Sessão inválida", details: {} } }, { status: 401 }),
+      ),
+      http.post(`${API_BASE_URL}/auth/refresh`, () =>
+        HttpResponse.json({ error: { code: "UNAUTHORIZED", message: "Refresh revogado", details: {} } }, { status: 401 }),
       ),
     );
 
@@ -100,17 +102,16 @@ describe("sessão inválida no boot", () => {
         createdAt: ATHLETE_ACCOUNT.user.createdAt,
       },
       role: "athlete",
-      token: "token-que-a-api-nao-reconhece-mais",
       isAuthenticated: true,
     });
-    setApiAuthToken("token-que-a-api-nao-reconhece-mais");
+    await saveTokens({ accessToken: "token-que-a-api-nao-reconhece-mais", refreshToken: "refresh-revogado" });
 
     await validateSession();
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(false);
     expect(state.user).toBeNull();
-    expect(state.token).toBeNull();
+    expect(getApiAuthToken()).toBeNull();
   });
 });
 
