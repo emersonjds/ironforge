@@ -85,7 +85,7 @@ describe("NumericKeypadSheet", () => {
     const backdrop = renderer.root.findAll(
       (node) => typeof node.type !== "string" && node.props.onPress === onClose,
     )[0];
-    await act(async () => backdrop?.props.onPress());
+    await act(async () => backdrop?.props.onPress?.());
 
     expect(onClose).toHaveBeenCalled();
   });
