@@ -10,6 +10,7 @@ const API_BASE_URL = resolveApiBaseUrl({
   envUrl: process.env.EXPO_PUBLIC_API_URL,
   hostUri: Constants.expoConfig?.hostUri ?? Constants.expoGoConfig?.debuggerHost ?? null,
   platformOS: Platform.OS,
+  isDevelopment: __DEV__,
 });
 
 export class ApiError extends Error {
