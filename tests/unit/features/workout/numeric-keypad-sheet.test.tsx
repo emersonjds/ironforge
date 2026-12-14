@@ -1,5 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { NumericKeypadSheet, type KeypadValues } from "@features/workout/components/numeric-keypad-sheet";
+import { haptics } from "@lib/haptics";
 import { press, screenText } from "../../../support/screen";
 
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
@@ -88,5 +89,50 @@ describe("NumericKeypadSheet", () => {
     await act(async () => backdrop?.props.onPress?.());
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("offers Excluir série only when editing a logged set", async () => {
+    const { renderer } = await renderKeypad();
+    expect(screenText(renderer)).not.toContain("Excluir série");
+
+    const onDelete = jest.fn();
+    await act(async () => {
+      renderer.update(
+        <NumericKeypadSheet visible initial={INITIAL} previous={null} onClose={jest.fn()} onConfirm={jest.fn()} onDelete={onDelete} />,
+      );
+    });
+    await press(renderer, "Excluir série");
+
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides = ANTERIOR while editing a logged set", async () => {
+    const { renderer } = await renderKeypad({ kg: 60, reps: 8, rir: null });
+    await act(async () => {
+      renderer.update(
+        <NumericKeypadSheet
+          visible
+          initial={INITIAL}
+          previous={{ kg: 60, reps: 8, rir: null }}
+          onClose={jest.fn()}
+          onConfirm={jest.fn()}
+          onDelete={jest.fn()}
+        />,
+      );
+    });
+
+    expect(screenText(renderer)).not.toContain("= ANTERIOR");
+  });
+
+  it("leaves the save haptic to the caller", async () => {
+    const setLogged = jest.spyOn(haptics, "setLogged");
+    const tap = jest.spyOn(haptics, "tap");
+    const { renderer } = await renderKeypad({ kg: 60, reps: 8, rir: null });
+
+    await press(renderer, "= ANTERIOR60kg × 8Suba 2,5kg");
+    await tapAll(renderer, ["RIR", "✓ confirmar série"]);
+
+    expect(setLogged).not.toHaveBeenCalled();
+    expect(tap).toHaveBeenCalledTimes(1);
   });
 });

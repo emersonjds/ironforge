@@ -40,6 +40,7 @@ export interface NumericKeypadSheetProps {
   suggestion?: KeypadSuggestion | null;
   onClose: () => void;
   onConfirm: (values: KeypadValues) => void;
+  onDelete?: () => void;
 }
 
 export function NumericKeypadSheet({
@@ -49,6 +50,7 @@ export function NumericKeypadSheet({
   suggestion,
   onClose,
   onConfirm,
+  onDelete,
 }: NumericKeypadSheetProps) {
   const [field, setField] = useState<Field>("kg");
   const [kg, setKg] = useState(initial.kg);
@@ -94,10 +96,9 @@ export function NumericKeypadSheet({
 
   function advanceField() {
     const values = commitBuffer();
+    if (field === "rir") return onConfirm(values);
     haptics.tap();
-    if (field === "kg") setField("reps");
-    else if (field === "reps") setField("rir");
-    else onConfirm(values);
+    setField(field === "kg" ? "reps" : "rir");
   }
 
   function tapDigit(d: string) {
@@ -130,7 +131,6 @@ export function NumericKeypadSheet({
 
   function tapSameAsPrevious() {
     if (!previous) return;
-    haptics.setLogged();
     setKg(previous.kg);
     setReps(previous.reps);
     setRir(previous.rir);
@@ -160,7 +160,7 @@ export function NumericKeypadSheet({
           <View className="w-10 h-1 rounded-full bg-border self-center mb-4" />
 
           {/* "= anterior" — botão primário, topo, fullwidth (§6.4) */}
-          {previous ? (
+          {previous && !onDelete ? (
             <View className="px-4 mb-4">
               <Pressable
                 onPress={tapSameAsPrevious}
@@ -274,6 +274,15 @@ export function NumericKeypadSheet({
                 {field === "rir" ? "✓ confirmar série" : "próximo →"}
               </Text>
             </Pressable>
+            {onDelete ? (
+              <Pressable
+                onPress={onDelete}
+                accessibilityRole="button"
+                className="h-11 mt-2 rounded-xl items-center justify-center active:opacity-60"
+              >
+                <Text className="text-error font-semibold text-sm">Excluir série</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Animated.View>
       </View>
