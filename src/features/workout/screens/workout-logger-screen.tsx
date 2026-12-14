@@ -19,7 +19,7 @@ import { persistLastFinishedSession } from "@features/workout/hooks/use-last-fin
 import { formatDuration } from "@lib/utils/format";
 import { haptics } from "@lib/haptics";
 import { useAuthStore } from "@features/auth/store";
-import { useLoadHistoryStore, useSuggestNextSet } from "@entities/load-history";
+import { useLoadHistoryStore, useRemoteLoadHistory, useSuggestNextSet } from "@entities/load-history";
 import type { PlanExercise } from "@/types/domain";
 
 cssInterop(Pressable, { className: "style" });
@@ -99,16 +99,21 @@ export function WorkoutLoggerScreen() {
     repRangeMin: 1, repRangeMax: 12, restSeconds: 90, targetRir: 2,
     isSupersetWith: null, coachNote: null,
   };
+  const localEntries = useLoadHistoryStore((state) => state.entries[`${athleteId}:${activeExerciseId}`]);
+  const localPreviousSets = useLoadHistoryStore
+    .getState()
+    .getPreviousSessionEntries(athleteId, activeExerciseId, session?.id ?? "");
+  const needsRemoteHistory = Boolean(activeExerciseId) && localEntries !== undefined && !localPreviousSets.length;
+  const remotePreviousSets =
+    useRemoteLoadHistory(needsRemoteHistory ? [activeExerciseId] : [], session?.id ?? "")[activeExerciseId] ?? [];
   const historicalSuggestion = useSuggestNextSet({
     athleteId,
     exerciseId: activeExerciseId,
     planExercise: activePlanExercise,
     movementPattern: activeMovementPattern,
+    fallbackEntries: remotePreviousSets,
   });
-  useLoadHistoryStore((state) => state.entries[`${athleteId}:${activeExerciseId}`]);
-  const previousSessionSets = useLoadHistoryStore
-    .getState()
-    .getPreviousSessionEntries(athleteId, activeExerciseId, session?.id ?? "")
+  const previousSessionSets = (localPreviousSets.length ? localPreviousSets : remotePreviousSets)
     .sort((first, second) => first.performedAt.localeCompare(second.performedAt));
   const prefill =
     !doneSets.length && historicalSuggestion && historicalSuggestion.reason !== "first_time"
