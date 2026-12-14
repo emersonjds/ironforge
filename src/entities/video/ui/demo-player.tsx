@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { Alert, InteractionManager, Pressable, View, useWindowDimensions } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { OPEN_URL_ERROR, openExternalUrl } from "@shared/lib/open-external-url";
+import { colors } from "@theme/colors";
+import { Text, VStack } from "@ui/index";
 import { Image } from "expo-image";
-import YoutubePlayerIframe from "react-native-youtube-iframe";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { cssInterop } from "nativewind";
-import { Ionicons } from "@expo/vector-icons";
-import { Text, VStack } from "@ui/index";
-import { colors } from "@theme/colors";
-import { OPEN_URL_ERROR, openExternalUrl } from "@shared/lib/open-external-url";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, InteractionManager, Pressable, useWindowDimensions, View } from "react-native";
+import YoutubePlayerIframe from "react-native-youtube-iframe";
 import type { Playback } from "../schema";
 
 cssInterop(View, { className: "style" });
@@ -74,13 +74,14 @@ function YoutubePlayer({
   if (failed) {
     return (
       <View style={{ height }} className="rounded-xl overflow-hidden bg-bg-sunken">
-        <Image source={{ uri: posterUrl }} style={{ ...styleFill, opacity: 0.5 }} contentFit="cover" />
+        <Image
+          source={{ uri: posterUrl }}
+          style={{ ...styleFill, opacity: 0.5 }}
+          contentFit="cover"
+        />
         <View className="absolute inset-0 items-center justify-center px-6">
           <VStack space={3} align="center">
-            <Text
-              className="text-sm text-white text-center font-medium"
-              accessibilityRole="text"
-            >
+            <Text className="text-sm text-white text-center font-medium" accessibilityRole="text">
               Este vídeo não abre aqui.
             </Text>
             <Pressable
@@ -91,7 +92,9 @@ function YoutubePlayer({
               accessibilityLabel="Assistir no YouTube, abre outro aplicativo"
               className="min-h-11 px-4 items-center justify-center flex-row gap-2"
             >
-              <Text className="text-xs font-semibold text-white underline">Assistir no YouTube ↗</Text>
+              <Text className="text-xs font-semibold text-white underline">
+                Assistir no YouTube ↗
+              </Text>
             </Pressable>
           </VStack>
         </View>
@@ -143,7 +146,11 @@ function FilePlayer({ url, width }: { url: string; width?: number }) {
   return (
     <VideoView
       player={player}
-      style={{ height: height || PLAYER_HEIGHT, borderRadius: 12, backgroundColor: colors.bg.sunken }}
+      style={{
+        height: height || PLAYER_HEIGHT,
+        borderRadius: 12,
+        backgroundColor: colors.bg.sunken,
+      }}
       allowsFullscreen
       allowsPictureInPicture
       contentFit="contain"

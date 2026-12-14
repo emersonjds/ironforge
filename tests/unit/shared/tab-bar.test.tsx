@@ -1,10 +1,12 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { haptics } from "@lib/haptics";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { TabBar } from "@/shared/tab-bar";
 import { press } from "../../support/screen";
 
-jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 jest.mock("@lib/haptics", () => ({ haptics: { tap: jest.fn() } }));
 
 const routes = [
@@ -13,9 +15,13 @@ const routes = [
   { key: "workouts-key", name: "workouts", params: { from: "tab" } },
 ];
 
-const renderTabBar = async (defaultPrevented: boolean): Promise<{ renderer: ReactTestRenderer; navigate: jest.Mock }> => {
+const renderTabBar = async (
+  defaultPrevented: boolean,
+): Promise<{ renderer: ReactTestRenderer; navigate: jest.Mock }> => {
   const navigate = jest.fn();
-  const navigation = { emit: jest.fn().mockReturnValue({ defaultPrevented }), navigate } as Partial<BottomTabBarProps["navigation"]>;
+  const navigation = { emit: jest.fn().mockReturnValue({ defaultPrevented }), navigate } as Partial<
+    BottomTabBarProps["navigation"]
+  >;
   const state = { index: 0, routes } as Partial<BottomTabBarProps["state"]>;
   const props = { state, navigation } as BottomTabBarProps;
   let renderer: ReactTestRenderer | undefined;
@@ -32,7 +38,8 @@ describe("TabBar", () => {
   it("renders only configured tabs and marks the focused one", async () => {
     const { renderer } = await renderTabBar(false);
     const stateOf = (label: string): unknown =>
-      renderer.root.findAll((node) => node.props.accessibilityLabel === label)[0]?.props.accessibilityState;
+      renderer.root.findAll((node) => node.props.accessibilityLabel === label)[0]?.props
+        .accessibilityState;
     const tabLabels = renderer.root
       .findAll((node) => typeof node.props.onPress === "function")
       .map((node) => node.props.accessibilityLabel);

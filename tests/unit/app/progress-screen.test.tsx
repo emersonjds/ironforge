@@ -1,17 +1,20 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router } from "expo-router";
-import type { Measurement } from "@entities/athlete";
-import type { Session } from "@entities/session";
-import type { PersonalRecordEntry, WeekSummary } from "@entities/load-history";
-import { useAuthStore } from "@features/auth/store";
 import ProgressScreen from "@app/(app)/progress";
+import type { Measurement } from "@entities/athlete";
+import type { PersonalRecordEntry, WeekSummary } from "@entities/load-history";
+import type { Session } from "@entities/session";
+import { useAuthStore } from "@features/auth/store";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
 interface QueryState<T> {
@@ -20,7 +23,12 @@ interface QueryState<T> {
   isError: boolean;
   refetch: jest.Mock;
 }
-const query = <T,>(): QueryState<T> => ({ data: undefined, isLoading: false, isError: false, refetch: jest.fn() });
+const query = <T,>(): QueryState<T> => ({
+  data: undefined,
+  isLoading: false,
+  isError: false,
+  refetch: jest.fn(),
+});
 
 const mockMeasurements = query<Measurement[]>();
 const mockSessions = query<Session[]>();
@@ -41,7 +49,10 @@ jest.mock("@entities/load-history", () => ({
   useLoadHistorySummary: () => mockSummary,
 }));
 jest.mock("@entities/exercise", () => ({
-  useExercises: () => ({ data: jest.requireActual("@entities/exercise/catalog").EXERCISE_CATALOG, isLoading: false }),
+  useExercises: () => ({
+    data: jest.requireActual("@entities/exercise/catalog").EXERCISE_CATALOG,
+    isLoading: false,
+  }),
 }));
 jest.mock("@features/progress", () => ({ ProgressPhotosCard: () => null }));
 
@@ -77,7 +88,10 @@ const renderProgress = async (): Promise<ReactTestRenderer> => {
 
 const pressAll = async (renderer: ReactTestRenderer, label: string): Promise<void> => {
   const targets = renderer.root.findAll(
-    (node) => typeof node.type !== "string" && typeof node.props.onPress === "function" && node.props.label === label,
+    (node) =>
+      typeof node.type !== "string" &&
+      typeof node.props.onPress === "function" &&
+      node.props.label === label,
   );
   for (const target of targets) await act(async () => target.props.onPress?.());
 };
@@ -91,7 +105,8 @@ describe("ProgressScreen", () => {
   });
 
   it("offers a retry on every card that cannot load", async () => {
-    for (const state of [mockMeasurements, mockSessions, mockSummary, mockRecords]) state.isError = true;
+    for (const state of [mockMeasurements, mockSessions, mockSummary, mockRecords])
+      state.isError = true;
     const renderer = await renderProgress();
     const text = screenText(renderer);
 
@@ -106,7 +121,8 @@ describe("ProgressScreen", () => {
   });
 
   it("shows spinners while the cards load", async () => {
-    for (const state of [mockMeasurements, mockSessions, mockSummary, mockRecords]) state.isLoading = true;
+    for (const state of [mockMeasurements, mockSessions, mockSummary, mockRecords])
+      state.isLoading = true;
     const renderer = await renderProgress();
 
     expect(screenText(renderer)).not.toContain("menos");
@@ -115,7 +131,13 @@ describe("ProgressScreen", () => {
 
   it("explains what each empty card is waiting for", async () => {
     useAuthStore.setState({
-      user: { id: "user-1", email: "ana@example.com", displayName: "Ana", avatarUrl: "https://cdn/ana.jpg", createdAt: "2026-12-01T00:00:00.000Z" },
+      user: {
+        id: "user-1",
+        email: "ana@example.com",
+        displayName: "Ana",
+        avatarUrl: "https://cdn/ana.jpg",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
     });
     const renderer = await renderProgress();
     const text = screenText(renderer);
@@ -154,7 +176,12 @@ describe("ProgressScreen", () => {
     ];
     mockRecords.data = [
       { exerciseId: "ex-unknown", weight: 100, reps: 1, performedAt: "2026-11-01T12:00:00.000Z" },
-      { exerciseId: "ex-bench-barbell", weight: 90, reps: 4, performedAt: "2026-12-02T12:00:00.000Z" },
+      {
+        exerciseId: "ex-bench-barbell",
+        weight: 90,
+        reps: 4,
+        performedAt: "2026-12-02T12:00:00.000Z",
+      },
     ];
     const renderer = await renderProgress();
     const text = screenText(renderer);

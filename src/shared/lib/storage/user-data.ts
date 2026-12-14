@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { queryClient } from "@shared/lib/query/client";
-import { USER_SCOPED_KEYS, isUserScopedKey } from "./keys";
+import { isUserScopedKey, USER_SCOPED_KEYS } from "./keys";
 
 const userStateResets: Array<() => void> = [];
 const pendingSyncs: Array<() => Promise<boolean>> = [];
@@ -33,7 +33,9 @@ export async function purgeUserData(): Promise<void> {
   queryClient.clear();
   try {
     const keys = await AsyncStorage.getAllKeys();
-    await Promise.allSettled(keys.filter(isUserScopedKey).map((key) => AsyncStorage.removeItem(key)));
+    await Promise.allSettled(
+      keys.filter(isUserScopedKey).map((key) => AsyncStorage.removeItem(key)),
+    );
   } catch {
     await AsyncStorage.multiRemove([...USER_SCOPED_KEYS]).catch(() => undefined);
   }

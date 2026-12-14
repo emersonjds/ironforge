@@ -1,2 +1,2 @@
-export { CoachProfileSchema, CoachAthleteRelationSchema } from "./schema";
-export type { CoachProfile, CoachAthleteRelation } from "./schema";
+export type { CoachAthleteRelation, CoachProfile } from "./schema";
+export { CoachAthleteRelationSchema, CoachProfileSchema } from "./schema";

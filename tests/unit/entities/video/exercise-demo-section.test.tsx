@@ -1,6 +1,6 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { ExerciseDemo } from "@entities/video";
 import { ExerciseDemoSection } from "@entities/video/ui/exercise-demo-section";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../../support/screen";
 
 const mockDemos: { data: ExerciseDemo[] | undefined; isLoading: boolean; isError: boolean } = {
@@ -8,7 +8,9 @@ const mockDemos: { data: ExerciseDemo[] | undefined; isLoading: boolean; isError
   isLoading: false,
   isError: false,
 };
-jest.mock("@entities/video/hooks/use-exercise-demos", () => ({ useExerciseDemos: () => mockDemos }));
+jest.mock("@entities/video/hooks/use-exercise-demos", () => ({
+  useExerciseDemos: () => mockDemos,
+}));
 
 const mockPlayer = jest.fn((_props: { playback: ExerciseDemo["playback"] }) => null);
 jest.mock("@entities/video/ui/demo-player", () => ({
@@ -16,7 +18,9 @@ jest.mock("@entities/video/ui/demo-player", () => ({
 }));
 
 const mockImage = jest.fn((_props: { source: { uri: string } }) => null);
-jest.mock("expo-image", () => ({ Image: (props: { source: { uri: string } }) => mockImage(props) }));
+jest.mock("expo-image", () => ({
+  Image: (props: { source: { uri: string } }) => mockImage(props),
+}));
 
 const COACH_DEMO: ExerciseDemo = {
   exerciseId: "ex-bench-barbell",
@@ -83,7 +87,9 @@ describe("ExerciseDemoSection", () => {
     expect(text).toContain("Rafa · seu personal");
     expect(text).toContain("Desça controlando.");
     expect(text).toContain("Outras demonstrações");
-    expect(mockImage).toHaveBeenCalledWith(expect.objectContaining({ source: { uri: "https://example.com/rafa.png" } }));
+    expect(mockImage).toHaveBeenCalledWith(
+      expect.objectContaining({ source: { uri: "https://example.com/rafa.png" } }),
+    );
     expect(mockPlayer).toHaveBeenLastCalledWith({ playback: COACH_DEMO.playback });
 
     await press(renderer, "Ver demonstração: Biblioteca");

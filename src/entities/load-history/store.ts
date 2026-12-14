@@ -1,10 +1,10 @@
-import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { getPurgeEpoch, onUserDataPurge } from "@shared/lib/storage/user-data";
-import { LoadHistoryEntrySchema } from "./schema";
+import { create } from "zustand";
 import { pickPreviousSession } from "./lib/previous-session";
 import type { LoadHistoryEntry } from "./schema";
+import { LoadHistoryEntrySchema } from "./schema";
 
 function storageKey(athleteId: string, exerciseId: string) {
   return `${STORAGE_KEYS.loadHistoryPrefix}:${athleteId}:${exerciseId}`;
@@ -45,7 +45,11 @@ async function readFromStorage(key: string): Promise<LoadHistoryEntry[]> {
   }
 }
 
-async function writeToStorage(key: string, entries: LoadHistoryEntry[], epoch: number): Promise<void> {
+async function writeToStorage(
+  key: string,
+  entries: LoadHistoryEntry[],
+  epoch: number,
+): Promise<void> {
   if (epoch !== getPurgeEpoch()) return;
   try {
     await AsyncStorage.setItem(key, JSON.stringify(entries));
@@ -73,9 +77,8 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
     set((state) => {
       const existing = state.entries[cacheKey] ?? [];
       const idx = existing.findIndex((e) => e.id === entry.id);
-      const next = idx >= 0
-        ? existing.map((e, i) => (i === idx ? entry : e))
-        : [...existing, entry];
+      const next =
+        idx >= 0 ? existing.map((e, i) => (i === idx ? entry : e)) : [...existing, entry];
       return { entries: { ...state.entries, [cacheKey]: next } };
     });
     // Persist async, fire-and-forget

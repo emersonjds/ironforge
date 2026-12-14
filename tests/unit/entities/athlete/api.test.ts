@@ -1,4 +1,4 @@
-import { fetchMeasurements, fetchCoachPayment } from "@entities/athlete/api";
+import { fetchCoachPayment, fetchMeasurements } from "@entities/athlete/api";
 
 function mockFetchOk(payload: unknown, status = 200) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -8,7 +8,10 @@ function mockFetchOk(payload: unknown, status = 200) {
   }) as unknown as typeof fetch;
 }
 
-function mockFetchError(status: number, body: unknown = { error: { code: "NOT_FOUND", message: "not found" } }) {
+function mockFetchError(
+  status: number,
+  body: unknown = { error: { code: "NOT_FOUND", message: "not found" } },
+) {
   global.fetch = jest.fn().mockResolvedValue({
     ok: false,
     status,

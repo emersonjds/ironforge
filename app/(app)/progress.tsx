@@ -1,26 +1,28 @@
-import { useMemo } from "react";
-import { ScrollView, View, ActivityIndicator } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { cssInterop } from "nativewind";
-import { Screen, VStack, HStack, Text, Card, AppHeader, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
-import { router } from "expo-router";
-import { useAuthStore } from "@features/auth/store";
-import {
-  useMeasurements,
-  toBodyWeightSeries,
-  type BodyWeightPoint,
-} from "@entities/athlete";
-import { useConsistencySessions, buildConsistencyGrid } from "@entities/session";
-import { useLoadHistorySummary, usePersonalRecords, type WeekSummary } from "@entities/load-history";
+import { type BodyWeightPoint, toBodyWeightSeries, useMeasurements } from "@entities/athlete";
 import { useExercises } from "@entities/exercise";
+import {
+  useLoadHistorySummary,
+  usePersonalRecords,
+  type WeekSummary,
+} from "@entities/load-history";
+import { buildConsistencyGrid, useConsistencySessions } from "@entities/session";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuthStore } from "@features/auth/store";
 import { ProgressPhotosCard } from "@features/progress";
+import { colors } from "@theme/colors";
+import { AppHeader, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
+import { useMemo } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
 cssInterop(ScrollView, { className: "style" });
 cssInterop(View, { className: "style" });
 
 function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).toUpperCase();
+  return new Date(iso)
+    .toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+    .toUpperCase();
 }
 
 export default function ProgressScreen() {
@@ -143,7 +145,13 @@ function BodyWeightChart({ series }: { series: BodyWeightPoint[] }) {
   );
 }
 
-const LEVEL_BG = ["bg-surface-300", "bg-forest-100", "bg-forest-200", "bg-forest-400", "bg-forest-500"];
+const LEVEL_BG = [
+  "bg-surface-300",
+  "bg-forest-100",
+  "bg-forest-200",
+  "bg-forest-400",
+  "bg-forest-500",
+];
 
 function ConsistencyCard() {
   const sessions = useConsistencySessions();
@@ -195,11 +203,15 @@ function ConsistencyGrid({ weeks }: { weeks: ReturnType<typeof buildConsistencyG
         </View>
       </ScrollView>
       <HStack space={1} align="center" justify="end">
-        <Text variant="caption" className="normal-case tracking-normal mr-1">menos</Text>
+        <Text variant="caption" className="normal-case tracking-normal mr-1">
+          menos
+        </Text>
         {LEVEL_BG.map((c, i) => (
           <View key={i} className={c} style={{ width: 10, height: 10, borderRadius: 2 }} />
         ))}
-        <Text variant="caption" className="normal-case tracking-normal ml-1">mais</Text>
+        <Text variant="caption" className="normal-case tracking-normal ml-1">
+          mais
+        </Text>
       </HStack>
     </VStack>
   );

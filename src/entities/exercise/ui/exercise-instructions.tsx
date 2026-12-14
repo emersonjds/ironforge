@@ -1,8 +1,8 @@
-import { View } from "react-native";
-import { cssInterop } from "nativewind";
 import { Ionicons } from "@expo/vector-icons";
-import { Text, VStack, HStack } from "@ui/index";
 import { colors } from "@theme/colors";
+import { HStack, Text, VStack } from "@ui/index";
+import { cssInterop } from "nativewind";
+import { View } from "react-native";
 import type { InstructionBlocks } from "../lib/parse-instructions";
 
 cssInterop(View, { className: "style" });
@@ -11,12 +11,14 @@ interface ExerciseInstructionsProps extends InstructionBlocks {
   showLabel?: boolean;
 }
 
-export function ExerciseInstructions({ steps, warning, showLabel = true }: ExerciseInstructionsProps) {
+export function ExerciseInstructions({
+  steps,
+  warning,
+  showLabel = true,
+}: ExerciseInstructionsProps) {
   return (
     <VStack space={3}>
-      {showLabel ? (
-        <Text variant="label">Como executar</Text>
-      ) : null}
+      {showLabel ? <Text variant="label">Como executar</Text> : null}
 
       <VStack space={3} accessibilityRole="list">
         {steps.map((step, index) => (
@@ -39,9 +41,16 @@ export function ExerciseInstructions({ steps, warning, showLabel = true }: Exerc
           accessibilityLabel={`Erro comum: ${warning}`}
           className="p-3 rounded-lg bg-warning-muted border-l-[3px] border-warning"
         >
-          <Ionicons name="alert-circle-outline" size={16} color={colors.warning} style={{ marginTop: 2 }} />
+          <Ionicons
+            name="alert-circle-outline"
+            size={16}
+            color={colors.warning}
+            style={{ marginTop: 2 }}
+          />
           <VStack space={1} className="flex-1">
-            <Text variant="label" className="text-warning">Erro comum</Text>
+            <Text variant="label" className="text-warning">
+              Erro comum
+            </Text>
             <Text className="text-sm text-text-primary leading-relaxed">{warning}</Text>
           </VStack>
         </HStack>

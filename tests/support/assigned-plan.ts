@@ -1,6 +1,6 @@
-import type { AssignedPlan, PlanExercise } from "@entities/plan";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
+import type { AssignedPlan, PlanExercise } from "@entities/plan";
 
 export const BENCH_ID = "a1b2c3d4-0000-4000-8000-00000000be01";
 export const INCLINE_ID = "a1b2c3d4-0000-4000-8000-00000000c102";
@@ -39,8 +39,16 @@ export const ASSIGNED_PLAN: AssignedPlan = {
       targetDaysOfWeek: [],
       exercises: [
         planExercise({}),
-        planExercise({ id: "a1b2c3d4-0000-4000-8000-0000000000e2", exerciseId: INCLINE_ID, order: 1 }),
-        planExercise({ id: "a1b2c3d4-0000-4000-8000-0000000000e3", exerciseId: UNKNOWN_ID, order: 2 }),
+        planExercise({
+          id: "a1b2c3d4-0000-4000-8000-0000000000e2",
+          exerciseId: INCLINE_ID,
+          order: 1,
+        }),
+        planExercise({
+          id: "a1b2c3d4-0000-4000-8000-0000000000e3",
+          exerciseId: UNKNOWN_ID,
+          order: 2,
+        }),
       ],
     },
   ],

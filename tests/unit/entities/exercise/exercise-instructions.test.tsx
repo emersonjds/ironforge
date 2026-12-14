@@ -1,9 +1,9 @@
-import type { ReactElement } from "react";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
-import { ExerciseInstructions } from "@entities/exercise/ui/exercise-instructions";
 import { useExercise } from "@entities/exercise/hooks/use-exercise";
+import { ExerciseInstructions } from "@entities/exercise/ui/exercise-instructions";
+import type { ReactElement } from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { screenText } from "../../../support/screen";
 
 const mockExercises: { data: Exercise[] | undefined; isLoading: boolean; isError: boolean } = {
@@ -24,13 +24,20 @@ const render = async (element: ReactElement): Promise<ReactTestRenderer> => {
 
 describe("ExerciseInstructions", () => {
   it("numbers the steps and warns about the common mistake", async () => {
-    const renderer = await render(<ExerciseInstructions steps={["Deite", "Empurre"]} warning="Não tire o quadril" />);
+    const renderer = await render(
+      <ExerciseInstructions steps={["Deite", "Empurre"]} warning="Não tire o quadril" />,
+    );
     expect(screenText(renderer)).toBe("Como executar1Deite2EmpurreErro comumNão tire o quadril");
-    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Passo 2 de 2. Empurre").length).toBeGreaterThan(0);
+    expect(
+      renderer.root.findAll((node) => node.props.accessibilityLabel === "Passo 2 de 2. Empurre")
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   it("can hide the label and has no warning box without a warning", async () => {
-    const renderer = await render(<ExerciseInstructions steps={["Deite"]} warning={null} showLabel={false} />);
+    const renderer = await render(
+      <ExerciseInstructions steps={["Deite"]} warning={null} showLabel={false} />,
+    );
     expect(screenText(renderer)).toBe("1Deite");
   });
 });

@@ -1,8 +1,8 @@
 import {
   loadStep,
+  type PreviousSet,
   progressionHint,
   suggestNextSet,
-  type PreviousSet,
 } from "@entities/load-history/lib/progression";
 import type { Equipment, MovementPattern } from "@/types/enums";
 
@@ -13,8 +13,11 @@ const working = (weight: number, reps: number, rir: number | null = null): Previ
   setType: "working",
 });
 
-const series = (weight: number, reps: number[], rirs: (number | null)[] = [null, null, null]): PreviousSet[] =>
-  reps.map((repCount, index) => working(weight, repCount, rirs[index] ?? null));
+const series = (
+  weight: number,
+  reps: number[],
+  rirs: (number | null)[] = [null, null, null],
+): PreviousSet[] => reps.map((repCount, index) => working(weight, repCount, rirs[index] ?? null));
 
 interface Row {
   name: string;
@@ -59,12 +62,18 @@ const rows: Row[] = [
   },
   {
     name: "8 warmup ignored",
-    lastSets: [{ weight: 60, reps: 12, rir: null, setType: "warmup" }, ...series(100, [12, 12, 12])],
+    lastSets: [
+      { weight: 60, reps: 12, rir: null, setType: "warmup" },
+      ...series(100, [12, 12, 12]),
+    ],
     expected: { reason: "increase_weight", weight: 102.5, reps: 8 },
   },
   {
     name: "9 dropset ignored",
-    lastSets: [...series(100, [10, 10, 10]), { weight: 70, reps: 15, rir: null, setType: "dropset" }],
+    lastSets: [
+      ...series(100, [10, 10, 10]),
+      { weight: 70, reps: 15, rir: null, setType: "dropset" },
+    ],
     expected: { reason: "increase_reps", weight: 100, reps: 11 },
   },
   {
@@ -88,19 +97,22 @@ const rows: Row[] = [
 ];
 
 describe("suggestNextSet", () => {
-  it.each(rows)("$name", ({ lastSets, equipment = "barbell", pattern = "push_h", volumeMultiplier, expected }) => {
-    const result = suggestNextSet({
-      lastSets,
-      repRangeMin: 8,
-      repRangeMax: 12,
-      targetRir: 2,
-      equipment,
-      pattern,
-      volumeMultiplier,
-    });
+  it.each(rows)(
+    "$name",
+    ({ lastSets, equipment = "barbell", pattern = "push_h", volumeMultiplier, expected }) => {
+      const result = suggestNextSet({
+        lastSets,
+        repRangeMin: 8,
+        repRangeMax: 12,
+        targetRir: 2,
+        equipment,
+        pattern,
+        volumeMultiplier,
+      });
 
-    expect(result).toEqual(expected);
-  });
+      expect(result).toEqual(expected);
+    },
+  );
 
   it("keeps the load and closes the range for bodyweight at the top", () => {
     const result = suggestNextSet({
@@ -115,18 +127,21 @@ describe("suggestNextSet", () => {
     expect(result).toEqual({ reason: "range_closed", weight: 0, reps: 12 });
   });
 
-  it.each(["bodyweight", "band"] as const)("never drops load for %s below the range", (equipment) => {
-    const result = suggestNextSet({
-      lastSets: series(0, [6, 6, 7]),
-      repRangeMin: 8,
-      repRangeMax: 12,
-      targetRir: 2,
-      equipment,
-      pattern: "push_h",
-    });
+  it.each(["bodyweight", "band"] as const)(
+    "never drops load for %s below the range",
+    (equipment) => {
+      const result = suggestNextSet({
+        lastSets: series(0, [6, 6, 7]),
+        repRangeMin: 8,
+        repRangeMax: 12,
+        targetRir: 2,
+        equipment,
+        pattern: "push_h",
+      });
 
-    expect(result).toEqual({ reason: "increase_reps", weight: 0, reps: 7 });
-  });
+      expect(result).toEqual({ reason: "increase_reps", weight: 0, reps: 7 });
+    },
+  );
 
   it("treats a zero load on loaded equipment as a first time", () => {
     const result = suggestNextSet({

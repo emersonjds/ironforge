@@ -39,7 +39,9 @@ describe("buildConsistencyGrid", () => {
     const grid = buildConsistencyGrid([]);
 
     expect(grid).toHaveLength(26);
-    expect(grid.every((week) => week.length === 7 && week.every((level) => level === 0))).toBe(true);
+    expect(grid.every((week) => week.length === 7 && week.every((level) => level === 0))).toBe(
+      true,
+    );
   });
 
   it("ranks each trained day by quartile of the session volume", () => {

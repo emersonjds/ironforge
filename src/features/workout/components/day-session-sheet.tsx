@@ -1,11 +1,11 @@
-import { Modal, Pressable, ScrollView, View } from "react-native";
-import { cssInterop } from "nativewind";
-import { VStack, HStack, Text } from "@ui/index";
-import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
 import { ExerciseName } from "@features/workout/components/exercise-name";
-import { sessionTotalVolume, sessionDurationSeconds } from "@features/workout/lib/session-stats";
-import { formatDuration } from "@lib/utils/format";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
+import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
+import { sessionDurationSeconds, sessionTotalVolume } from "@features/workout/lib/session-stats";
+import { formatDuration } from "@lib/utils/format";
+import { HStack, Text, VStack } from "@ui/index";
+import { cssInterop } from "nativewind";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -53,13 +53,17 @@ export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySes
               {session ? (
                 <HStack space={4}>
                   <VStack space={0} className="items-end">
-                    <Text className="text-2xs text-text-tertiary uppercase tracking-widest">Duração</Text>
+                    <Text className="text-2xs text-text-tertiary uppercase tracking-widest">
+                      Duração
+                    </Text>
                     <Text className="text-sm font-mono font-bold text-text-primary">
                       {formatDuration(durationS)}
                     </Text>
                   </VStack>
                   <VStack space={0} className="items-end">
-                    <Text className="text-2xs text-text-tertiary uppercase tracking-widest">Volume</Text>
+                    <Text className="text-2xs text-text-tertiary uppercase tracking-widest">
+                      Volume
+                    </Text>
                     <Text className="text-sm font-mono font-bold text-text-primary">
                       {totalVolume.toFixed(0)}kg
                     </Text>
@@ -70,10 +74,15 @@ export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySes
           </View>
 
           {/* Conteúdo */}
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, gap: 16 }}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 20, gap: 16 }}
+          >
             {!session ? (
               <View className="py-10 items-center">
-                <Text className="text-text-tertiary text-sm">Nenhum treino registrado neste dia.</Text>
+                <Text className="text-text-tertiary text-sm">
+                  Nenhum treino registrado neste dia.
+                </Text>
               </View>
             ) : (
               rows.map(({ id, exerciseId, sets }) => (
@@ -83,7 +92,10 @@ export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySes
                 >
                   {/* Nome do exercício */}
                   <View className="px-4 py-3 border-b border-border-subtle">
-                    <ExerciseName exerciseId={exerciseId} className="text-sm font-semibold text-text-primary" />
+                    <ExerciseName
+                      exerciseId={exerciseId}
+                      className="text-sm font-semibold text-text-primary"
+                    />
                   </View>
 
                   {/* Sets */}
@@ -95,10 +107,18 @@ export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySes
                     <View className="px-4 py-2">
                       {/* Header */}
                       <HStack className="py-1 mb-1">
-                        <Text className="text-2xs text-text-disabled uppercase tracking-widest w-6">#</Text>
-                        <Text className="text-2xs text-text-disabled uppercase tracking-widest flex-1 text-center">kg</Text>
-                        <Text className="text-2xs text-text-disabled uppercase tracking-widest flex-1 text-center">reps</Text>
-                        <Text className="text-2xs text-text-disabled uppercase tracking-widest flex-1 text-center">rir</Text>
+                        <Text className="text-2xs text-text-disabled uppercase tracking-widest w-6">
+                          #
+                        </Text>
+                        <Text className="text-2xs text-text-disabled uppercase tracking-widest flex-1 text-center">
+                          kg
+                        </Text>
+                        <Text className="text-2xs text-text-disabled uppercase tracking-widest flex-1 text-center">
+                          reps
+                        </Text>
+                        <Text className="text-2xs text-text-disabled uppercase tracking-widest flex-1 text-center">
+                          rir
+                        </Text>
                       </HStack>
                       {sets.map((s, i) => (
                         <HStack key={s.id} className="py-2 border-t border-border-subtle">

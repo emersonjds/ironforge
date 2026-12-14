@@ -23,7 +23,10 @@ export const getRefreshToken = (): string | null => refreshToken;
 
 export const getTokenGeneration = (): number => generation;
 
-export const saveTokens = async (tokens: AuthTokens, startedAtGeneration = generation): Promise<void> => {
+export const saveTokens = async (
+  tokens: AuthTokens,
+  startedAtGeneration = generation,
+): Promise<void> => {
   if (startedAtGeneration !== generation) return;
   accessToken = tokens.accessToken;
   refreshToken = tokens.refreshToken;

@@ -1,6 +1,7 @@
 import { ApiError } from "@shared/lib/api/client";
 
-export const INVALID_INVITE_MESSAGE = "Este convite não é válido. Peça um novo link ao seu personal.";
+export const INVALID_INVITE_MESSAGE =
+  "Este convite não é válido. Peça um novo link ao seu personal.";
 export const NO_CONNECTION_MESSAGE = "Sem conexão. Verifique a internet e tente de novo.";
 
 const MESSAGES_BY_CODE: Record<string, string> = {

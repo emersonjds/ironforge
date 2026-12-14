@@ -1,6 +1,6 @@
-import { View } from "react-native";
-import { cssInterop } from "nativewind";
 import { HStack, Text } from "@ui/index";
+import { cssInterop } from "nativewind";
+import { View } from "react-native";
 
 cssInterop(View, { className: "style" });
 

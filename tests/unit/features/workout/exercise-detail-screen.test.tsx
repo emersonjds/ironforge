@@ -1,23 +1,32 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router } from "expo-router";
 import type { Exercise } from "@entities/exercise";
 import { getExercise } from "@entities/exercise/catalog";
 import type { ExerciseDemo } from "@entities/video";
+import {
+  ExerciseDetailScreen,
+  type ExercisePrescription,
+} from "@features/workout/screens/exercise-detail-screen";
 import { useActiveSessionStore } from "@features/workout/store";
 import { useRestTimerStore } from "@features/workout/store-rest-timer";
-import { ExerciseDetailScreen, type ExercisePrescription } from "@features/workout/screens/exercise-detail-screen";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { hasPressable, press, screenText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { back: jest.fn() } }));
 jest.mock("react-native-youtube-iframe", () => () => null);
 jest.mock("expo-video", () => ({ useVideoPlayer: jest.fn(), VideoView: () => null }));
 
-const mockExercise: { exercise: Exercise | undefined; isLoading: boolean } = { exercise: undefined, isLoading: false };
+const mockExercise: { exercise: Exercise | undefined; isLoading: boolean } = {
+  exercise: undefined,
+  isLoading: false,
+};
 const mockDemos: { data: ExerciseDemo[] | undefined } = { data: undefined };
 
 jest.mock("@entities/exercise", () => ({
@@ -61,11 +70,17 @@ const demo = (overrides: Partial<ExerciseDemo>): ExerciseDemo => ({
   ...overrides,
 });
 
-const renderDetail = async (prescription: ExercisePrescription | null = PRESCRIPTION): Promise<ReactTestRenderer> => {
+const renderDetail = async (
+  prescription: ExercisePrescription | null = PRESCRIPTION,
+): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(
-      <ExerciseDetailScreen exerciseId="ex-bench-barbell" planExerciseId="pe-1" prescription={prescription} />,
+      <ExerciseDetailScreen
+        exerciseId="ex-bench-barbell"
+        planExerciseId="pe-1"
+        prescription={prescription}
+      />,
     );
   });
   if (!renderer) throw new Error("detail did not render");
@@ -109,7 +124,13 @@ describe("ExerciseDetailScreen", () => {
   });
 
   it("plays the coach demo, switches demos and registers the next set from the workout", async () => {
-    mockExercise.exercise = { ...BENCH, instructions: null, secondaryMuscles: [], equipment: "band", equipmentDetail: null };
+    mockExercise.exercise = {
+      ...BENCH,
+      instructions: null,
+      secondaryMuscles: [],
+      equipment: "band",
+      equipmentDetail: null,
+    };
     mockDemos.data = [
       demo({
         videoId: "video-coach",

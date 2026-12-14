@@ -7,11 +7,7 @@ interface ResolveRootRouteInput {
   role: UserRole | null;
 }
 
-export type RootRoute =
-  | "/(auth)/welcome"
-  | "/coach-guidance"
-  | "/(onboarding)/goal"
-  | "/(app)";
+export type RootRoute = "/(auth)/welcome" | "/coach-guidance" | "/(onboarding)/goal" | "/(app)";
 
 export function resolveRootRoute(input: ResolveRootRouteInput): RootRoute {
   if (!input.isAuthenticated) return "/(auth)/welcome";

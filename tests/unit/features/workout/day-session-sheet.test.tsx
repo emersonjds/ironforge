@@ -1,10 +1,10 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import type { SetLog } from "@entities/session";
-import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
-import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
 import type { AssignedPlan } from "@entities/plan";
+import type { SetLog } from "@entities/session";
+import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
+import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { ASSIGNED_PLAN, findApiExercise, INCLINE_ID } from "../../../support/assigned-plan";
 import { screenText } from "../../../support/screen";
-import { ASSIGNED_PLAN, INCLINE_ID, findApiExercise } from "../../../support/assigned-plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -15,7 +15,8 @@ jest.mock("@entities/plan", () => ({
 }));
 jest.mock("@entities/exercise", () => ({
   ...jest.requireActual("@entities/exercise"),
-  useExercise: (exerciseId: string | null) => mockFindExercise(exerciseId === mockInclineId ? null : exerciseId),
+  useExercise: (exerciseId: string | null) =>
+    mockFindExercise(exerciseId === mockInclineId ? null : exerciseId),
 }));
 
 const mockAssignments: { data: AssignedPlan[] | undefined } = { data: [ASSIGNED_PLAN] };
@@ -56,11 +57,21 @@ const SESSION: StoredSession = {
   sets: [SET, { ...SET, id: "set-2", setIndex: 2, weight: 90, reps: 10, rir: null }],
 };
 
-const renderSheet = async (session: StoredSession | null, visible = true): Promise<{ renderer: ReactTestRenderer; onClose: jest.Mock }> => {
+const renderSheet = async (
+  session: StoredSession | null,
+  visible = true,
+): Promise<{ renderer: ReactTestRenderer; onClose: jest.Mock }> => {
   const onClose = jest.fn();
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
-    renderer = create(<DaySessionSheet visible={visible} session={session} dateLabel="SEG, 1 DEZ" onClose={onClose} />);
+    renderer = create(
+      <DaySessionSheet
+        visible={visible}
+        session={session}
+        dateLabel="SEG, 1 DEZ"
+        onClose={onClose}
+      />,
+    );
   });
   if (!renderer) throw new Error("sheet did not render");
   return { renderer, onClose };
@@ -79,7 +90,8 @@ describe("DaySessionSheet", () => {
     expect(text).toContain("Treino");
     expect(text).toContain("Nenhum treino registrado neste dia.");
     expect(text).not.toContain("Duração");
-    const backdrop = renderer.root.findAll((node) => node.props.onPress === onClose)[0]?.props.onPress;
+    const backdrop = renderer.root.findAll((node) => node.props.onPress === onClose)[0]?.props
+      .onPress;
     if (!backdrop) throw new Error("no backdrop");
     await act(async () => backdrop());
     expect(onClose).toHaveBeenCalled();

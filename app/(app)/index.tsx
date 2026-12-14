@@ -1,29 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
-import { ScrollView, View, Pressable, ActivityIndicator } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { cssInterop } from "nativewind";
-import { router } from "expo-router";
-import { Screen, VStack, HStack, Text, Button, Card, AppHeader, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
-// Hidratação, suplementação e lembrete ainda não têm endpoint — seguem mock só pra essas seções.
-import { mockHydration, mockSupplements, mockReminder, type Supplement } from "@shared/mocks";
-// Frequência semanal ainda não tem endpoint — SEED_PLAN segue mock só para essa seção.
-import { SEED_PLAN } from "@features/plans/data/seed-plan";
-import { useAuthStore } from "@features/auth/store";
-import { useSessionHistory } from "@features/workout/hooks/use-session-history";
-import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
-import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
-import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
-import {
-  useAssignments,
-  pickActiveAssignment,
-  resolveNextSession,
-  type AssignedPlan,
-  type PlanDay,
-} from "@entities/plan";
 import { useExercises } from "@entities/exercise";
 import { muscleLabel } from "@entities/exercise/lib/muscle-labels";
+import {
+  type AssignedPlan,
+  type PlanDay,
+  pickActiveAssignment,
+  resolveNextSession,
+  useAssignments,
+} from "@entities/plan";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuthStore } from "@features/auth/store";
+// Frequência semanal ainda não tem endpoint — SEED_PLAN segue mock só para essa seção.
+import { SEED_PLAN } from "@features/plans/data/seed-plan";
+import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
+import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
+import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
+import { useSessionHistory } from "@features/workout/hooks/use-session-history";
 import { reconcileActiveSession } from "@features/workout/store";
+// Hidratação, suplementação e lembrete ainda não têm endpoint — seguem mock só pra essas seções.
+import { mockHydration, mockReminder, mockSupplements, type Supplement } from "@shared/mocks";
+import { colors } from "@theme/colors";
+import { AppHeader, Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import type { Exercise } from "@/types/domain";
 
 cssInterop(ScrollView, { className: "style" });
@@ -77,9 +77,7 @@ export default function DashboardScreen() {
   }
 
   function toggleSupplement(id: string) {
-    setSupplements((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, taken: !s.taken } : s)),
-    );
+    setSupplements((prev) => prev.map((s) => (s.id === id ? { ...s, taken: !s.taken } : s)));
   }
 
   const authUser = useAuthStore((s) => s.user);
@@ -168,7 +166,10 @@ function TodayHeroCard() {
   const estimatedMin = useMemo(() => {
     if (!resolved) return 0;
     return Math.round(
-      resolved.planDay.exercises.reduce((acc, ex) => acc + ex.targetSets * (1 + ex.restSeconds / 60), 0),
+      resolved.planDay.exercises.reduce(
+        (acc, ex) => acc + ex.targetSets * (1 + ex.restSeconds / 60),
+        0,
+      ),
     );
   }, [resolved]);
 
@@ -201,13 +202,18 @@ function TodayHeroCard() {
   }
 
   const { planDay, isToday } = resolved;
-  const badgeLabel = isToday ? `Treino de Hoje · ${planDay.slotLabel}` : `Próximo · ${planDay.slotLabel}`;
+  const badgeLabel = isToday
+    ? `Treino de Hoje · ${planDay.slotLabel}`
+    : `Próximo · ${planDay.slotLabel}`;
 
   return (
     <Card variant="raised" padding="lg">
       <VStack space={4}>
         <View className="self-start bg-forest-500 rounded-full px-3 py-1">
-          <Text className="text-2xs font-bold uppercase tracking-widest" style={{ color: "#FFFFFF" }}>
+          <Text
+            className="text-2xs font-bold uppercase tracking-widest"
+            style={{ color: "#FFFFFF" }}
+          >
             {badgeLabel}
           </Text>
         </View>
@@ -378,7 +384,10 @@ function WeekStrip({
   );
 }
 
-function upcomingDays(plan: AssignedPlan, resolved: ReturnType<typeof resolveNextSession>): PlanDay[] {
+function upcomingDays(
+  plan: AssignedPlan,
+  resolved: ReturnType<typeof resolveNextSession>,
+): PlanDay[] {
   const days = [...plan.days].sort((a, b) => a.slotIndex - b.slotIndex);
   return days.filter((d) => d.id !== resolved.planDay.id).slice(0, 3);
 }
@@ -396,7 +405,10 @@ function UpcomingSessions() {
 
   const days = useMemo(() => {
     if (!plan || !plan.days.length) return [];
-    const resolved = resolveNextSession(plan, lastSession ? { planDayId: lastSession.planDayId } : null);
+    const resolved = resolveNextSession(
+      plan,
+      lastSession ? { planDayId: lastSession.planDayId } : null,
+    );
     return upcomingDays(plan, resolved);
   }, [plan, lastSession]);
 
@@ -414,7 +426,9 @@ function UpcomingSessions() {
         {days.map((day, i) => (
           <Pressable
             key={day.id}
-            onPress={() => router.push({ pathname: "/(workout)/preview", params: { dayId: day.id } })}
+            onPress={() =>
+              router.push({ pathname: "/(workout)/preview", params: { dayId: day.id } })
+            }
             accessibilityRole="button"
             accessibilityLabel={`Ver treino ${day.name}`}
             className={`flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${

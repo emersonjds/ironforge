@@ -1,10 +1,10 @@
-import { Pressable, View } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@theme/colors";
+import { Image } from "expo-image";
 import { cssInterop } from "nativewind";
+import { Pressable, View } from "react-native";
 import { Logo } from "./logo";
 import { Text } from "./text";
-import { colors } from "@theme/colors";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });

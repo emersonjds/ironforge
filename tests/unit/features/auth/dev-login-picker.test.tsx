@@ -1,8 +1,14 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router } from "expo-router";
-import { useAuthStore } from "@features/auth/store";
 import { DevLoginPicker } from "@features/auth/components/dev-login-picker";
-import { hasPressable, isDisabled, press, pressWithoutWaiting, screenText } from "../../../support/screen";
+import { useAuthStore } from "@features/auth/store";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import {
+  hasPressable,
+  isDisabled,
+  press,
+  pressWithoutWaiting,
+  screenText,
+} from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -65,7 +71,12 @@ describe("DevLoginPicker", () => {
   });
 
   it("shows the API error, or a generic one for non-Error failures", async () => {
-    useAuthStore.setState({ loginWithPassword: jest.fn().mockRejectedValueOnce(new Error("Conta inexistente")).mockRejectedValueOnce("offline") });
+    useAuthStore.setState({
+      loginWithPassword: jest
+        .fn()
+        .mockRejectedValueOnce(new Error("Conta inexistente"))
+        .mockRejectedValueOnce("offline"),
+    });
     const renderer = await renderPicker();
     await press(renderer, TOGGLE);
     await press(renderer, "Entrar como Aluno demo");

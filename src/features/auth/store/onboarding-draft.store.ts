@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Goal, Experience, UnitSystem } from "@/types/enums";
+import type { Experience, Goal, UnitSystem } from "@/types/enums";
 
 interface OnboardingDraftState {
   goal: Goal | null;

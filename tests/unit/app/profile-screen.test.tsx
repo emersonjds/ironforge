@@ -1,16 +1,19 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Alert, Share } from "react-native";
+import ProfileScreen from "@app/(app)/profile";
 import type { CoachPayment } from "@entities/athlete";
 import type { PersonalRecordEntry, WeekSummary } from "@entities/load-history";
 import { useAuthStore } from "@features/auth/store";
-import ProfileScreen from "@app/(app)/profile";
+import { Alert, Share } from "react-native";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { isDisabled, press, screenText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
 
 interface QueryState<T> {
@@ -19,7 +22,12 @@ interface QueryState<T> {
   isError: boolean;
   refetch: jest.Mock;
 }
-const query = <T,>(): QueryState<T> => ({ data: undefined, isLoading: false, isError: false, refetch: jest.fn() });
+const query = <T,>(): QueryState<T> => ({
+  data: undefined,
+  isLoading: false,
+  isError: false,
+  refetch: jest.fn(),
+});
 
 const mockSessionsCount = query<number>();
 const mockRecords = query<PersonalRecordEntry[]>();
@@ -35,7 +43,10 @@ jest.mock("@entities/load-history", () => ({
 }));
 jest.mock("@entities/athlete", () => ({ useCoachPayment: () => mockPayment }));
 jest.mock("@entities/exercise", () => ({
-  useExercises: () => ({ data: jest.requireActual("@entities/exercise/catalog").EXERCISE_CATALOG, isLoading: false }),
+  useExercises: () => ({
+    data: jest.requireActual("@entities/exercise/catalog").EXERCISE_CATALOG,
+    isLoading: false,
+  }),
 }));
 jest.mock("@features/auth/sign-out-guard", () => ({ useSignOutWithSyncGuard: () => mockGuard }));
 
@@ -79,7 +90,10 @@ describe("ProfileScreen", () => {
     expect(screenText(renderer)).toContain("Não foi possível carregar seu recorde");
     expect(screenText(renderer)).toContain("Não foi possível carregar a cobrança");
     const retries = renderer.root.findAll(
-      (node) => typeof node.type !== "string" && typeof node.props.onPress === "function" && node.props.label === "Tentar de novo",
+      (node) =>
+        typeof node.type !== "string" &&
+        typeof node.props.onPress === "function" &&
+        node.props.label === "Tentar de novo",
     );
     for (const retry of retries) await act(async () => retry.props.onPress?.());
     expect(mockSessionsCount.refetch).toHaveBeenCalled();
@@ -111,7 +125,13 @@ describe("ProfileScreen", () => {
 
   it("shows the student, stats, record, coach and Pix billing", async () => {
     useAuthStore.setState({
-      user: { id: "user-1", email: "ana@example.com", displayName: "Ana Souza", avatarUrl: null, createdAt: "2026-01-10T00:00:00.000Z" },
+      user: {
+        id: "user-1",
+        email: "ana@example.com",
+        displayName: "Ana Souza",
+        avatarUrl: null,
+        createdAt: "2026-01-10T00:00:00.000Z",
+      },
       athleteProfile: {
         userId: "user-1",
         coachId: "coach-1",
@@ -158,7 +178,12 @@ describe("ProfileScreen", () => {
   });
 
   it("warns when the Pix key cannot be shared", async () => {
-    mockPayment.data = { ...PAYMENT, pixKeyType: null, monthlyPriceCents: null, paymentNotes: null };
+    mockPayment.data = {
+      ...PAYMENT,
+      pixKeyType: null,
+      monthlyPriceCents: null,
+      paymentNotes: null,
+    };
     jest.spyOn(Share, "share").mockRejectedValue(new Error("no share"));
     const renderer = await renderProfile();
 

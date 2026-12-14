@@ -58,17 +58,17 @@ $ npm test
 <!-- Cole a saída real dos comandos acima, não um resumo. -->
 
 | Arquivo | Cobre |
-| --- | --- |
-|  |  |
+| ------- | ----- |
+|         |       |
 
 **Cobertura** (variação em relação à `developer`):
 
-| Métrica | Cobertura | Coberto/Total | Variação |
-| --- | --- | --- | --- |
-| Statements |  |  |  |
-| Branches |  |  |  |
-| Functions |  |  |  |
-| Lines |  |  |  |
+| Métrica    | Cobertura | Coberto/Total | Variação |
+| ---------- | --------- | ------------- | -------- |
+| Statements |           |               |          |
+| Branches   |           |               |          |
+| Functions  |           |               |          |
+| Lines      |           |               |          |
 
 ## 📸 Evidências
 

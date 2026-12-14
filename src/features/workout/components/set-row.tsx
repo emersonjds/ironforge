@@ -1,9 +1,9 @@
-import { Pressable, View, type AccessibilityActionEvent } from "react-native";
-import { cssInterop } from "nativewind";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { useEffect } from "react";
-import { Text } from "@ui/text";
 import { motion } from "@theme/motion";
+import { Text } from "@ui/text";
+import { cssInterop } from "nativewind";
+import { useEffect } from "react";
+import { type AccessibilityActionEvent, Pressable, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -49,7 +49,11 @@ export function SetRow({
   const prevText = previous ? `${formatKg(previous.weight)}×${previous.reps}` : "—";
   const weightText = status !== "pending" && weight !== undefined ? formatKg(weight) : "—";
   const repsText =
-    status !== "pending" && reps !== undefined ? String(reps) : status === "active" ? targetReps ?? "—" : "—";
+    status !== "pending" && reps !== undefined
+      ? String(reps)
+      : status === "active"
+        ? (targetReps ?? "—")
+        : "—";
   const rirText = status === "done" && rir !== null && rir !== undefined ? String(rir) : "—";
   const load = weight !== undefined ? `${formatKg(weight)} quilos, ` : "";
   const accessibilityLabel =
@@ -60,9 +64,15 @@ export function SetRow({
         : `Série ${index}`;
   const accessibilityActions =
     status === "active"
-      ? [...(onLog ? [{ name: "log", label: "Registrar como previsto" }] : []), { name: "edit", label: "Editar carga e reps" }]
+      ? [
+          ...(onLog ? [{ name: "log", label: "Registrar como previsto" }] : []),
+          { name: "edit", label: "Editar carga e reps" },
+        ]
       : status === "done"
-        ? [{ name: "edit", label: "Editar" }, { name: "delete", label: "Excluir" }]
+        ? [
+            { name: "edit", label: "Editar" },
+            { name: "delete", label: "Excluir" },
+          ]
         : undefined;
   const handleAccessibilityAction = (event: AccessibilityActionEvent) => {
     const actionName = event.nativeEvent.actionName;
@@ -132,7 +142,9 @@ export function SetRow({
         <View className="w-7 items-center">
           {status === "done" ? (
             <View className="w-6 h-6 rounded-full bg-success items-center justify-center">
-              <Text style={{ color: "#FFFFFF" }} className="text-xs font-bold">✓</Text>
+              <Text style={{ color: "#FFFFFF" }} className="text-xs font-bold">
+                ✓
+              </Text>
             </View>
           ) : status === "active" ? (
             <View className="w-6 h-6 rounded-full border-2 border-forest-500" />

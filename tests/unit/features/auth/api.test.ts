@@ -1,4 +1,4 @@
-import { login, fetchMe } from "@features/auth/api";
+import { fetchMe, login } from "@features/auth/api";
 
 describe("auth api", () => {
   const originalFetch = global.fetch;
@@ -35,7 +35,9 @@ describe("auth api", () => {
       const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
       expect(url).toContain("/auth/login");
       expect(init.method).toBe("POST");
-      expect(init.body).toBe(JSON.stringify({ email: "aluno@ironforge.test", password: "senha-123" }));
+      expect(init.body).toBe(
+        JSON.stringify({ email: "aluno@ironforge.test", password: "senha-123" }),
+      );
     });
 
     it("lança quando a resposta não bate com o schema esperado", async () => {

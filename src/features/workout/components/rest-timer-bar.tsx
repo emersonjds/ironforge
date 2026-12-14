@@ -1,10 +1,10 @@
-import { View, Pressable } from "react-native";
-import { cssInterop } from "nativewind";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { useEffect } from "react";
-import { Text } from "@ui/text";
 import { formatDuration } from "@lib/utils/format";
 import { motion } from "@theme/motion";
+import { Text } from "@ui/text";
+import { cssInterop } from "nativewind";
+import { useEffect } from "react";
+import { Pressable, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 cssInterop(View, { className: "style" });
 cssInterop(Pressable, { className: "style" });
@@ -16,7 +16,12 @@ export interface RestTimerBarProps {
   onSkip: () => void;
 }
 
-export function RestTimerBar({ remainingSeconds, totalSeconds, onAdjust, onSkip }: RestTimerBarProps) {
+export function RestTimerBar({
+  remainingSeconds,
+  totalSeconds,
+  onAdjust,
+  onSkip,
+}: RestTimerBarProps) {
   const ratio = totalSeconds > 0 ? 1 - remainingSeconds / totalSeconds : 0;
   const width = useSharedValue(ratio * 100);
 
@@ -48,7 +53,9 @@ export function RestTimerBar({ remainingSeconds, totalSeconds, onAdjust, onSkip 
           onPress={onSkip}
           className="h-9 px-4 rounded-pill border border-border items-center justify-center active:bg-bg-sunken"
         >
-          <Text className="text-xs text-text-secondary font-semibold uppercase tracking-wide">pular</Text>
+          <Text className="text-xs text-text-secondary font-semibold uppercase tracking-wide">
+            pular
+          </Text>
         </Pressable>
       </View>
 
