@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "postinstall": "node scripts/patch-expo-monkey.mjs",
     "start": "expo start",
