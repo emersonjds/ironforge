@@ -114,6 +114,32 @@ describe("suggestNextSet", () => {
 
     expect(result).toEqual({ reason: "range_closed", weight: 0, reps: 12 });
   });
+
+  it.each(["bodyweight", "band"] as const)("never drops load for %s below the range", (equipment) => {
+    const result = suggestNextSet({
+      lastSets: series(0, [6, 6, 7]),
+      repRangeMin: 8,
+      repRangeMax: 12,
+      targetRir: 2,
+      equipment,
+      pattern: "push_h",
+    });
+
+    expect(result).toEqual({ reason: "increase_reps", weight: 0, reps: 7 });
+  });
+
+  it("treats a zero load on loaded equipment as a first time", () => {
+    const result = suggestNextSet({
+      lastSets: series(0, [10, 10, 10]),
+      repRangeMin: 8,
+      repRangeMax: 12,
+      targetRir: 2,
+      equipment: "barbell",
+      pattern: "push_h",
+    });
+
+    expect(result).toEqual({ reason: "first_time", weight: 0, reps: 8 });
+  });
 });
 
 describe("loadStep", () => {

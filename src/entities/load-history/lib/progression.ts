@@ -64,17 +64,19 @@ export const suggestNextSet = ({
   if (!workingSets.length) return { weight: 0, reps: repRangeMin, reason: "first_time" };
 
   const topWeight = Math.max(...workingSets.map((set) => set.weight));
+  const noExternalLoad = NO_EXTERNAL_LOAD.includes(equipment);
+  if (topWeight <= 0 && !noExternalLoad) return { weight: 0, reps: repRangeMin, reason: "first_time" };
   const topSets = workingSets.filter((set) => set.weight === topWeight);
   const lowestReps = Math.min(...topSets.map((set) => set.reps));
   const step = loadStep(equipment, pattern);
   const tooHard = topSets.some((set) => set.rir !== null && set.rir < targetRir);
 
   if (volumeMultiplier < 1) return { weight: topWeight, reps: lowestReps, reason: "deload_week" };
-  if (topSets.filter((set) => set.reps < repRangeMin).length * 2 > topSets.length) {
+  if (!noExternalLoad && topSets.filter((set) => set.reps < repRangeMin).length * 2 > topSets.length) {
     return { weight: Math.max(0, topWeight - step), reps: repRangeMin, reason: "decrease" };
   }
   if (lowestReps >= repRangeMax && !tooHard) {
-    return NO_EXTERNAL_LOAD.includes(equipment)
+    return noExternalLoad
       ? { weight: topWeight, reps: lowestReps, reason: "range_closed" }
       : { weight: topWeight + step, reps: repRangeMin, reason: "increase_weight" };
   }
