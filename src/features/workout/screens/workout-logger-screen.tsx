@@ -83,10 +83,11 @@ export function WorkoutLoggerScreen() {
   const suggestion = useMemo(() => {
     if (!planExercise || !exercise) return null;
     return suggestNextSet({
-      lastSets: doneSets.map((s) => ({ weight: s.weight, reps: s.reps, rir: s.rir })),
+      lastSets: doneSets.map((s) => ({ weight: s.weight, reps: s.reps, rir: s.rir, setType: s.type })),
       repRangeMin: planExercise.repRangeMin,
       repRangeMax: planExercise.repRangeMax,
       targetRir: planExercise.targetRir,
+      equipment: exercise.equipment,
       pattern: exercise.movementPattern,
     });
   }, [planExercise, exercise, doneSets]);
@@ -111,6 +112,7 @@ export function WorkoutLoggerScreen() {
     exerciseId: activeExerciseId,
     planExercise: activePlanExercise,
     movementPattern: activeMovementPattern,
+    equipment: exercise?.equipment ?? "barbell",
     fallbackEntries: remotePreviousSets,
   });
   const previousSessionSets = (localPreviousSets.length ? localPreviousSets : remotePreviousSets)
