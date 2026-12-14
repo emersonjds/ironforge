@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { ActivityIndicator, Alert, type AlertButton } from "react-native";
 import { router } from "expo-router";
@@ -5,6 +6,7 @@ import { useExercise } from "@entities/exercise";
 import { getExercise } from "@entities/exercise/catalog";
 import type { PlanDay, PlanExercise } from "@entities/plan";
 import { useActiveSessionStore } from "@features/workout/store";
+import { useLoadHistoryStore } from "@entities/load-history";
 import { useRestTimerStore } from "@features/workout/store-rest-timer";
 import { PENDING_SETS_NOTICE_DELAY_MS, WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
 import { press, screenText } from "../../../support/screen";
@@ -106,9 +108,11 @@ const alertButton = (text: string): AlertButton => {
 };
 
 describe("WorkoutLoggerScreen", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
     jest.useFakeTimers();
     useRestTimerStore.setState(useRestTimerStore.getInitialState());
+    useLoadHistoryStore.setState({ entries: {} });
     jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     jest.mocked(useExercise).mockImplementation((exerciseId) => ({
       exercise: exerciseId ? (getExercise(exerciseId) ?? null) : null,
@@ -269,5 +273,63 @@ describe("WorkoutLoggerScreen", () => {
     await act(async () => alertButton("Salvar e sair").onPress?.());
 
     expect(router.replace).toHaveBeenCalledWith("/(workout)/summary");
+  });
+
+  describe("after a plan change", () => {
+    const seedHistory = (exerciseId: string): void => {
+      const performedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+      useLoadHistoryStore.setState({
+        entries: {
+          [`athlete-1:${exerciseId}`]: [1, 2].map((setNumber) => ({
+            id: `old-${setNumber}`,
+            athleteId: "athlete-1",
+            exerciseId,
+            weight: 80,
+            reps: 7,
+            rir: 2,
+            setType: "working" as const,
+            performedAt,
+            sessionId: "session-old-plan",
+            invalidatedAt: null,
+            invalidationReason: null,
+          })),
+        },
+      });
+    };
+
+    const loggedWeights = (): number[] =>
+      (useActiveSessionStore.getState().session?.sets ?? []).map((set) => set.weight);
+
+    it("shows the last load of the same exercise as anterior and prefills it", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      expect(screenText(renderer)).toContain("80×7");
+
+      await press(renderer, "Registrar série 1");
+      await press(renderer, "próximo →");
+      await press(renderer, "próximo →");
+      await press(renderer, "✓ confirmar série");
+
+      expect(loggedWeights()).toEqual([80]);
+    });
+
+    it("logs the value the student typed over the prefill", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+
+      await logSet(renderer, 1, ["9", "0"]);
+
+      expect(loggedWeights()).toEqual([90]);
+    });
+
+    it("starts empty for an exercise the student never logged", async () => {
+      seedHistory("ex-squat-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+
+      expect(screenText(renderer)).not.toContain("80×7");
+    });
   });
 });
