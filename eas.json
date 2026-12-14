@@ -9,6 +9,10 @@
       "channel": "preview",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-production-2a7c791b.up.railway.app",
+        "EXPO_PUBLIC_WEB_PANEL_URL": "https://web-production-fe757aee.up.railway.app"
       }
     }
   }
