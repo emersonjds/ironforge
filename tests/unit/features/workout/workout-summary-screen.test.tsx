@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { STORAGE_KEYS } from "@lib/storage/keys";
 import type { SetLog } from "@entities/session";
+import { useLoadHistoryStore, type LoadHistoryEntry } from "@entities/load-history";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { WorkoutSummaryScreen } from "@features/workout/screens/workout-summary-screen";
 import { press, screenText, typeText } from "../../../support/screen";
@@ -104,5 +105,93 @@ describe("WorkoutSummaryScreen", () => {
     expect(text).toContain("Treino");
     expect(text).toContain("1 série");
     expect(text).not.toContain("não executado");
+  });
+
+  describe("comparison with the previous session", () => {
+    const BENCH_KEY = `${STORAGE_KEYS.loadHistoryPrefix}:student-a:ex-bench-barbell`;
+
+    const history = (overrides: Partial<LoadHistoryEntry>): LoadHistoryEntry => ({
+      id: "lh-1",
+      athleteId: "student-a",
+      exerciseId: "ex-bench-barbell",
+      weight: 100,
+      reps: 8,
+      rir: 2,
+      setType: "working",
+      performedAt: "2026-11-24T10:10:00.000Z",
+      sessionId: "session-0",
+      invalidatedAt: null,
+      invalidationReason: null,
+      ...overrides,
+    });
+
+    const storeBenchHistory = (entries: LoadHistoryEntry[]) =>
+      AsyncStorage.setItem(BENCH_KEY, JSON.stringify(entries));
+
+    const benchSummary = async () => {
+      await storeSession(SESSION);
+      return screenText(await renderSummary());
+    };
+
+    beforeEach(() => {
+      useLoadHistoryStore.setState({ entries: {} });
+      jest.restoreAllMocks();
+    });
+
+    it("shows the weight increase over the previous session", async () => {
+      await storeBenchHistory([history({ weight: 95 })]);
+
+      expect(await benchSummary()).toContain("+5kg ▲");
+    });
+
+    it("shows a regression against the previous session", async () => {
+      await storeBenchHistory([history({ weight: 110 })]);
+
+      expect(await benchSummary()).toContain("-10kg");
+    });
+
+    it("shows the same weight when nothing changed", async () => {
+      await storeBenchHistory([history({})]);
+
+      expect(await benchSummary()).toContain("mesmo peso");
+    });
+
+    it("shows no badge for a first-time exercise", async () => {
+      const text = await benchSummary();
+
+      expect(text).toContain("100kg× 8");
+      expect(text).not.toContain("mesmo peso");
+      expect(text).not.toContain("▲");
+    });
+
+    it("never compares the just-finished session with itself", async () => {
+      await storeBenchHistory([
+        history({ id: "lh-old", weight: 95 }),
+        history({ id: "lh-now", sessionId: "session-1", weight: 100, performedAt: "2026-12-01T10:10:00.000Z" }),
+      ]);
+      expect(await benchSummary()).toContain("+5kg ▲");
+    });
+
+    it("shows no badge when only the just-finished session is in history", async () => {
+      await storeBenchHistory([history({ sessionId: "session-1" })]);
+      const text = await benchSummary();
+
+      expect(text).toContain("100kg× 8");
+      expect(text).not.toContain("mesmo peso");
+    });
+
+    it("shows no badge when the history cannot be read offline", async () => {
+      jest
+        .spyOn(AsyncStorage, "getItem")
+        .mockImplementation((key: string) =>
+          key.startsWith(STORAGE_KEYS.loadHistoryPrefix)
+            ? Promise.reject(new Error("offline"))
+            : Promise.resolve(JSON.stringify(SESSION)),
+        );
+      const text = await benchSummary();
+
+      expect(text).toContain("100kg× 8");
+      expect(text).not.toContain("mesmo peso");
+    });
   });
 });

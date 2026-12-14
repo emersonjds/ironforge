@@ -147,4 +147,31 @@ describe("useLoadHistoryStore", () => {
 
     expect(useLoadHistoryStore.getState().entries).toEqual({});
   });
+
+  describe("getPreviousSessionEntries", () => {
+    const previousIds = (excludeSessionId: string) =>
+      useLoadHistoryStore
+        .getState()
+        .getPreviousSessionEntries("athlete-1", "bench", excludeSessionId)
+        .map((previous) => previous.id);
+
+    it("returns the working sets of the most recent other session", async () => {
+      const { upsert } = useLoadHistoryStore.getState();
+      await upsert(entry({ id: "old", sessionId: "session-0", performedAt: "2026-11-20T10:00:00.000Z" }));
+      await upsert(entry({ id: "last-a", sessionId: "session-1", performedAt: "2026-11-27T10:00:00.000Z" }));
+      await upsert(entry({ id: "last-b", sessionId: "session-1", performedAt: "2026-11-27T10:05:00.000Z" }));
+      await upsert(entry({ id: "warmup", sessionId: "session-1", setType: "warmup" }));
+      await upsert(entry({ id: "now", sessionId: "session-2", performedAt: "2026-12-04T10:00:00.000Z" }));
+
+      expect(previousIds("session-2")).toEqual(["last-a", "last-b"]);
+    });
+
+    it("never returns the excluded session and skips invalidated sets", async () => {
+      const { upsert } = useLoadHistoryStore.getState();
+      await upsert(entry({ id: "now", sessionId: "session-2" }));
+      await upsert(entry({ id: "voided", sessionId: "session-1", invalidatedAt: "2026-12-02T10:00:00.000Z" }));
+
+      expect(previousIds("session-2")).toEqual([]);
+    });
+  });
 });
