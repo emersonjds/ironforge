@@ -137,6 +137,26 @@ describe("WorkoutLoggerScreen", () => {
     expect(screenText(renderer)).toContain("Não foi possível carregar este exercício agora.");
   });
 
+  it("shows how many sets wait for a connection and hides it once they sync", async () => {
+    startWith(TWO_EXERCISES);
+    const renderer = await renderLogger();
+    expect(screenText(renderer)).not.toContain("aguardando conexão");
+
+    await logSet(renderer, 1, ["1", "0", "0"]);
+    expect(screenText(renderer)).toContain("1 série aguardando conexão");
+    await logSet(renderer, 2, ["1", "0", "0"]);
+    expect(screenText(renderer)).toContain("2 séries aguardando conexão");
+
+    await act(async () => {
+      const session = useActiveSessionStore.getState().session;
+      if (!session) throw new Error("no session");
+      useActiveSessionStore.setState({
+        session: { ...session, sets: session.sets.map((setLog) => ({ ...setLog, syncedAt: "2026-08-27T10:06:00.000Z" })) },
+      });
+    });
+    expect(screenText(renderer)).not.toContain("aguardando conexão");
+  });
+
   it("shows a spinner while the exercise is still loading", async () => {
     startWith(TWO_EXERCISES);
     jest.mocked(useExercise).mockReturnValue({ exercise: null, isLoading: true, isError: false });
