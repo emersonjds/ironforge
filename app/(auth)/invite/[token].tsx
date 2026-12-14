@@ -11,6 +11,8 @@ import {
   inviteErrorMessage,
   useInvitePreview,
 } from "@entities/invite";
+import { useAuthStore } from "@features/auth/store";
+import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
 
 cssInterop(View, { className: "style" });
 cssInterop(Pressable, { className: "style" });
@@ -20,6 +22,36 @@ const goToWelcome = () => router.replace("/(auth)/welcome");
 export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>();
   const preview = useInvitePreview(token);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const { syncing, signOut } = useSignOutWithSyncGuard(() => undefined);
+
+  if (isAuthenticated) {
+    return (
+      <Screen edges={["top", "bottom"]} padded>
+        <VStack space={6} className="flex-1 pt-8">
+          <Card variant="raised" padding="lg">
+            <VStack space={2} className="items-center">
+              <Text className="text-xl font-bold text-text-primary text-center">Você já está conectado</Text>
+              <Text className="text-sm text-text-secondary text-center">
+                Para aceitar este convite, saia da conta atual.
+              </Text>
+            </VStack>
+          </Card>
+          <VStack space={3} className="mt-auto">
+            <Button
+              label="Sair e continuar"
+              variant="solid"
+              size="lg"
+              fullWidth
+              disabled={syncing}
+              onPress={signOut}
+            />
+            <Button label="Voltar" variant="outline" size="lg" fullWidth onPress={() => router.replace("/")} />
+          </VStack>
+        </VStack>
+      </Screen>
+    );
+  }
 
   if (token && preview.isPending) {
     return (
@@ -61,10 +93,7 @@ export default function InviteScreen() {
   const invite = preview.data;
 
   function handleAccept() {
-    router.push({
-      pathname: "/(auth)/sign-up",
-      params: invite.athleteEmail ? { inviteToken: token, email: invite.athleteEmail } : { inviteToken: token },
-    });
+    router.push({ pathname: "/(auth)/sign-up", params: { inviteToken: token } });
   }
 
   return (

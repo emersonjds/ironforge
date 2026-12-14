@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { router, useLocalSearchParams } from "expo-router";
 import { API_BASE_URL } from "@shared/lib/api/client";
+import { syncUserData } from "@shared/lib/storage/user-data";
+import { useAuthStore } from "@features/auth/store";
 import InviteScreen from "@app/(auth)/invite/[token]";
 import { server } from "../../msw/server";
 import { press, screenText } from "../../support/screen";
@@ -10,6 +12,13 @@ import { press, screenText } from "../../support/screen";
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-image", () => ({ Image: () => null }));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
+jest.mock("@shared/lib/storage/user-data", () => ({
+  ...jest.requireActual("@shared/lib/storage/user-data"),
+  syncUserData: jest.fn().mockResolvedValue(true),
+}));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: jest.fn(() => ({})),
@@ -32,6 +41,13 @@ const flush = async (): Promise<void> => {
   });
 };
 
+const mountedRenderers: ReactTestRenderer[] = [];
+
+afterEach(() => {
+  act(() => mountedRenderers.splice(0).forEach((renderer) => renderer.unmount()));
+  useAuthStore.setState({ isAuthenticated: false });
+});
+
 const renderScreen = async (token: string | undefined): Promise<ReactTestRenderer> => {
   jest.mocked(useLocalSearchParams).mockReturnValue(token === undefined ? {} : { token });
   const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
@@ -44,6 +60,7 @@ const renderScreen = async (token: string | undefined): Promise<ReactTestRendere
     );
   });
   if (!renderer) throw new Error("screen did not render");
+  mountedRenderers.push(renderer);
   await flush();
   await flush();
   return renderer;
@@ -74,7 +91,38 @@ describe("InviteScreen", () => {
     await press(renderer, "CRIAR MINHA CONTA");
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/(auth)/sign-up",
-      params: { inviteToken: "good-token", email: "aluno@ironforge.test" },
+      params: { inviteToken: "good-token" },
+    });
+  });
+
+  describe("with a student already signed in", () => {
+    beforeEach(() => {
+      server.use(http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.json(PREVIEW)));
+      useAuthStore.setState({ isAuthenticated: true });
+    });
+
+    it("asks to sign out first and goes home on Voltar", async () => {
+      const renderer = await renderScreen("good-token");
+      expect(screenText(renderer)).toContain("Você já está conectado");
+      expect(screenText(renderer)).toContain("Para aceitar este convite, saia da conta atual.");
+      expect(screenText(renderer)).not.toContain("CRIAR MINHA CONTA");
+      await press(renderer, "Voltar");
+      expect(router.replace).toHaveBeenCalledWith("/");
+    });
+
+    it("signs out through the sync guard and then shows the invite", async () => {
+      const signOut = jest.fn(async (): Promise<void> => {
+        useAuthStore.setState({ isAuthenticated: false });
+      });
+      useAuthStore.setState({ signOut });
+      const renderer = await renderScreen("good-token");
+      await press(renderer, "Sair e continuar");
+      await flush();
+      await flush();
+      expect(syncUserData).toHaveBeenCalled();
+      expect(signOut).toHaveBeenCalled();
+      expect(screenText(renderer)).toContain("Carla Coach");
+      expect(screenText(renderer)).toContain("CRIAR MINHA CONTA");
     });
   });
 

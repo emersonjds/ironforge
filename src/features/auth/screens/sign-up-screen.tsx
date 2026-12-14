@@ -4,20 +4,19 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { cssInterop } from "nativewind";
 import { Screen, VStack, HStack, Text, Button, Input, Logo } from "@ui/index";
 import { PasswordStrengthBar } from "../components/password-strength-bar";
-import { inviteErrorMessage } from "@entities/invite";
+import { inviteErrorMessage, useInvitePreview } from "@entities/invite";
 import { useAuthStore } from "../store";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
 
 export function SignUpScreen() {
-  const { role: roleParam, inviteToken, email: invitedEmail } = useLocalSearchParams<{
-    role?: string;
-    inviteToken?: string;
-    email?: string;
-  }>();
+  const { role: roleParam, inviteToken } = useLocalSearchParams<{ role?: string; inviteToken?: string }>();
+  const invitedEmail = useInvitePreview(inviteToken).data?.athleteEmail;
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(invitedEmail ?? "");
+  const [typedEmail, setEmail] = useState("");
+  const email = invitedEmail ?? typedEmail;
+  const trimmedName = name.trim();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +25,7 @@ export function SignUpScreen() {
   const role = roleParam === "coach" ? "coach" : "athlete";
 
   const canSignUp = __DEV__ || !!inviteToken;
-  const canSubmit = canSignUp && !!name && !!email && password.length >= 10 && !loading;
+  const canSubmit = canSignUp && trimmedName.length >= 2 && !!email && password.length >= 10 && !loading;
   const submitLabel = loading ? "Criando conta..." : "CRIAR CONTA";
 
   async function handleSignUp() {
@@ -34,7 +33,7 @@ export function SignUpScreen() {
       setLoading(true);
       setError(null);
       try {
-        await signUpWithInvite({ email, password, displayName: name, inviteToken });
+        await signUpWithInvite({ email, password, displayName: trimmedName, inviteToken });
         router.replace("/");
       } catch (signUpError) {
         setError(inviteErrorMessage(signUpError));
