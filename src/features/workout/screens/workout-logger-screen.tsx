@@ -36,6 +36,9 @@ export function WorkoutLoggerScreen() {
   const endSession = useActiveSessionStore((s) => s.endSession);
   const cancelSession = useActiveSessionStore((s) => s.cancelSession);
   const setsForExercise = useActiveSessionStore((s) => s.setsForExercise);
+  const pendingSets = useActiveSessionStore(
+    (s) => s.session?.sets.filter((setLog) => setLog.syncedAt === null).length ?? 0,
+  );
   const clearPendingAction = useActiveSessionStore((s) => s.clearPendingAction);
 
   const athleteId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
@@ -242,6 +245,11 @@ export function WorkoutLoggerScreen() {
             {planDay.name}
           </Text>
         </HStack>
+        {pendingSets > 0 && (
+          <Text accessibilityLiveRegion="polite" className="mt-1 text-2xs text-text-tertiary">
+            {pendingSets} {pendingSets === 1 ? "série" : "séries"} aguardando conexão
+          </Text>
+        )}
       </View>
 
       {/* ── Conteúdo scrollável ─────────────────────── */}
