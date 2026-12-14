@@ -3,8 +3,6 @@ import { View } from "react-native";
 import { cssInterop } from "nativewind";
 import { router } from "expo-router";
 import { Screen, VStack, HStack, Text, Card, Button, Input } from "@ui/index";
-import { SEED_MESOCYCLE } from "@features/plans/data/seed-plan";
-import { getExercise } from "@features/exercises/data/catalog";
 import {
   deltaVsPrevious,
   sessionTotalVolume,
@@ -16,6 +14,8 @@ import {
   updateLastFinishedSessionNotes,
 } from "@features/workout/hooks/use-last-finished-session";
 import { useLoadHistoryStore, useRemoteLoadHistory } from "@entities/load-history";
+import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
+import { ExerciseName } from "@features/workout/components/exercise-name";
 import { formatDuration } from "@lib/utils/format";
 
 cssInterop(View, { className: "style" });
@@ -36,19 +36,17 @@ export function WorkoutSummaryScreen() {
   const historyEntries = useLoadHistoryStore((state) => state.entries);
   const hydrateForExercise = useLoadHistoryStore((state) => state.hydrateForExercise);
   const getPreviousSessionEntries = useLoadHistoryStore((state) => state.getPreviousSessionEntries);
-  const sessionPlanDay = session?.planDayId
-    ? SEED_MESOCYCLE.days.find((day) => day.id === session.planDayId)
-    : undefined;
+  const { planDay, rows } = useSessionExercises(session);
 
   useEffect(() => {
-    if (!session || !sessionPlanDay) return;
-    sessionPlanDay.exercises.forEach((planExercise) => {
-      void hydrateForExercise(session.athleteId, planExercise.exerciseId);
+    if (!session) return;
+    rows.forEach((row) => {
+      void hydrateForExercise(session.athleteId, row.exerciseId);
     });
-  }, [session, sessionPlanDay, hydrateForExercise]);
+  }, [session, rows, hydrateForExercise]);
 
-  const exerciseIdsWithoutLocalHistory = (sessionPlanDay?.exercises ?? [])
-    .map((planExercise) => planExercise.exerciseId)
+  const exerciseIdsWithoutLocalHistory = rows
+    .map((row) => row.exerciseId)
     .filter(
       (exerciseId) =>
         session &&
@@ -57,17 +55,21 @@ export function WorkoutSummaryScreen() {
     );
   const remotePreviousSets = useRemoteLoadHistory(exerciseIdsWithoutLocalHistory, session?.id ?? "");
 
-  const deltas = useMemo<ExerciseDelta[]>(() => {
-    if (!session || !sessionPlanDay) return [];
-    return sessionPlanDay.exercises.map((pe) => {
-      const localPreviousSets = getPreviousSessionEntries(session.athleteId, pe.exerciseId, session.id);
-      return deltaVsPrevious({
-        currentSets: session.sets,
-        previousSets: localPreviousSets.length ? localPreviousSets : (remotePreviousSets[pe.exerciseId] ?? []),
-        planExerciseId: pe.id,
-      });
+  const deltas = useMemo<{ exerciseId: string; hasSets: boolean; delta: ExerciseDelta }[]>(() => {
+    if (!session) return [];
+    return rows.map((row) => {
+      const localPreviousSets = getPreviousSessionEntries(session.athleteId, row.exerciseId, session.id);
+      return {
+        exerciseId: row.exerciseId,
+        hasSets: row.sets.length > 0,
+        delta: deltaVsPrevious({
+          currentSets: row.sets,
+          previousSets: localPreviousSets.length ? localPreviousSets : (remotePreviousSets[row.exerciseId] ?? []),
+          planExerciseId: row.id,
+        }),
+      };
     });
-  }, [session, sessionPlanDay, historyEntries, getPreviousSessionEntries, remotePreviousSets]);
+  }, [session, rows, historyEntries, getPreviousSessionEntries, remotePreviousSets]);
 
   if (!session) {
     return (
@@ -80,7 +82,6 @@ export function WorkoutSummaryScreen() {
     );
   }
 
-  const planDay = sessionPlanDay;
   const totalVolume = sessionTotalVolume(session);
   const durationS = sessionDurationSeconds(session);
   const totalSets = session.sets.length;
@@ -112,20 +113,13 @@ export function WorkoutSummaryScreen() {
           <Text variant="label">O QUE MUDOU vs. última sessão</Text>
           <Card variant="raised" padding="none">
             <VStack space={0}>
-              {deltas.map((d, i) => {
-                const exercise = (() => {
-                  const pe = planDay?.exercises.find((p) => p.id === d.exerciseId);
-                  return pe ? getExercise(pe.exerciseId) : undefined;
-                })();
-                const hasSets = session.sets.some((s) => s.planExerciseId === d.exerciseId);
+              {deltas.map(({ exerciseId, hasSets, delta }, i) => {
                 const isLast = i === deltas.length - 1;
                 return (
-                  <View key={d.exerciseId}>
+                  <View key={delta.exerciseId}>
                     <HStack justify="between" align="center" className="px-5 py-4">
-                      <Text className="text-sm text-text-primary flex-1 mr-4">
-                        {exercise?.name ?? "—"}
-                      </Text>
-                      <DeltaBadge delta={d} hasSets={hasSets} />
+                      <ExerciseName exerciseId={exerciseId} className="text-sm text-text-primary flex-1 mr-4" />
+                      <DeltaBadge delta={delta} hasSets={hasSets} />
                     </HStack>
                     {!isLast ? <View className="h-px bg-border-subtle mx-5" /> : null}
                   </View>
