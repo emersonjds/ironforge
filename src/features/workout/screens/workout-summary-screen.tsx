@@ -15,7 +15,7 @@ import {
   useLastFinishedSession,
   updateLastFinishedSessionNotes,
 } from "@features/workout/hooks/use-last-finished-session";
-import { useLoadHistoryStore } from "@entities/load-history";
+import { useLoadHistoryStore, useRemoteLoadHistory } from "@entities/load-history";
 import { formatDuration } from "@lib/utils/format";
 
 cssInterop(View, { className: "style" });
@@ -47,16 +47,27 @@ export function WorkoutSummaryScreen() {
     });
   }, [session, sessionPlanDay, hydrateForExercise]);
 
+  const exerciseIdsWithoutLocalHistory = (sessionPlanDay?.exercises ?? [])
+    .map((planExercise) => planExercise.exerciseId)
+    .filter(
+      (exerciseId) =>
+        session &&
+        historyEntries[`${session.athleteId}:${exerciseId}`] !== undefined &&
+        !getPreviousSessionEntries(session.athleteId, exerciseId, session.id).length,
+    );
+  const remotePreviousSets = useRemoteLoadHistory(exerciseIdsWithoutLocalHistory, session?.id ?? "");
+
   const deltas = useMemo<ExerciseDelta[]>(() => {
     if (!session || !sessionPlanDay) return [];
-    return sessionPlanDay.exercises.map((pe) =>
-      deltaVsPrevious({
+    return sessionPlanDay.exercises.map((pe) => {
+      const localPreviousSets = getPreviousSessionEntries(session.athleteId, pe.exerciseId, session.id);
+      return deltaVsPrevious({
         currentSets: session.sets,
-        previousSets: getPreviousSessionEntries(session.athleteId, pe.exerciseId, session.id),
+        previousSets: localPreviousSets.length ? localPreviousSets : (remotePreviousSets[pe.exerciseId] ?? []),
         planExerciseId: pe.id,
-      }),
-    );
-  }, [session, sessionPlanDay, historyEntries, getPreviousSessionEntries]);
+      });
+    });
+  }, [session, sessionPlanDay, historyEntries, getPreviousSessionEntries, remotePreviousSets]);
 
   if (!session) {
     return (
