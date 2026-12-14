@@ -2,21 +2,31 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { SetLog } from "@entities/session";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
+import type { AssignedPlan } from "@entities/plan";
 import { screenText } from "../../../support/screen";
+import { ASSIGNED_PLAN, INCLINE_ID, findApiExercise } from "../../../support/assigned-plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
-jest.mock("@features/exercises/data/catalog", () => {
-  const actual = jest.requireActual("@features/exercises/data/catalog");
-  return { ...actual, getExercise: (id: string) => (id === "ex-incline-db" ? undefined : actual.getExercise(id)) };
-});
+jest.mock("@entities/plan", () => ({
+  ...jest.requireActual("@entities/plan"),
+  useAssignments: () => mockAssignments,
+}));
+jest.mock("@entities/exercise", () => ({
+  ...jest.requireActual("@entities/exercise"),
+  useExercise: (exerciseId: string | null) => mockFindExercise(exerciseId === mockInclineId ? null : exerciseId),
+}));
+
+const mockAssignments: { data: AssignedPlan[] | undefined } = { data: [ASSIGNED_PLAN] };
+const mockFindExercise = findApiExercise;
+const mockInclineId = INCLINE_ID;
 
 const SET: SetLog = {
   id: "set-1",
   sessionId: "session-1",
-  exerciseId: "ex-bench-barbell",
-  planExerciseId: "pe-1",
+  exerciseId: "a1b2c3d4-0000-4000-8000-00000000be01",
+  planExerciseId: "a1b2c3d4-0000-4000-8000-0000000000e1",
   assignedPlanId: null,
   setIndex: 1,
   type: "working",
@@ -36,7 +46,7 @@ const SESSION: StoredSession = {
   id: "session-1",
   athleteId: "student-a",
   assignedPlanId: null,
-  planDayId: "day-push-a",
+  planDayId: "a1b2c3d4-0000-4000-8000-0000000000d1",
   startedAt: "2026-12-01T10:00:00.000Z",
   endedAt: "2026-12-01T11:00:00.000Z",
   bodyweightKg: null,
@@ -80,14 +90,29 @@ describe("DaySessionSheet", () => {
     const text = screenText(renderer);
     expect(text).toContain("Duração");
     expect(text).toContain("1700kg");
+    expect(text).toContain("Peito e tríceps");
+    expect(text).toContain("Supino reto com barra");
     expect(text).toContain("—");
-    expect(text).toContain("ex-incline-db");
+    expect(text).toContain("Exercício");
     expect(text).toContain("nenhuma série registrada");
+  });
+
+  it("groups the logged sets by exercise when the plan is not in cache", async () => {
+    mockAssignments.data = undefined;
+    const { renderer } = await renderSheet(SESSION);
+    const text = screenText(renderer);
+    mockAssignments.data = [ASSIGNED_PLAN];
+
+    expect(text).toContain("Treino");
+    expect(text).toContain("Supino reto com barra");
+    expect(text).toContain("90");
+    expect(text).not.toContain("nenhuma série registrada");
   });
 
   it("falls back to a generic title for a day outside the plan", async () => {
     const { renderer } = await renderSheet({ ...SESSION, planDayId: "day-gone" });
     expect(screenText(renderer)).toContain("Treino");
+    expect(screenText(renderer)).toContain("Supino reto com barra");
     expect(screenText(renderer)).not.toContain("nenhuma série registrada");
   });
 });
