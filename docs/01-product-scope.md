@@ -17,41 +17,49 @@
 ## 2. Features MUST-HAVE
 
 ### 2.1 Construtor de Plano/Mesociclo
+
 - **O quê:** criar mesociclo (4-8 semanas) com split semanal, exercícios por sessão, ordem fixa.
 - **Mecanismo:** estrutura semanal estável é pré-requisito para progressive overload mensurável; sem plano fixo, "progresso" vira ruído.
 - **Dados:** nome, duração (semanas), dias/semana, lista ordenada de exercícios por dia com séries-alvo e faixa de reps.
 
 ### 2.2 Logger de Sessão (núcleo do app)
+
 - **O quê:** registrar carga × reps × RIR por série, com cronômetro de descanso embutido.
 - **Mecanismo:** carga e reps são as duas alavancas de overload; RIR ancora intensidade real (proximidade da falha = driver primário de hipertrofia em faixas 5-30 reps). Descanso ≥2min em compostos preserva volume efetivo.
 - **Dados:** carga (kg, incremento 0.5), reps (int), RIR (0-4+), tempo de descanso real, flag "warmup/working".
-- **Contrato de entrada KG → REPS → RIR:** a ordem dos campos não é decisão de UX — é decisão metodológica. Carga é a única variável decidida *antes* da série (o lifter olha a anilha e já sabe o valor). Reps é resultado — emerge durante a execução. RIR é auto-avaliação que existe apenas na janela imediata após a última repetição; quanto mais o lifter demora para registrar, maior a contaminação por memória. Inverter essa ordem — por exemplo, colocar RIR antes de reps — destrói a validade do dado. Qualquer refatoração de UX que altere essa sequência deve ser tratada como breaking change na metodologia do app, não como melhoria de fluxo.
+- **Contrato de entrada KG → REPS → RIR:** a ordem dos campos não é decisão de UX — é decisão metodológica. Carga é a única variável decidida _antes_ da série (o lifter olha a anilha e já sabe o valor). Reps é resultado — emerge durante a execução. RIR é auto-avaliação que existe apenas na janela imediata após a última repetição; quanto mais o lifter demora para registrar, maior a contaminação por memória. Inverter essa ordem — por exemplo, colocar RIR antes de reps — destrói a validade do dado. Qualquer refatoração de UX que altere essa sequência deve ser tratada como breaking change na metodologia do app, não como melhoria de fluxo.
 
 ### 2.3 Sugestão de Carga/Reps na Próxima Série
+
 - **O quê:** ao abrir um exercício, mostrar a última performance e sugerir target (double progression).
 - **Mecanismo:** double progression (subir reps dentro da faixa antes de subir carga) é o método de overload mais robusto para hipertrofia; remove decisão cognitiva mid-set, aumenta adesão.
 - **Dados:** último log do exercício, faixa de reps-alvo, regra de incremento (ex.: bateu topo da faixa em todas as séries com RIR ≥1 → +2.5kg upper / +5kg lower).
 
 ### 2.4 Biblioteca de Exercícios com Substituição
+
 - **O quê:** catálogo com músculo primário/secundário, equipamento, padrão de movimento; permitir swap mantendo histórico do "slot".
 - **Mecanismo:** equipamento indisponível é a #1 causa de pular sessão; swap inteligente (mesmo padrão/músculo) preserva adesão sem comprometer estímulo.
 - **Dados:** nome, músculo primário, músculo(s) secundário(s), equipamento, padrão (push horizontal, hinge, etc.).
 
 ### 2.5 Histórico por Exercício (gráfico de carga estimada)
+
 - **O quê:** visualização de 1RM estimado (Epley) ou tonelagem por sessão ao longo do tempo, por exercício.
 - **Mecanismo:** progressive overload só existe se for visível; gráfico de e1RM filtra ruído de variação de reps. Dado que dirige decisão: "estagnado 3 semanas → trocar exercício / deload / revisar sono".
 - **Dados:** série temporal (data, e1RM, top set, volume).
 
 ### 2.6 Volume Semanal por Grupo Muscular (séries efetivas)
+
 - **O quê:** contador de hard sets por músculo na semana, com faixas MV/MEV/MAV/MRV referenciais.
 - **Mecanismo:** dose-resposta de hipertrofia é mediada por volume semanal (10-20 séries/músculo/semana para maioria); contar é a única forma de detectar sub/sobre-dosagem.
 - **Dados:** soma de working sets por músculo primário (peso 1.0) e secundário (peso 0.5), por semana.
 
 ### 2.7 Cronômetro de Descanso Automático
+
 - **O quê:** dispara ao completar série, configurável por exercício.
 - **Mecanismo:** descanso adequado mantém performance entre séries → mais volume efetivo. Automático = zero fricção.
 
 ### 2.8 Supersets
+
 - **O quê:** agrupar 2 exercícios como superset no Plan (configuração prévia) e ad-hoc durante a sessão (agrupa exercícios já no log ativo).
 - **Mecanismo:** superset de antagonistas (bíceps+tríceps, chest+back) ou mesmo grupo em isolamentos é padrão de eficiência de tempo com estímulo preservado — os dois exercícios compartilham o tempo de descanso passivo do músculo oposto. Para P1 em sessões de 60 min cronometradas, superset é a diferença entre cumprir o volume-alvo ou cortar exercício. Não implementar isso é romper o contrato com a persona antes do primeiro treino.
 - **Dados:** flag `isSupersetWith: planExerciseId | null` no `PlanExercise` (relação 1:1 opcional). Timer de descanso só dispara após completar o segundo exercício do par, não após o primeiro. UX: dois exercícios com borda compartilhada e label "SUPERSET" no logger.
@@ -87,19 +95,19 @@
 
 **User** — id, email, unit_system (kg/lb), bodyweight (opcional, série temporal).
 
-**Mesocycle (Plan)** — id, user_id, name, weeks, start_date, status (active/archived). *Defesa: bloco temporal é unidade de progressão.*
+**Mesocycle (Plan)** — id, user_id, name, weeks, start_date, status (active/archived). _Defesa: bloco temporal é unidade de progressão._
 
 **PlanDay** — id, mesocycle_id, day_index (1-7), name ("Push A").
 
 **PlanExercise** — id, plan_day_id, exercise_id, order, target_sets, rep_range_min, rep_range_max, rest_seconds, target_rir. *Defesa: rep_range + RIR-alvo = prescrição de intensidade; rest = preserva volume efetivo.*
 
-**Exercise** — id, name, primary_muscle, secondary_muscles[], equipment, movement_pattern, is_unilateral. *Defesa: músculo primário/secundário alimenta contagem de volume; pattern habilita swap.*
+**Exercise** — id, name, primary_muscle, secondary_muscles[], equipment, movement_pattern, is_unilateral. _Defesa: músculo primário/secundário alimenta contagem de volume; pattern habilita swap._
 
-**Session** — id, user_id, plan_day_id, started_at, ended_at, bodyweight_at_session, notes, perceived_fatigue (1-10). *Defesa: fadiga percebida é dado barato que dirige deload.*
+**Session** — id, user_id, plan_day_id, started_at, ended_at, bodyweight_at_session, notes, perceived_fatigue (1-10). _Defesa: fadiga percebida é dado barato que dirige deload._
 
 **SetLog** — id, session_id, plan_exercise_id, set_index, type (warmup/working/backoff/dropset), weight, reps, rir, rest_taken_seconds, completed_at, notes. *Defesa: RIR > RPE para hipertrofia (mais intuitivo, menos ruído); rest_taken real ≠ rest prescrito; notas capturam contexto qualitativo (dor, técnica).*
 
-**ExerciseSwap** — id, session_id, plan_exercise_id, swapped_to_exercise_id, reason. *Defesa: preserva integridade do slot histórico.*
+**ExerciseSwap** — id, session_id, plan_exercise_id, swapped_to_exercise_id, reason. _Defesa: preserva integridade do slot histórico._
 
 ---
 

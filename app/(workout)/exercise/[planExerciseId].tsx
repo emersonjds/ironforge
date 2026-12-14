@@ -1,8 +1,8 @@
-import { useLocalSearchParams } from "expo-router";
 import {
   ExerciseDetailScreen,
   type ExercisePrescription,
 } from "@features/workout/screens/exercise-detail-screen";
+import { useLocalSearchParams } from "expo-router";
 
 export default function ExerciseDetailRoute() {
   const params = useLocalSearchParams<{

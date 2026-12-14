@@ -1,4 +1,4 @@
-import { estimated1RM, type E1RMFormula } from "./e1rm";
+import { type E1RMFormula, estimated1RM } from "./e1rm";
 
 export type PRType = "e1rm" | "rep_max";
 

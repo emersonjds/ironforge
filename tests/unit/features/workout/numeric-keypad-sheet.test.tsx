@@ -1,6 +1,9 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { NumericKeypadSheet, type KeypadValues } from "@features/workout/components/numeric-keypad-sheet";
+import {
+  type KeypadValues,
+  NumericKeypadSheet,
+} from "@features/workout/components/numeric-keypad-sheet";
 import { haptics } from "@lib/haptics";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../../support/screen";
 
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
@@ -9,7 +12,11 @@ const INITIAL = { kg: 60, reps: 8, rir: 2 };
 
 const renderKeypad = async (
   previous: { kg: number; reps: number; rir: number | null } | null = null,
-): Promise<{ renderer: ReactTestRenderer; onConfirm: jest.Mock<void, [KeypadValues]>; onClose: jest.Mock }> => {
+): Promise<{
+  renderer: ReactTestRenderer;
+  onConfirm: jest.Mock<void, [KeypadValues]>;
+  onClose: jest.Mock;
+}> => {
   const onConfirm = jest.fn<void, [KeypadValues]>();
   const onClose = jest.fn();
   let renderer: ReactTestRenderer | undefined;
@@ -51,7 +58,19 @@ describe("NumericKeypadSheet", () => {
 
     await tapAll(renderer, ["+5", "+2.5", "-2.5", "-5", "-5"]);
     expect(screenText(renderer)).toContain("55kg");
-    await tapAll(renderer, ["REPS", "+1", "-1", "-1", "RIR", "+1", "+1", "+1", "+1", "-1", "✓ confirmar série"]);
+    await tapAll(renderer, [
+      "REPS",
+      "+1",
+      "-1",
+      "-1",
+      "RIR",
+      "+1",
+      "+1",
+      "+1",
+      "+1",
+      "-1",
+      "✓ confirmar série",
+    ]);
 
     expect(onConfirm).toHaveBeenCalledWith({ kg: 55, reps: 7, rir: 4 });
   });
@@ -98,7 +117,14 @@ describe("NumericKeypadSheet", () => {
     const onDelete = jest.fn();
     await act(async () => {
       renderer.update(
-        <NumericKeypadSheet visible initial={INITIAL} previous={null} onClose={jest.fn()} onConfirm={jest.fn()} onDelete={onDelete} />,
+        <NumericKeypadSheet
+          visible
+          initial={INITIAL}
+          previous={null}
+          onClose={jest.fn()}
+          onConfirm={jest.fn()}
+          onDelete={onDelete}
+        />,
       );
     });
     await press(renderer, "Excluir série");

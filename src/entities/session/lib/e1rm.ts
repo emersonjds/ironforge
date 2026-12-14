@@ -13,11 +13,7 @@ export function brzycki1RM(weight: number, reps: number): number {
   return (weight * 36) / (37 - reps);
 }
 
-export function estimated1RM(
-  weight: number,
-  reps: number,
-  formula: E1RMFormula = "epley",
-): number {
+export function estimated1RM(weight: number, reps: number, formula: E1RMFormula = "epley"): number {
   return formula === "epley" ? epley1RM(weight, reps) : brzycki1RM(weight, reps);
 }
 

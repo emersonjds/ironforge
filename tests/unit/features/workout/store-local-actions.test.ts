@@ -1,15 +1,15 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useActiveSessionStore } from "@features/workout/store";
+import type { PlanDay, PlanExercise } from "@entities/plan";
 import {
-  startSessionRequest,
+  deleteSetRequest,
   finishSessionRequest,
   logSetRequest,
-  updateSetRequest,
-  deleteSetRequest,
   type SessionWithSets,
   type SetLog,
+  startSessionRequest,
+  updateSetRequest,
 } from "@entities/session";
-import type { PlanDay, PlanExercise } from "@entities/plan";
+import { useActiveSessionStore } from "@features/workout/store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -86,7 +86,11 @@ const SESSION: SessionWithSets = {
   perceivedFatigue: null,
   notes: null,
   syncedAt: "2026-12-01T10:00:01.000Z",
-  sets: [setLog("set-1", "pe-1"), setLog("set-2", "pe-2"), setLog("set-3", "pe-1", { setIndex: 2 })],
+  sets: [
+    setLog("set-1", "pe-1"),
+    setLog("set-2", "pe-2"),
+    setLog("set-3", "pe-1", { setIndex: 2 }),
+  ],
 };
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -152,11 +156,19 @@ describe("useActiveSessionStore local actions", () => {
   it("lists the sets of one exercise and removes only its last one", () => {
     useActiveSessionStore.setState({ session: SESSION });
 
-    expect(store().setsForExercise("pe-1").map((set) => set.id)).toEqual(["set-1", "set-3"]);
+    expect(
+      store()
+        .setsForExercise("pe-1")
+        .map((set) => set.id),
+    ).toEqual(["set-1", "set-3"]);
 
     store().removeLastSet("pe-1");
 
-    expect(store().setsForExercise("pe-1").map((set) => set.id)).toEqual(["set-1"]);
+    expect(
+      store()
+        .setsForExercise("pe-1")
+        .map((set) => set.id),
+    ).toEqual(["set-1"]);
     expect(deleteSetMock).toHaveBeenCalledWith("set-3");
   });
 
@@ -193,7 +205,11 @@ describe("useActiveSessionStore local actions", () => {
   });
 
   it("cancels the session without queueing a finish", () => {
-    useActiveSessionStore.setState({ session: SESSION, planDay: PLAN_DAY, currentExerciseIndex: 2 });
+    useActiveSessionStore.setState({
+      session: SESSION,
+      planDay: PLAN_DAY,
+      currentExerciseIndex: 2,
+    });
 
     store().cancelSession();
 
@@ -216,7 +232,9 @@ describe("useActiveSessionStore local actions", () => {
   it("keeps a finished workout queued while its server session cannot be created", async () => {
     startSessionMock.mockRejectedValue(new Error("offline"));
     useActiveSessionStore.setState({
-      pendingFinishes: [{ ...SESSION, endedAt: "2026-12-01T11:00:00.000Z", syncedAt: null, serverSessionId: null }],
+      pendingFinishes: [
+        { ...SESSION, endedAt: "2026-12-01T11:00:00.000Z", syncedAt: null, serverSessionId: null },
+      ],
     });
 
     expect(await store().syncPendingWork()).toBe(false);
@@ -247,8 +265,17 @@ describe("useActiveSessionStore rehydration", () => {
       pendingAction: { type: "openKeypad", planExerciseId: "pe-1", setIndex: 2 },
     });
 
-    expect(store().session?.sets.map((set) => set.id)).toEqual(["set-1", "set-2", "set-3", "set-4"]);
-    expect(store().setsForExercise("pe-2").map((set) => set.id)).not.toContain("set-4");
+    expect(store().session?.sets.map((set) => set.id)).toEqual([
+      "set-1",
+      "set-2",
+      "set-3",
+      "set-4",
+    ]);
+    expect(
+      store()
+        .setsForExercise("pe-2")
+        .map((set) => set.id),
+    ).not.toContain("set-4");
     expect(store().planDay?.id).toBe("day-1");
     expect(store().currentExerciseIndex).toBe(2);
     expect(store().pendingAction).toBeNull();

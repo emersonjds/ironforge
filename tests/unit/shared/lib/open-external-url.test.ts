@@ -1,5 +1,5 @@
-import { Linking } from "react-native";
 import { openExternalUrl } from "@shared/lib/open-external-url";
+import { Linking } from "react-native";
 
 let mockPanelUrl: string | null = "https://panel.ironforge.app/login";
 jest.mock("@shared/config/web-panel", () => ({

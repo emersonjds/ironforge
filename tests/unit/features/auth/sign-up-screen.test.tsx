@@ -1,11 +1,11 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router, useLocalSearchParams } from "expo-router";
-import { Button, Input } from "@ui/index";
-import { useAuthStore } from "@features/auth/store";
 import { SignUpScreen } from "@features/auth/screens/sign-up-screen";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { http, HttpResponse } from "msw";
+import { useAuthStore } from "@features/auth/store";
 import { API_BASE_URL } from "@shared/lib/api/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Button, Input } from "@ui/index";
+import { router, useLocalSearchParams } from "expo-router";
+import { HttpResponse, http } from "msw";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { server } from "../../../msw/server";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -30,7 +30,9 @@ jest.mock("@ui/index", () => ({
   Button: () => null,
 }));
 
-jest.mock("@features/auth/components/password-strength-bar", () => ({ PasswordStrengthBar: () => null }));
+jest.mock("@features/auth/components/password-strength-bar", () => ({
+  PasswordStrengthBar: () => null,
+}));
 
 const developmentFlag = __DEV__;
 
@@ -137,7 +139,9 @@ describe("SignUpScreen in development", () => {
     });
 
     expect(renderer.root.findByType(Button).props.label).toBe("CRIAR CONTA");
-    expect(renderer.root.findByProps({ children: "Não foi possível criar a conta agora." })).toBeTruthy();
+    expect(
+      renderer.root.findByProps({ children: "Não foi possível criar a conta agora." }),
+    ).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
 });
@@ -200,7 +204,9 @@ describe("SignUpScreen with an invite", () => {
   });
 
   it("ignores a forged email in the link", async () => {
-    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1", email: "forjado@evil.test" });
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ inviteToken: "invite-1", email: "forjado@evil.test" });
     const renderer = await renderInviteScreen(null);
     const emailInput = renderer.root.findAllByType(Input)[1];
     expect(emailInput?.props.value).toBe("");
@@ -278,7 +284,10 @@ describe("SignUpScreen with an invite", () => {
   ])("maps register %i %s to its pt-BR message", async (status, code, message) => {
     server.use(
       http.post(`${API_BASE_URL}/auth/register`, () =>
-        HttpResponse.json({ error: { code, message: "mensagem crua da API", details: {} } }, { status }),
+        HttpResponse.json(
+          { error: { code, message: "mensagem crua da API", details: {} } },
+          { status },
+        ),
       ),
     );
     jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
@@ -294,7 +303,9 @@ describe("SignUpScreen with an invite", () => {
     const renderer = await renderInviteScreen("aluno@ironforge.test");
     await fillAndSubmit(renderer);
     expect(
-      renderer.root.findByProps({ children: "Não foi possível concluir agora. Tente de novo em instantes." }),
+      renderer.root.findByProps({
+        children: "Não foi possível concluir agora. Tente de novo em instantes.",
+      }),
     ).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });

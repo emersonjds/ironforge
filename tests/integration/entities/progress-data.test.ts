@@ -1,15 +1,15 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE_URL, ApiError } from "@shared/lib/api/client";
-import { fetchLoadHistorySummary, fetchPersonalRecords } from "@entities/load-history/api";
 import { fetchMeasurements } from "@entities/athlete/api";
 import { toBodyWeightSeries } from "@entities/athlete/lib/body-weight-series";
-import { server } from "../../msw/server";
+import { fetchLoadHistorySummary, fetchPersonalRecords } from "@entities/load-history/api";
+import { API_BASE_URL, ApiError } from "@shared/lib/api/client";
+import { HttpResponse, http } from "msw";
+import { resetAthleteHandlerState, seedMeasurement } from "../../msw/athlete-handlers";
 import {
   resetLoadHistoryHandlerState,
-  seedWeekSummary,
   seedPersonalRecord,
+  seedWeekSummary,
 } from "../../msw/load-history-handlers";
-import { resetAthleteHandlerState, seedMeasurement } from "../../msw/athlete-handlers";
+import { server } from "../../msw/server";
 
 beforeEach(() => {
   resetLoadHistoryHandlerState();

@@ -1,16 +1,15 @@
-import { ApiError } from "@shared/lib/api/client";
 import { fetchMeasurementPhotos } from "@entities/athlete/api";
 import {
-  comparisonPair,
-  photoForAngle,
-  hasAnyPhoto,
   ANGLE_LABEL,
+  comparisonPair,
+  hasAnyPhoto,
   PHOTO_ANGLES,
+  photoForAngle,
 } from "@entities/athlete/lib/photo-comparison";
-import { server } from "../../msw/server";
-import { http, HttpResponse } from "msw";
-import { API_BASE_URL } from "@shared/lib/api/client";
+import { API_BASE_URL, ApiError } from "@shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import { resetAthleteHandlerState, seedMeasurement, seedPhoto } from "../../msw/athlete-handlers";
+import { server } from "../../msw/server";
 
 beforeEach(() => {
   resetAthleteHandlerState();

@@ -1,5 +1,5 @@
-import { Text } from "@ui/index";
 import { useExercise } from "@entities/exercise";
+import { Text } from "@ui/index";
 
 interface ExerciseNameProps {
   exerciseId: string;

@@ -1,6 +1,6 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE_URL } from "@shared/lib/api/client";
 import type { AuthUser, LoginResponse } from "@features/auth/api";
+import { API_BASE_URL } from "@shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 
 function errorBody(code: string, message: string) {
   return { error: { code, message, details: {} } };

@@ -1,14 +1,9 @@
+import { haptics } from "@lib/haptics";
+import { Text } from "@ui/text";
+import { cssInterop } from "nativewind";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
-import { cssInterop } from "nativewind";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInDown,
-  SlideOutDown,
-} from "react-native-reanimated";
-import { Text } from "@ui/text";
-import { haptics } from "@lib/haptics";
+import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -104,7 +99,15 @@ export function NumericKeypadSheet({
   function tapDigit(d: string) {
     haptics.tap();
     setBuffer((prev) => {
-      const base = prev ?? (field === "kg" ? String(kg) : field === "reps" ? String(reps) : rir === null ? "" : String(rir));
+      const base =
+        prev ??
+        (field === "kg"
+          ? String(kg)
+          : field === "reps"
+            ? String(reps)
+            : rir === null
+              ? ""
+              : String(rir));
       if (d === "." && base.includes(".")) return base;
       if (field !== "kg" && d === ".") return base;
       if (base === "0" && d !== ".") return d;
@@ -147,7 +150,11 @@ export function NumericKeypadSheet({
       statusBarTranslucent
     >
       <View className="flex-1 justify-end bg-bg-overlay">
-        <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)} style={{ position: "absolute", inset: 0 }}>
+        <Animated.View
+          entering={FadeIn.duration(160)}
+          exiting={FadeOut.duration(160)}
+          style={{ position: "absolute", inset: 0 }}
+        >
           <Pressable onPress={onClose} className="flex-1" />
         </Animated.View>
 
@@ -175,7 +182,8 @@ export function NumericKeypadSheet({
                     {formatKg(previous.kg)}kg × {previous.reps}
                     {previous.rir !== null ? `  RIR ${previous.rir}` : ""}
                   </Text>
-                  {suggestion && (suggestion.weight !== previous.kg || suggestion.reps !== previous.reps) ? (
+                  {suggestion &&
+                  (suggestion.weight !== previous.kg || suggestion.reps !== previous.reps) ? (
                     <Text className="text-forest-300/70 text-xs mt-0.5 italic" numberOfLines={1}>
                       {suggestion.note}
                     </Text>
@@ -199,7 +207,9 @@ export function NumericKeypadSheet({
                   field === f ? "bg-forest-500" : "bg-bg-sunken border border-border"
                 }`}
               >
-                <Text className={`font-bold uppercase tracking-widest text-xs ${field === f ? "text-white" : "text-text-secondary"}`}>
+                <Text
+                  className={`font-bold uppercase tracking-widest text-xs ${field === f ? "text-white" : "text-text-secondary"}`}
+                >
                   {f === "rir" ? "RIR" : f.toUpperCase()}
                 </Text>
               </Pressable>
@@ -270,7 +280,10 @@ export function NumericKeypadSheet({
               onPress={advanceField}
               className="h-14 rounded-xl bg-forest-500 items-center justify-center flex-row gap-2 active:bg-forest-600"
             >
-              <Text style={{ color: "#FFFFFF" }} className="font-bold uppercase tracking-wider text-base">
+              <Text
+                style={{ color: "#FFFFFF" }}
+                className="font-bold uppercase tracking-wider text-base"
+              >
                 {field === "rir" ? "✓ confirmar série" : "próximo →"}
               </Text>
             </Pressable>
@@ -294,7 +307,15 @@ function KeyRow({ children }: { children: React.ReactNode }) {
   return <View className="flex-row gap-2 mb-2">{children}</View>;
 }
 
-function NumKey({ onPress, label, disabled }: { onPress: () => void; label: string; disabled?: boolean }) {
+function NumKey({
+  onPress,
+  label,
+  disabled,
+}: {
+  onPress: () => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}

@@ -1,12 +1,12 @@
-import { http, HttpResponse } from "msw";
-import { server } from "../../../msw/server";
-import { ATHLETE_ACCOUNT, COACH_ONLY_ACCOUNT, VALID_PASSWORD } from "../../../msw/auth-handlers";
-import { API_BASE_URL } from "@shared/lib/api/client";
-import { clearTokens, getApiAuthToken, saveTokens } from "@shared/lib/api/auth-token";
 import { AuthUserSchema } from "@features/auth/api";
 import { useAuthStore, validateSession } from "@features/auth/store";
+import { clearTokens, getApiAuthToken, saveTokens } from "@shared/lib/api/auth-token";
+import { API_BASE_URL } from "@shared/lib/api/client";
 import { resolveRootRoute } from "@shared/lib/routing/resolve-root-route";
+import { HttpResponse, http } from "msw";
 import { UserSchema } from "@/types/domain";
+import { ATHLETE_ACCOUNT, COACH_ONLY_ACCOUNT, VALID_PASSWORD } from "../../../msw/auth-handlers";
+import { server } from "../../../msw/server";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -30,7 +30,9 @@ describe("login de aluno", () => {
       coachId: null,
     });
 
-    await useAuthStore.getState().loginWithPassword(ATHLETE_ACCOUNT.user.email, VALID_PASSWORD, "athlete");
+    await useAuthStore
+      .getState()
+      .loginWithPassword(ATHLETE_ACCOUNT.user.email, VALID_PASSWORD, "athlete");
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(true);
@@ -54,7 +56,9 @@ describe("login de personal puro", () => {
       athleteId: null,
     });
 
-    await useAuthStore.getState().loginWithPassword(COACH_ONLY_ACCOUNT.user.email, VALID_PASSWORD, "coach");
+    await useAuthStore
+      .getState()
+      .loginWithPassword(COACH_ONLY_ACCOUNT.user.email, VALID_PASSWORD, "coach");
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(true);
@@ -73,7 +77,9 @@ describe("login de personal puro", () => {
 describe("credencial inválida", () => {
   it("mantém a sessão deslogada e mostra a mensagem de credencial inválida", async () => {
     await expect(
-      useAuthStore.getState().loginWithPassword(ATHLETE_ACCOUNT.user.email, "senha-errada", "athlete"),
+      useAuthStore
+        .getState()
+        .loginWithPassword(ATHLETE_ACCOUNT.user.email, "senha-errada", "athlete"),
     ).rejects.toThrow("E-mail ou senha inválidos.");
 
     const state = useAuthStore.getState();
@@ -86,10 +92,16 @@ describe("sessão inválida no boot", () => {
   it("derruba a sessão local quando a api rejeita o token persistido", async () => {
     server.use(
       http.get(`${API_BASE_URL}/auth/me`, () =>
-        HttpResponse.json({ error: { code: "UNAUTHORIZED", message: "Sessão inválida", details: {} } }, { status: 401 }),
+        HttpResponse.json(
+          { error: { code: "UNAUTHORIZED", message: "Sessão inválida", details: {} } },
+          { status: 401 },
+        ),
       ),
       http.post(`${API_BASE_URL}/auth/refresh`, () =>
-        HttpResponse.json({ error: { code: "UNAUTHORIZED", message: "Refresh revogado", details: {} } }, { status: 401 }),
+        HttpResponse.json(
+          { error: { code: "UNAUTHORIZED", message: "Refresh revogado", details: {} } },
+          { status: 401 },
+        ),
       ),
     );
 
@@ -104,7 +116,10 @@ describe("sessão inválida no boot", () => {
       role: "athlete",
       isAuthenticated: true,
     });
-    await saveTokens({ accessToken: "token-que-a-api-nao-reconhece-mais", refreshToken: "refresh-revogado" });
+    await saveTokens({
+      accessToken: "token-que-a-api-nao-reconhece-mais",
+      refreshToken: "refresh-revogado",
+    });
 
     await validateSession();
 
@@ -120,7 +135,9 @@ describe("falha de rede", () => {
     server.use(http.post(`${API_BASE_URL}/auth/login`, () => HttpResponse.error()));
 
     await expect(
-      useAuthStore.getState().loginWithPassword(ATHLETE_ACCOUNT.user.email, VALID_PASSWORD, "athlete"),
+      useAuthStore
+        .getState()
+        .loginWithPassword(ATHLETE_ACCOUNT.user.email, VALID_PASSWORD, "athlete"),
     ).rejects.toThrow("Não foi possível entrar agora. Verifique sua conexão.");
 
     const state = useAuthStore.getState();

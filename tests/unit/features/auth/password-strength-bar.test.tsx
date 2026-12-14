@@ -1,5 +1,5 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { PasswordStrengthBar } from "@features/auth/components/password-strength-bar";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 const renderBar = (password: string): ReactTestRenderer => {
   let renderer: ReactTestRenderer | undefined;
@@ -13,7 +13,9 @@ const renderBar = (password: string): ReactTestRenderer => {
 const strengthLabel = (password: string): string | null => {
   const renderer = renderBar(password);
   const labelled = renderer.root.findAll(
-    (node) => typeof node.props.accessibilityLabel === "string" && node.props.accessibilityLabel.startsWith("Força"),
+    (node) =>
+      typeof node.props.accessibilityLabel === "string" &&
+      node.props.accessibilityLabel.startsWith("Força"),
   )[0];
   const label = labelled?.props.accessibilityLabel;
   return typeof label === "string" ? label : null;

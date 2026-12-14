@@ -1,6 +1,7 @@
-import { http, HttpResponse } from "msw";
+import type { AssignedPlan, PlanDay } from "@entities/plan";
+import { reconcileActiveSession, useActiveSessionStore } from "@features/workout/store";
 import { API_BASE_URL, apiRequest } from "@shared/lib/api/client";
-import { useActiveSessionStore, reconcileActiveSession } from "@features/workout/store";
+import { HttpResponse, http } from "msw";
 import { server } from "../../../msw/server";
 import {
   resetSessionHandlerState,
@@ -8,7 +9,6 @@ import {
   seedSetForSession,
   TEST_ATHLETE_ID,
 } from "../../../msw/session-handlers";
-import type { PlanDay, AssignedPlan } from "@entities/plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),

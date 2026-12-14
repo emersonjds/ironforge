@@ -5,7 +5,10 @@ export const textOf = (node: ReactTestInstance | string): string =>
 
 export const screenText = (renderer: ReactTestRenderer): string => textOf(renderer.root);
 
-const findPressable = (renderer: ReactTestRenderer, labelOrText: string): ReactTestInstance | undefined =>
+const findPressable = (
+  renderer: ReactTestRenderer,
+  labelOrText: string,
+): ReactTestInstance | undefined =>
   renderer.root.findAll(
     (node) =>
       typeof node.type !== "string" &&
@@ -29,15 +32,19 @@ export const press = async (renderer: ReactTestRenderer, labelOrText: string): P
 };
 
 export const typeText = async (renderer: ReactTestRenderer, text: string): Promise<void> => {
-  const onChangeText = renderer.root.findAll((node) => typeof node.props.onChangeText === "function")[0]?.props
-    .onChangeText;
+  const onChangeText = renderer.root.findAll(
+    (node) => typeof node.props.onChangeText === "function",
+  )[0]?.props.onChangeText;
   if (typeof onChangeText !== "function") throw new Error("nothing to type into");
   await act(async () => {
     onChangeText(text);
   });
 };
 
-export const pressWithoutWaiting = async (renderer: ReactTestRenderer, labelOrText: string): Promise<void> => {
+export const pressWithoutWaiting = async (
+  renderer: ReactTestRenderer,
+  labelOrText: string,
+): Promise<void> => {
   const onPress = findPressable(renderer, labelOrText)?.props.onPress;
   if (!onPress) throw new Error(`nothing to press with "${labelOrText}"`);
   await act(async () => {

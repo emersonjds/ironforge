@@ -1,5 +1,5 @@
-import { z } from "zod";
 import { apiRequest } from "@shared/lib/api/client";
+import { z } from "zod";
 import { SetTypeSchema } from "@/types/enums";
 
 const WeekSummarySchema = z.object({
@@ -46,6 +46,8 @@ const RemoteLoadHistoryEntrySchema = z.object({
 export type RemoteLoadHistoryEntry = z.infer<typeof RemoteLoadHistoryEntrySchema>;
 
 export async function fetchLoadHistory(exerciseId: string): Promise<RemoteLoadHistoryEntry[]> {
-  const raw = await apiRequest<unknown>(`/load-history?exerciseId=${encodeURIComponent(exerciseId)}`);
+  const raw = await apiRequest<unknown>(
+    `/load-history?exerciseId=${encodeURIComponent(exerciseId)}`,
+  );
   return z.array(RemoteLoadHistoryEntrySchema).parse(raw);
 }

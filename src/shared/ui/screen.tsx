@@ -1,6 +1,6 @@
-import { SafeAreaView, type Edge } from "react-native-safe-area-context";
-import { View, type ViewProps } from "react-native";
 import { cssInterop } from "nativewind";
+import { View, type ViewProps } from "react-native";
+import { type Edge, SafeAreaView } from "react-native-safe-area-context";
 
 cssInterop(SafeAreaView, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -20,10 +20,7 @@ export function Screen({
 }: ScreenProps) {
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={edges}>
-      <View
-        className={`flex-1 ${padded ? "px-5" : ""} ${className}`}
-        {...rest}
-      >
+      <View className={`flex-1 ${padded ? "px-5" : ""} ${className}`} {...rest}>
         {children}
       </View>
     </SafeAreaView>

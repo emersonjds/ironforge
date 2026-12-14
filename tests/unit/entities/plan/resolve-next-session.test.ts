@@ -1,7 +1,9 @@
-import { resolveNextSession } from "@entities/plan/lib/resolve-next-session";
 import type { AssignedPlan, PlanDay } from "@entities/plan";
+import { resolveNextSession } from "@entities/plan/lib/resolve-next-session";
 
-function makeDay(overrides: Partial<PlanDay> & { id: string; slotIndex: number; slotLabel: string }): PlanDay {
+function makeDay(
+  overrides: Partial<PlanDay> & { id: string; slotIndex: number; slotLabel: string },
+): PlanDay {
   return {
     name: `Treino ${overrides.slotLabel}`,
     targetDaysOfWeek: [],
@@ -96,7 +98,8 @@ describe("resolveNextSession", () => {
     it("A → B", () => expect(resolveNextSession(plan, { planDayId: "d1" }).planDay.id).toBe("d2"));
     it("B → C", () => expect(resolveNextSession(plan, { planDayId: "d2" }).planDay.id).toBe("d3"));
     it("C → D", () => expect(resolveNextSession(plan, { planDayId: "d3" }).planDay.id).toBe("d4"));
-    it("D → A (reinício do ciclo)", () => expect(resolveNextSession(plan, { planDayId: "d4" }).planDay.id).toBe("d1"));
+    it("D → A (reinício do ciclo)", () =>
+      expect(resolveNextSession(plan, { planDayId: "d4" }).planDay.id).toBe("d1"));
   });
 
   describe("planDayId desconhecido / nulo", () => {
@@ -192,7 +195,12 @@ describe("resolveNextSession", () => {
       });
 
       it("lista de dias alvo fora de ordem → escolhe o menor dia >= hoje", () => {
-        const day = makeDay({ id: "d1", slotIndex: 0, slotLabel: "A", targetDaysOfWeek: [5, 3, 1] });
+        const day = makeDay({
+          id: "d1",
+          slotIndex: 0,
+          slotLabel: "A",
+          targetDaysOfWeek: [5, 3, 1],
+        });
         const plan = makePlan([day]);
         const result = resolveNextSession(plan, null);
         expect(result.isToday).toBe(true);

@@ -1,6 +1,6 @@
-import { z } from "zod";
-import { apiRequest } from "@shared/lib/api/client";
 import type { AuthTokens } from "@shared/lib/api/auth-token";
+import { apiRequest } from "@shared/lib/api/client";
+import { z } from "zod";
 
 export const AuthUserSchema = z.object({
   id: z.string(),
@@ -21,7 +21,10 @@ const LoginResponseSchema = z.object({
 export type LoginResponse = z.infer<typeof LoginResponseSchema>;
 
 export async function login(email: string, password: string): Promise<LoginResponse> {
-  const raw = await apiRequest<unknown>("/auth/login", { method: "POST", body: { email, password } });
+  const raw = await apiRequest<unknown>("/auth/login", {
+    method: "POST",
+    body: { email, password },
+  });
   return LoginResponseSchema.parse(raw);
 }
 
@@ -43,7 +46,10 @@ export async function registerWithInvite(registration: InviteRegistration): Prom
 const TokenPairSchema = LoginResponseSchema.pick({ accessToken: true, refreshToken: true });
 
 export const refreshSession = async (refreshToken: string): Promise<AuthTokens> => {
-  const raw = await apiRequest<unknown>("/auth/refresh", { method: "POST", body: { refreshToken } });
+  const raw = await apiRequest<unknown>("/auth/refresh", {
+    method: "POST",
+    body: { refreshToken },
+  });
   return TokenPairSchema.parse(raw);
 };
 

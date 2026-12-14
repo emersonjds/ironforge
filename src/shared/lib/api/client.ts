@@ -1,6 +1,12 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import { getApiAuthToken, getRefreshToken, getTokenGeneration, whenTokensRestored, type AuthTokens } from "./auth-token";
+import {
+  type AuthTokens,
+  getApiAuthToken,
+  getRefreshToken,
+  getTokenGeneration,
+  whenTokensRestored,
+} from "./auth-token";
 import { resolveApiBaseUrl } from "./resolve-base-url";
 
 // Em dev o Expo expõe o host que serve o bundle (hostUri) — é o mesmo endereço
@@ -31,7 +37,12 @@ let unauthorizedHandler: UnauthorizedHandler | null = null;
 let refreshHandler: RefreshHandler | null = null;
 let inFlightRefresh: Promise<string | null> | null = null;
 
-const ROUTES_WITHOUT_ACCESS_TOKEN = new Set(["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"]);
+const ROUTES_WITHOUT_ACCESS_TOKEN = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/logout",
+]);
 
 export const setRefreshHandler = (handler: RefreshHandler | null): void => {
   refreshHandler = handler;
@@ -71,7 +82,11 @@ interface RequestOptions {
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
-const send = async (path: string, options: RequestOptions, token: string | null): Promise<Response> => {
+const send = async (
+  path: string,
+  options: RequestOptions,
+  token: string | null,
+): Promise<Response> => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   if (options.signal?.aborted) controller.abort();

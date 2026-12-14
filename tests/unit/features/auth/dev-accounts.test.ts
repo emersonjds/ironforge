@@ -18,7 +18,11 @@ describe("DEV_ACCOUNTS", () => {
     jest.isolateModules(() => {
       const { DEV_ACCOUNTS } = require("@features/auth/dev-accounts");
       expect(DEV_ACCOUNTS).toHaveLength(2);
-      expect(DEV_ACCOUNTS.every((account: { password: string }) => account.password === "test-only-password")).toBe(true);
+      expect(
+        DEV_ACCOUNTS.every(
+          (account: { password: string }) => account.password === "test-only-password",
+        ),
+      ).toBe(true);
     });
   });
 });

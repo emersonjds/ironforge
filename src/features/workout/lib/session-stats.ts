@@ -4,10 +4,10 @@
  * aguardam migração completa na Fase B.
  */
 import {
-  sessionTotalVolume as _sessionTotalVolume,
+  deltaVsPrevious as _deltaVsPrevious,
   sessionDurationSeconds as _sessionDurationSeconds,
   sessionTopSetPerExercise as _sessionTopSetPerExercise,
-  deltaVsPrevious as _deltaVsPrevious,
+  sessionTotalVolume as _sessionTotalVolume,
 } from "@entities/session/lib/session-stats";
 import type { SetLog } from "@/types/domain";
 

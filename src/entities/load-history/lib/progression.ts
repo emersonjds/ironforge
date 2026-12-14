@@ -41,7 +41,9 @@ const STEP_KG: Partial<Record<Equipment, number>> = { dumbbell: 2, kettlebell: 4
 const NO_EXTERNAL_LOAD: Equipment[] = ["bodyweight", "band"];
 
 export const loadStep = (equipment: Equipment, pattern: MovementPattern): number =>
-  PLATE_LOADED.includes(equipment) && LOWER_BODY.includes(pattern) ? 5 : (STEP_KG[equipment] ?? 2.5);
+  PLATE_LOADED.includes(equipment) && LOWER_BODY.includes(pattern)
+    ? 5
+    : (STEP_KG[equipment] ?? 2.5);
 
 export const suggestNextSet = ({
   lastSets,
@@ -65,14 +67,18 @@ export const suggestNextSet = ({
 
   const topWeight = Math.max(...workingSets.map((set) => set.weight));
   const noExternalLoad = NO_EXTERNAL_LOAD.includes(equipment);
-  if (topWeight <= 0 && !noExternalLoad) return { weight: 0, reps: repRangeMin, reason: "first_time" };
+  if (topWeight <= 0 && !noExternalLoad)
+    return { weight: 0, reps: repRangeMin, reason: "first_time" };
   const topSets = workingSets.filter((set) => set.weight === topWeight);
   const lowestReps = Math.min(...topSets.map((set) => set.reps));
   const step = loadStep(equipment, pattern);
   const tooHard = topSets.some((set) => set.rir !== null && set.rir < targetRir);
 
   if (volumeMultiplier < 1) return { weight: topWeight, reps: lowestReps, reason: "deload_week" };
-  if (!noExternalLoad && topSets.filter((set) => set.reps < repRangeMin).length * 2 > topSets.length) {
+  if (
+    !noExternalLoad &&
+    topSets.filter((set) => set.reps < repRangeMin).length * 2 > topSets.length
+  ) {
     return { weight: Math.max(0, topWeight - step), reps: repRangeMin, reason: "decrease" };
   }
   if (lowestReps >= repRangeMax && !tooHard) {
@@ -81,5 +87,9 @@ export const suggestNextSet = ({
       : { weight: topWeight + step, reps: repRangeMin, reason: "increase_weight" };
   }
   if (tooHard) return { weight: topWeight, reps: lowestReps, reason: "hold_hard" };
-  return { weight: topWeight, reps: Math.min(lowestReps + 1, repRangeMax), reason: "increase_reps" };
+  return {
+    weight: topWeight,
+    reps: Math.min(lowestReps + 1, repRangeMax),
+    reason: "increase_reps",
+  };
 };

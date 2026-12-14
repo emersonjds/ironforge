@@ -1,11 +1,11 @@
-import { Pressable, View } from "react-native";
-import { cssInterop } from "nativewind";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { type BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Text } from "@ui/text";
-import { colors } from "@theme/colors";
 import { haptics } from "@lib/haptics";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { colors } from "@theme/colors";
+import { Text } from "@ui/text";
+import { cssInterop } from "nativewind";
+import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });

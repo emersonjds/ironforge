@@ -1,5 +1,5 @@
-import { http, HttpResponse } from "msw";
 import { API_BASE_URL } from "@shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 
 export const TEST_ATHLETE_ID = "athlete-1";
 
@@ -72,7 +72,10 @@ export function seedOpenSession(overrides: Partial<StoredApiSession> = {}): Stor
   return session;
 }
 
-export function seedSetForSession(sessionId: string, overrides: Partial<StoredApiSet> = {}): StoredApiSet {
+export function seedSetForSession(
+  sessionId: string,
+  overrides: Partial<StoredApiSet> = {},
+): StoredApiSet {
   const now = new Date().toISOString();
   const set: StoredApiSet = {
     id: `seeded-set-${nextSetSeq++}`,
@@ -207,7 +210,10 @@ export const sessionHandlers = [
       return HttpResponse.json(errorBody("NOT_FOUND", "Série não encontrada"), { status: 404 });
     }
     const patch = (await request.json()) as Partial<StoredApiSet>;
-    Object.assign(set, patch, { editedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    Object.assign(set, patch, {
+      editedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
     return HttpResponse.json(set);
   }),
 

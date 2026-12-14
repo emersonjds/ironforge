@@ -1,18 +1,18 @@
+import type { SetLog } from "@entities/session";
+import type { ApiSetLog } from "@entities/session/api";
 import {
-  toApiSetIndex,
-  fromApiSetIndex,
-  mapApiSessionToLocal,
-  mapApiSetToLocal,
-  startSessionRequest,
-  finishSessionRequest,
-  logSetRequest,
-  updateSetRequest,
   deleteSetRequest,
   fetchResumableSession,
   fetchSessions,
+  finishSessionRequest,
+  fromApiSetIndex,
+  logSetRequest,
+  mapApiSessionToLocal,
+  mapApiSetToLocal,
+  startSessionRequest,
+  toApiSetIndex,
+  updateSetRequest,
 } from "@entities/session/api";
-import type { ApiSetLog } from "@entities/session/api";
-import type { SetLog } from "@entities/session";
 
 function mockFetchOk(payload: unknown, status = 200) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -144,7 +144,11 @@ describe("startSessionRequest", () => {
     mockFetchOk({ id: "only-id" }, 201);
 
     await expect(
-      startSessionRequest({ assignedPlanId: null, planDayId: null, startedAt: "2026-08-27T10:00:00.000Z" }),
+      startSessionRequest({
+        assignedPlanId: null,
+        planDayId: null,
+        startedAt: "2026-08-27T10:00:00.000Z",
+      }),
     ).rejects.toThrow();
   });
 });
@@ -173,7 +177,11 @@ describe("updateSetRequest e deleteSetRequest", () => {
   });
 
   it("DELETE em /sets/{id}", async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 204, json: async () => null }) as unknown as typeof fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+      json: async () => null,
+    }) as unknown as typeof fetch;
 
     await deleteSetRequest(API_SET.id);
 
@@ -193,7 +201,12 @@ describe("fetchResumableSession", () => {
   });
 
   it("sessão mais recente já encerrada: retorna null sem buscar detalhe", async () => {
-    mockFetchOk({ items: [{ ...API_SESSION, endedAt: "2026-08-27T11:00:00.000Z" }], total: 1, limit: 1, offset: 0 });
+    mockFetchOk({
+      items: [{ ...API_SESSION, endedAt: "2026-08-27T11:00:00.000Z" }],
+      total: 1,
+      limit: 1,
+      offset: 0,
+    });
 
     const result = await fetchResumableSession();
 
@@ -235,7 +248,11 @@ describe("fetchSessions", () => {
   it("aceita from/to para filtrar por período", async () => {
     mockFetchOk({ items: [], total: 0, limit: 200, offset: 0 });
 
-    await fetchSessions({ from: "2026-01-01T00:00:00.000Z", to: "2026-08-27T00:00:00.000Z", limit: 200 });
+    await fetchSessions({
+      from: "2026-01-01T00:00:00.000Z",
+      to: "2026-08-27T00:00:00.000Z",
+      limit: 200,
+    });
 
     const [url] = (global.fetch as jest.Mock).mock.calls[0] as [string];
     expect(url).toContain("from=2026-01-01T00%3A00%3A00.000Z");

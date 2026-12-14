@@ -1,5 +1,5 @@
-import { pickHeaviestRecord } from "@entities/load-history/lib/pick-heaviest-record";
 import type { PersonalRecordEntry } from "@entities/load-history/api";
+import { pickHeaviestRecord } from "@entities/load-history/lib/pick-heaviest-record";
 
 function record(overrides: Partial<PersonalRecordEntry>): PersonalRecordEntry {
   return {
@@ -17,7 +17,11 @@ describe("pickHeaviestRecord", () => {
   });
 
   it("escolhe o recorde de maior peso", () => {
-    const records = [record({ weight: 100 }), record({ weight: 160, exerciseId: "ex-2" }), record({ weight: 80 })];
+    const records = [
+      record({ weight: 100 }),
+      record({ weight: 160, exerciseId: "ex-2" }),
+      record({ weight: 80 }),
+    ];
 
     expect(pickHeaviestRecord(records)?.exerciseId).toBe("ex-2");
   });

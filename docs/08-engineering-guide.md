@@ -21,6 +21,7 @@ src/types/domain.ts   → Fachada pública; reexporta todos os schemas Zod das e
 `app → widgets → features → entities → shared → types`. Nunca para cima. Sem import lateral entre slices da mesma camada.
 
 **Path aliases disponíveis:**
+
 - `@app/*` → `./app/*`
 - `@widgets/*` → `./src/widgets/*`
 - `@features/*` → `./src/features/*`
@@ -38,37 +39,39 @@ src/types/domain.ts   → Fachada pública; reexporta todos os schemas Zod das e
 
 > **entity = substantivo** (Exercise, Session, Plan). **feature = verbo** (logar set, atribuir plano, trocar exercício). **widget = bloco de tela** que junta entities/features.
 
-Se está em dúvida, pergunte: *"é um dado/regra reutilizável (entity) ou uma ação do usuário (feature)?"*
+Se está em dúvida, pergunte: _"é um dado/regra reutilizável (entity) ou uma ação do usuário (feature)?"_
 
 ### Camadas e responsabilidades
 
-| Camada | Responsabilidade | Pode ter React? |
-|---|---|---|
-| `app/<grupo>/x.tsx` | Definir a rota; re-exportar o screen | Sim (1 linha) |
-| `widgets/*/` | Bloco de UI composto cross-feature | Sim |
-| `features/*/screens/` | Compor a tela (layout, junta hooks + components) | Sim |
-| `features/*/components/` | UI específica do fluxo | Sim |
-| `features/*/hooks/` | Conectar UI ↔ estado/dados | Sim (hooks) |
-| `features/*/store.ts` | Estado client efêmero/persistente (Zustand) | Não (vanilla) |
-| `features/*/api.ts` | Chamadas de servidor (TanStack Query) | Não |
-| `entities/*/schema.ts` | Schemas Zod + tipos TS | Não |
-| `entities/*/lib/*.ts` | **Lógica pura** (cálculo, regra de negócio) | **NÃO** |
-| `entities/*/index.ts` | **Public API** da entidade | Não |
-| `shared/ui/` | Componentes de design system sem lógica de domínio | Sim |
-| `shared/lib/` | Infra: storage, query client, haptics, utils | Não |
-| `shared/theme/` | Tokens de design | Não |
+| Camada                   | Responsabilidade                                   | Pode ter React? |
+| ------------------------ | -------------------------------------------------- | --------------- |
+| `app/<grupo>/x.tsx`      | Definir a rota; re-exportar o screen               | Sim (1 linha)   |
+| `widgets/*/`             | Bloco de UI composto cross-feature                 | Sim             |
+| `features/*/screens/`    | Compor a tela (layout, junta hooks + components)   | Sim             |
+| `features/*/components/` | UI específica do fluxo                             | Sim             |
+| `features/*/hooks/`      | Conectar UI ↔ estado/dados                         | Sim (hooks)     |
+| `features/*/store.ts`    | Estado client efêmero/persistente (Zustand)        | Não (vanilla)   |
+| `features/*/api.ts`      | Chamadas de servidor (TanStack Query)              | Não             |
+| `entities/*/schema.ts`   | Schemas Zod + tipos TS                             | Não             |
+| `entities/*/lib/*.ts`    | **Lógica pura** (cálculo, regra de negócio)        | **NÃO**         |
+| `entities/*/index.ts`    | **Public API** da entidade                         | Não             |
+| `shared/ui/`             | Componentes de design system sem lógica de domínio | Sim             |
+| `shared/lib/`            | Infra: storage, query client, haptics, utils       | Não             |
+| `shared/theme/`          | Tokens de design                                   | Não             |
 
 ---
 
 ## 3. Fluxo de dados
 
 ### Quem é dono de qual estado
+
 - **Servidor** → TanStack Query (`features/*/api.ts` + `shared/lib/query/client.ts`).
 - **Client efêmero/persistente** → Zustand (`features/*/store.ts`), persistido via AsyncStorage.
 - **Local de tela** → `useState`/`useReducer`.
 - **Form** → React Hook Form + resolver Zod.
 
 ### Caminho de LEITURA
+
 ```
 Screen
   └─ hook da feature (ex.: useNextSession())
@@ -79,6 +82,7 @@ Screen
 ```
 
 ### Caminho de ESCRITA (offline-first + optimistic)
+
 ```
 Usuário toca "registrar set"
   └─ action do store (logSet)
@@ -125,6 +129,7 @@ src/features/<feature>/
 > Exemplo: **"medidas corporais"** (`measurements`)
 
 **1) Schema na entidade** (`src/entities/measurement/schema.ts`)
+
 ```ts
 import { z } from "zod";
 export const MeasurementSchema = z.object({
@@ -139,6 +144,7 @@ export type Measurement = z.infer<typeof MeasurementSchema>;
 ```
 
 **2) Lógica pura** (`src/entities/measurement/lib/trend.ts`)
+
 ```ts
 import type { Measurement } from "../schema";
 export function rollingBodyweight(items: Measurement[], windowDays = 7) { ... }
@@ -147,6 +153,7 @@ export function rollingBodyweight(items: Measurement[], windowDays = 7) { ... }
 Teste em `tests/unit/entities/measurement/trend.test.ts`.
 
 **3) Public API** (`src/entities/measurement/index.ts`)
+
 ```ts
 export { MeasurementSchema } from "./schema";
 export type { Measurement } from "./schema";
@@ -154,6 +161,7 @@ export { rollingBodyweight } from "./lib/trend";
 ```
 
 **4) Store** (`src/features/measurements/store.ts`)
+
 ```ts
 import { MeasurementSchema } from "@entities/measurement";
 export const useMeasurementsStore = create<...>()(persist(...));
@@ -198,6 +206,7 @@ export const useMeasurementsStore = create<...>()(persist(...));
 ---
 
 ## 9. Como roda o fluxo (visão macro)
+
 ```
 Cold start → app/_layout.tsx (providers: Theme, Query, GestureHandler, AuthGate)
    └─ AuthGate lê auth/store (User + AthleteProfile)

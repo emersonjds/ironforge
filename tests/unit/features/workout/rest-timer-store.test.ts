@@ -1,4 +1,4 @@
-import { useRestTimerStore, getRemainingSeconds } from "@features/workout/store-rest-timer";
+import { getRemainingSeconds, useRestTimerStore } from "@features/workout/store-rest-timer";
 import { haptics } from "@lib/haptics";
 
 jest.mock("@lib/haptics", () => ({

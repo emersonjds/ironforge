@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@theme/colors";
+import { HStack, Text, VStack } from "@ui/index";
 import { Image } from "expo-image";
 import { cssInterop } from "nativewind";
-import { Ionicons } from "@expo/vector-icons";
-import { Text, VStack, HStack } from "@ui/index";
-import { colors } from "@theme/colors";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { useExerciseDemos } from "../hooks/use-exercise-demos";
 import { resolveDemoState } from "../lib/resolve-demo-state";
 import { DemoPlayer } from "./demo-player";
@@ -35,7 +35,9 @@ export function ExerciseDemoSection({ exerciseId }: ExerciseDemoSectionProps) {
   }
 
   if (state === "error") {
-    return <Text className="text-xs text-text-tertiary">Não foi possível carregar o vídeo agora.</Text>;
+    return (
+      <Text className="text-xs text-text-tertiary">Não foi possível carregar o vídeo agora.</Text>
+    );
   }
 
   const active = demos![Math.min(activeIndex, demos!.length - 1)]!;
@@ -83,7 +85,9 @@ export function ExerciseDemoSection({ exerciseId }: ExerciseDemoSectionProps) {
                 accessibilityLabel={`Ver demonstração: ${demo.title}`}
                 hitSlop={8}
                 className={`min-h-11 px-3 justify-center rounded-lg border ${
-                  index === activeIndex ? "border-forest-500 bg-forest-100/40" : "border-border-subtle"
+                  index === activeIndex
+                    ? "border-forest-500 bg-forest-100/40"
+                    : "border-border-subtle"
                 }`}
               >
                 <Text

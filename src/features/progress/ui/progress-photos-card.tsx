@@ -1,21 +1,21 @@
-import { useState } from "react";
-import { View, Pressable, ActivityIndicator } from "react-native";
-import { Image } from "expo-image";
-import { cssInterop } from "nativewind";
-import { Card, VStack, HStack, Text, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
 import {
-  useMeasurements,
-  useMeasurementPhotos,
-  comparisonPair,
-  photoForAngle,
-  hasAnyPhoto,
   ANGLE_LABEL,
-  PHOTO_ANGLES,
+  comparisonPair,
+  hasAnyPhoto,
   type Measurement,
+  PHOTO_ANGLES,
   type PhotoAngle,
   type ProgressPhoto,
+  photoForAngle,
+  useMeasurementPhotos,
+  useMeasurements,
 } from "@entities/athlete";
+import { colors } from "@theme/colors";
+import { Card, EmptyState, HStack, Text, VStack } from "@ui/index";
+import { Image } from "expo-image";
+import { cssInterop } from "nativewind";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
 cssInterop(View, { className: "style" });
 

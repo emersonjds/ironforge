@@ -1,7 +1,7 @@
-import { Pressable, View } from "react-native";
-import { cssInterop } from "nativewind";
-import { Text } from "@ui/text";
 import { haptics } from "@lib/haptics";
+import { Text } from "@ui/text";
+import { cssInterop } from "nativewind";
+import { Pressable, View } from "react-native";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });

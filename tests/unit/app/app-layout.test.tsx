@@ -1,10 +1,10 @@
+import AppLayout from "@app/(app)/_layout";
+import { useAuthStore } from "@features/auth/store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import { Redirect, Tabs } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Redirect, Tabs } from "expo-router";
-import { useAuthStore } from "@features/auth/store";
-import { STORAGE_KEYS } from "@shared/lib/storage/keys";
-import AppLayout from "@app/(app)/_layout";
 import { ATHLETE_ACCOUNT } from "../../msw/auth-handlers";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -19,7 +19,13 @@ jest.mock("expo-router", () => {
 jest.mock("@shared/tab-bar", () => ({ TabBar: () => null }));
 
 const storeSession = async (isAuthenticated: boolean): Promise<void> => {
-  const state = { user: null, role: "athlete", athleteProfile: null, isAuthenticated, hasCompletedOnboarding: true };
+  const state = {
+    user: null,
+    role: "athlete",
+    athleteProfile: null,
+    isAuthenticated,
+    hasCompletedOnboarding: true,
+  };
   await AsyncStorage.setItem(STORAGE_KEYS.auth, JSON.stringify({ state, version: 1 }));
   if (!isAuthenticated) return;
   await SecureStore.setItemAsync("ironforge.access-token", ATHLETE_ACCOUNT.accessToken);

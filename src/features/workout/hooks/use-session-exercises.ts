@@ -1,7 +1,7 @@
-import { useMemo } from "react";
 import { useAssignments } from "@entities/plan";
 import type { SetLog } from "@entities/session";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
+import { useMemo } from "react";
 
 export interface SessionExerciseRow {
   id: string;

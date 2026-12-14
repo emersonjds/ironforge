@@ -49,18 +49,18 @@ App mobile _dark-first_ (Expo / React Native) para o aluno, com prescrição de 
 
 ## 🧱 Stack
 
-| Camada | Tecnologia |
-| --- | --- |
-| **Runtime / SDK** | Expo `~54` · React Native `0.81` · React `19` |
-| **Navegação** | Expo Router `6` (file-based) |
-| **Estilo** | NativeWind `4` (Tailwind) · design tokens dark-first |
-| **Estado** | Zustand `5` (cliente) · TanStack Query `5` (servidor) |
-| **Formulários** | React Hook Form `7` + Zod `3` |
-| **Animação / Gestos** | Reanimated `4` · Gesture Handler `2` |
-| **Storage** | AsyncStorage |
-| **Testes** | Jest `29` + `jest-expo` |
-| **Qualidade** | TypeScript estrito · ESLint `9` (+ `eslint-plugin-boundaries`) · Prettier |
-| **Gerenciador** | npm `10` |
+| Camada                | Tecnologia                                                                |
+| --------------------- | ------------------------------------------------------------------------- |
+| **Runtime / SDK**     | Expo `~54` · React Native `0.81` · React `19`                             |
+| **Navegação**         | Expo Router `6` (file-based)                                              |
+| **Estilo**            | NativeWind `4` (Tailwind) · design tokens dark-first                      |
+| **Estado**            | Zustand `5` (cliente) · TanStack Query `5` (servidor)                     |
+| **Formulários**       | React Hook Form `7` + Zod `3`                                             |
+| **Animação / Gestos** | Reanimated `4` · Gesture Handler `2`                                      |
+| **Storage**           | AsyncStorage                                                              |
+| **Testes**            | Jest `29` + `jest-expo`                                                   |
+| **Qualidade**         | TypeScript estrito · ESLint `9` (+ `eslint-plugin-boundaries`) · Prettier |
+| **Gerenciador**       | npm `10`                                                                  |
 
 ---
 
@@ -91,13 +91,13 @@ npm run web          # roda no navegador
 
 ### Scripts disponíveis
 
-| Comando | O que faz |
-| --- | --- |
-| `npm run start` | Inicia o Metro bundler (Expo) |
-| `npm run ios` / `npm run android` / `npm run web` | Abre na plataforma alvo |
-| `npm run test` | Roda a suíte de testes unitários |
-| `npm run typecheck` | Checagem de tipos (`tsc --noEmit`) |
-| `npm run lint` | ESLint em todo o projeto |
+| Comando                                           | O que faz                          |
+| ------------------------------------------------- | ---------------------------------- |
+| `npm run start`                                   | Inicia o Metro bundler (Expo)      |
+| `npm run ios` / `npm run android` / `npm run web` | Abre na plataforma alvo            |
+| `npm run test`                                    | Roda a suíte de testes unitários   |
+| `npm run typecheck`                               | Checagem de tipos (`tsc --noEmit`) |
+| `npm run lint`                                    | ESLint em todo o projeto           |
 
 ---
 
@@ -110,12 +110,12 @@ npm test                 # roda os testes
 npm test -- --coverage   # com relatório de cobertura
 ```
 
-| Métrica | Cobertura | |
-| --- | --- | --- |
-| **Statements** | `83.70%` | 113 / 135 |
-| **Branches** | `79.31%` | 69 / 87 |
-| **Functions** | `91.89%` | 34 / 37 |
-| **Lines** | `83.65%` | 87 / 104 |
+| Métrica        | Cobertura |           |
+| -------------- | --------- | --------- |
+| **Statements** | `83.70%`  | 113 / 135 |
+| **Branches**   | `79.31%`  | 69 / 87   |
+| **Functions**  | `91.89%`  | 34 / 37   |
+| **Lines**      | `83.65%`  | 87 / 104  |
 
 > `✓ Test Suites: 6 passed` · `✓ Tests: 53 passed` · ⏱ ~1.7s
 

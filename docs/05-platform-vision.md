@@ -1,6 +1,6 @@
 # IronForge — Visão da Plataforma (Personal ↔ Aluno)
 
-> **Este documento redefine o produto.** Os docs `01-product-scope.md` e `03-architecture.md` descrevem o IronForge como um app **solo** (lifter registra o próprio treino). A partir daqui o IronForge é uma **plataforma de coaching B2B2C**: o personal trainer monta e atribui treinos; o aluno executa. O escopo solo continua válido como *modo* (aluno sem coach = autônomo), mas não é mais o produto principal.
+> **Este documento redefine o produto.** Os docs `01-product-scope.md` e `03-architecture.md` descrevem o IronForge como um app **solo** (lifter registra o próprio treino). A partir daqui o IronForge é uma **plataforma de coaching B2B2C**: o personal trainer monta e atribui treinos; o aluno executa. O escopo solo continua válido como _modo_ (aluno sem coach = autônomo), mas não é mais o produto principal.
 >
 > Síntese das análises dos agentes `bodybuilding-coach`, `mobile-ui-ux-designer`, `mobile-dev-expert` e `fitness-market-product-owner` (2026-05).
 
@@ -17,14 +17,14 @@
 
 ## 2. Os dois clientes
 
-| | **Personal (comprador / power-user)** | **Aluno (consumidor diário)** |
-|---|---|---|
-| Superfície principal | Painel **web** (TailAdmin) | App **mobile** (Expo/RN) |
-| Job-to-be-done | "Escalar para N alunos sem minha hora administrativa crescer junto" | "Chegar, saber o que fazer hoje, fazer certo, registrar rápido, sentir que progrido" |
-| Paga | Assinatura SaaS do IronForge (por nº de alunos) | Assinatura ao personal (gerenciada na plataforma) |
-| Sucesso | Nº de alunos gerenciados (north-star), adesão dos alunos, pagamentos em dia | Logou 1ª sessão logo após receber a ficha; sessões/semana; sente progresso |
+|                      | **Personal (comprador / power-user)**                                       | **Aluno (consumidor diário)**                                                        |
+| -------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Superfície principal | Painel **web** (TailAdmin)                                                  | App **mobile** (Expo/RN)                                                             |
+| Job-to-be-done       | "Escalar para N alunos sem minha hora administrativa crescer junto"         | "Chegar, saber o que fazer hoje, fazer certo, registrar rápido, sentir que progrido" |
+| Paga                 | Assinatura SaaS do IronForge (por nº de alunos)                             | Assinatura ao personal (gerenciada na plataforma)                                    |
+| Sucesso              | Nº de alunos gerenciados (north-star), adesão dos alunos, pagamentos em dia | Logou 1ª sessão logo após receber a ficha; sessões/semana; sente progresso           |
 
-> Regra de ouro de escopo: **uma feature só vale se servir o JTBD de um lado sem quebrar o outro.** Toda decisão separa explicitamente *lado-personal (web)* de *lado-aluno (mobile)*.
+> Regra de ouro de escopo: **uma feature só vale se servir o JTBD de um lado sem quebrar o outro.** Toda decisão separa explicitamente _lado-personal (web)_ de _lado-aluno (mobile)_.
 
 ## 3. Princípios de produto
 

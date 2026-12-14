@@ -1,14 +1,10 @@
-import { Pressable, type PressableProps, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { cssInterop } from "nativewind";
-import { Text } from "./text";
-import { motion } from "@theme/motion";
-import { colors } from "@theme/colors";
 import { haptics } from "@lib/haptics";
+import { colors } from "@theme/colors";
+import { motion } from "@theme/motion";
+import { cssInterop } from "nativewind";
+import { Pressable, type PressableProps, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Text } from "./text";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });

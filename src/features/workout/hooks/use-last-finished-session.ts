@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { withoutDeleted } from "@entities/load-history";
+import { type SessionWithSets, SessionWithSetsSchema } from "@entities/session";
 import { STORAGE_KEYS } from "@lib/storage/keys";
 import { getPurgeEpoch } from "@lib/storage/user-data";
-import { SessionWithSetsSchema, type SessionWithSets } from "@entities/session";
-import { withoutDeleted } from "@entities/load-history";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 import { persistSessionToHistory } from "./use-session-history";
 
 export type StoredSession = SessionWithSets;

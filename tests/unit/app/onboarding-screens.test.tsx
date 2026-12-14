@@ -1,16 +1,19 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router } from "expo-router";
-import { useAuthStore } from "@features/auth/store";
-import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
 import OnboardingGoal from "@app/(onboarding)/goal";
 import OnboardingRestrictions from "@app/(onboarding)/restrictions";
+import { useAuthStore } from "@features/auth/store";
+import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { isDisabled, press, screenText, typeText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
 
 const render = async (element: React.ReactElement): Promise<ReactTestRenderer> => {
@@ -51,7 +54,9 @@ describe("onboarding", () => {
   });
 
   it("saves restrictions and a comma bodyweight, then opens the app", async () => {
-    useOnboardingDraftStore.getState().setStep1({ goal: "cutting", experienceLevel: "beginner", unitSystem: "kg" });
+    useOnboardingDraftStore
+      .getState()
+      .setStep1({ goal: "cutting", experienceLevel: "beginner", unitSystem: "kg" });
     const renderer = await render(<OnboardingRestrictions />);
 
     await typeText(renderer, "72,5");
@@ -82,7 +87,12 @@ describe("onboarding", () => {
     await press(renderer, "CONCLUIR");
 
     expect(completeOnboarding).toHaveBeenCalledWith(
-      expect.objectContaining({ goal: "hypertrophy", experienceLevel: "intermediate", bodyweightKg: null, restrictions: [] }),
+      expect.objectContaining({
+        goal: "hypertrophy",
+        experienceLevel: "intermediate",
+        bodyweightKg: null,
+        restrictions: [],
+      }),
     );
   });
 });
