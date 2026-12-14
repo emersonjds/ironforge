@@ -345,7 +345,7 @@ describe("WorkoutLoggerScreen", () => {
     };
 
     const loggedWeights = (): number[] =>
-      (useActiveSessionStore.getState().session?.sets ?? []).map((set) => set.weight);
+      (useActiveSessionStore.getState().session?.sets ?? []).filter((set) => !set.deletedAt).map((set) => set.weight);
 
     it("shows the last load of the same exercise as anterior and prefills it", async () => {
       seedHistory("ex-bench-barbell");
@@ -534,7 +534,7 @@ describe("WorkoutLoggerScreen", () => {
       expect(findByLabelStart(renderer, "Série 2 registrada")).toBeDefined();
       await pressLabelStart(renderer, "Registrar série 3");
 
-      const sets = useActiveSessionStore.getState().session?.sets ?? [];
+      const sets = useActiveSessionStore.getState().setsForExercise(TWO_EXERCISES.exercises[0]!.id);
       expect(sets.map((set) => set.setIndex)).toEqual([2, 3]);
     });
   });
@@ -568,7 +568,7 @@ describe("WorkoutLoggerScreen", () => {
     };
 
     const loggedWeights = (): number[] =>
-      (useActiveSessionStore.getState().session?.sets ?? []).map((set) => set.weight);
+      (useActiveSessionStore.getState().session?.sets ?? []).filter((set) => !set.deletedAt).map((set) => set.weight);
 
     it("shows the API load as anterior and prefills it", async () => {
       jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
