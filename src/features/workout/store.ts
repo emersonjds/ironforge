@@ -179,6 +179,13 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
 
       const isSynced = (setLog: SetLog): boolean => setLog.syncedAt !== null;
 
+      async function syncInOrder(sets: LocalSet[], knownSessionId?: string): Promise<boolean> {
+        for (const setLog of sets.filter((pending) => !isSynced(pending))) {
+          if (!(await syncSet(setLog, knownSessionId))) return false;
+        }
+        return true;
+      }
+
       const dropPendingFinish = (finishedId: string) =>
         set((state) => ({ pendingFinishes: state.pendingFinishes.filter((pending) => pending.id !== finishedId) }));
 
@@ -224,17 +231,15 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       async function syncFinishedSession(finished: PendingFinish): Promise<boolean> {
         const serverSessionId = await ensureServerSession(finished.id);
         if (!serverSessionId) return false;
-        const unsyncedSets = finished.sets.filter((setLog) => !isSynced(setLog));
-        const setResults = await Promise.all(unsyncedSets.map((setLog) => syncSet(setLog, serverSessionId)));
-        const synced = setResults.every(Boolean) && (await syncEndSession(finished, serverSessionId));
+        const synced = (await syncInOrder(finished.sets, serverSessionId)) && (await syncEndSession(finished, serverSessionId));
         if (synced) dropPendingFinish(finished.id);
         return synced;
       }
 
       async function runPendingSync(): Promise<boolean> {
+        for (const finished of get().pendingFinishes) await syncFinishedSession(finished);
         const active = get().session;
-        if (active) await Promise.all(active.sets.filter((setLog) => !isSynced(setLog)).map((setLog) => syncSet(setLog)));
-        await Promise.all(get().pendingFinishes.map(syncFinishedSession));
+        if (active) await syncInOrder(active.sets);
         const current = get().session;
         const activeSynced = !current || (current.syncedAt !== null && current.sets.every(isSynced));
         return activeSynced && get().pendingFinishes.length === 0;
@@ -332,7 +337,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             invalidationReason: null,
           }).catch(() => {});
 
-          void syncNewSet(newSet);
+          void syncNewSet(newSet).then((synced) => {
+            if (synced) void get().syncPendingWork();
+          });
 
           return newSet;
         },
