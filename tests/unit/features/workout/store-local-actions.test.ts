@@ -156,7 +156,7 @@ describe("useActiveSessionStore local actions", () => {
 
     store().removeLastSet("pe-1");
 
-    expect(store().session?.sets.map((set) => set.id)).toEqual(["set-1", "set-2"]);
+    expect(store().setsForExercise("pe-1").map((set) => set.id)).toEqual(["set-1"]);
     expect(deleteSetMock).toHaveBeenCalledWith("set-3");
   });
 
@@ -237,7 +237,7 @@ describe("useActiveSessionStore rehydration", () => {
     await useActiveSessionStore.persist.rehydrate();
   };
 
-  it("restores a valid session and exercise index without soft-deleted sets", async () => {
+  it("restores a valid session and exercise index, keeping soft-deleted sets as tombstones", async () => {
     const deleted = setLog("set-4", "pe-2", { deletedAt: "2026-12-01T10:20:00.000Z" });
 
     await rehydrateWith({
@@ -247,7 +247,8 @@ describe("useActiveSessionStore rehydration", () => {
       pendingAction: { type: "openKeypad", planExerciseId: "pe-1", setIndex: 2 },
     });
 
-    expect(store().session?.sets.map((set) => set.id)).toEqual(["set-1", "set-2", "set-3"]);
+    expect(store().session?.sets.map((set) => set.id)).toEqual(["set-1", "set-2", "set-3", "set-4"]);
+    expect(store().setsForExercise("pe-2").map((set) => set.id)).not.toContain("set-4");
     expect(store().planDay?.id).toBe("day-1");
     expect(store().currentExerciseIndex).toBe(2);
     expect(store().pendingAction).toBeNull();

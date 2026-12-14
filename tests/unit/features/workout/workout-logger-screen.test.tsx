@@ -11,6 +11,7 @@ import { useActiveSessionStore } from "@features/workout/store";
 import { useLoadHistoryStore } from "@entities/load-history";
 import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
 import { useRestTimerStore } from "@features/workout/store-rest-timer";
+import { haptics } from "@lib/haptics";
 import { PENDING_SETS_NOTICE_DELAY_MS, WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
 import { press, screenText } from "../../../support/screen";
 
@@ -104,8 +105,39 @@ const renderLogger = async (): Promise<ReactTestRenderer> => {
   return renderer;
 };
 
+interface TouchableProps {
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  accessibilityActions?: { name: string; label: string }[];
+  onPress?: () => unknown;
+  onLongPress?: () => void;
+  onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+}
+
+const findByLabelStart = (renderer: ReactTestRenderer, prefix: string): TouchableProps => {
+  const found = renderer.root.findAll(
+    (node) =>
+      typeof node.type !== "string" &&
+      typeof node.props.onPress === "function" &&
+      typeof node.props.accessibilityLabel === "string" &&
+      node.props.accessibilityLabel.startsWith(prefix),
+  )[0];
+  if (!found) throw new Error(`nothing labelled "${prefix}…"`);
+  const props: TouchableProps = found.props as TouchableProps;
+  return props;
+};
+
+const pressLabelStart = async (
+  renderer: ReactTestRenderer,
+  prefix: string,
+  handler: "onPress" | "onLongPress" = "onPress",
+): Promise<void> => {
+  const target = findByLabelStart(renderer, prefix);
+  await act(async () => target[handler]?.());
+};
+
 const logSet = async (renderer: ReactTestRenderer, setNumber: number, kgKeys: string[]): Promise<void> => {
-  await press(renderer, `Registrar série ${setNumber}`);
+  await pressLabelStart(renderer, `Série ${setNumber}, prevista`);
   await press(renderer, "⌫");
   for (const key of kgKeys) await press(renderer, key);
   await press(renderer, "próximo →");
@@ -313,7 +345,7 @@ describe("WorkoutLoggerScreen", () => {
     };
 
     const loggedWeights = (): number[] =>
-      (useActiveSessionStore.getState().session?.sets ?? []).map((set) => set.weight);
+      (useActiveSessionStore.getState().session?.sets ?? []).filter((set) => !set.deletedAt).map((set) => set.weight);
 
     it("shows the last load of the same exercise as anterior and prefills it", async () => {
       seedHistory("ex-bench-barbell");
@@ -321,12 +353,127 @@ describe("WorkoutLoggerScreen", () => {
       const renderer = await renderLogger();
       expect(screenText(renderer)).toContain("80×7");
 
-      await press(renderer, "Registrar série 1");
+      await pressLabelStart(renderer, "Série 1, prevista", "onPress");
       await press(renderer, "próximo →");
       await press(renderer, "próximo →");
       await press(renderer, "✓ confirmar série");
 
       expect(loggedWeights()).toEqual([80]);
+    });
+
+    it("logs the suggested set in one tap and starts the rest timer", async () => {
+      const setLogged = jest.spyOn(haptics, "setLogged");
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      expect(screenText(renderer)).toContain("✓ REGISTRAR SÉRIE 1");
+      expect(findByLabelStart(renderer, "Série 1, prevista").accessibilityLabel).toBe(
+        "Série 1, prevista 80 quilos, 8 repetições, editar",
+      );
+
+      const button = findByLabelStart(renderer, "Registrar série 1");
+      expect(button.accessibilityLabel).toBe("Registrar série 1: 80 quilos, 8 repetições");
+      expect(button.accessibilityHint).toBe("Toque duas vezes para registrar. Mantenha pressionado para editar.");
+      await act(async () => {
+        button.onPress?.();
+        button.onPress?.();
+      });
+
+      const sets = useActiveSessionStore.getState().session?.sets ?? [];
+      expect(sets.map((set) => [set.weight, set.reps, set.rir, set.type])).toEqual([[80, 8, null, "working"]]);
+      expect(screenText(renderer)).not.toContain("próximo →");
+      expect(screenText(renderer)).toContain("pular");
+      expect(setLogged).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the hint before the first set and hides it after", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      expect(screenText(renderer)).toContain("Mesma carga, tente +1 rep");
+
+      await pressLabelStart(renderer, "Registrar série 1");
+
+      expect(screenText(renderer)).not.toContain("Mesma carga, tente +1 rep");
+    });
+
+    it("opens the keypad with the suggestion on a long press and logs the edited value", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+
+      await pressLabelStart(renderer, "Registrar série 1", "onLongPress");
+      expect(screenText(renderer)).toContain("80kg");
+      await press(renderer, "+5");
+      await press(renderer, "próximo →");
+      await press(renderer, "próximo →");
+      await press(renderer, "✓ confirmar série");
+
+      expect(loggedWeights()).toEqual([85]);
+    });
+
+    it("edits a done row and deletes it after a confirm", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      await pressLabelStart(renderer, "Registrar série 1");
+
+      expect(findByLabelStart(renderer, "Série 1 registrada").accessibilityLabel).toBe(
+        "Série 1 registrada, 80 quilos, 8 repetições, editar",
+      );
+      await pressLabelStart(renderer, "Série 1 registrada");
+      await press(renderer, "+5");
+      await press(renderer, "próximo →");
+      await press(renderer, "próximo →");
+      await press(renderer, "✓ confirmar série");
+      expect(loggedWeights()).toEqual([85]);
+
+      await pressLabelStart(renderer, "Série 1 registrada");
+      await press(renderer, "Excluir série");
+      expect(jest.mocked(Alert.alert).mock.calls.at(-1)?.[0]).toBe("Excluir a série 1?");
+      expect(loggedWeights()).toEqual([85]);
+      await act(async () => alertButton("Excluir").onPress?.());
+
+      expect(loggedWeights()).toEqual([]);
+    });
+
+    it("exposes custom actions on the active and done rows", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      const activeRow = findByLabelStart(renderer, "Série 1, prevista");
+      expect(activeRow.accessibilityActions?.map((action) => action.label)).toEqual([
+        "Registrar como previsto",
+        "Editar carga e reps",
+      ]);
+
+      await act(async () => activeRow.onAccessibilityAction?.({ nativeEvent: { actionName: "log" } }));
+      expect(loggedWeights()).toEqual([80]);
+
+      const doneRow = findByLabelStart(renderer, "Série 1 registrada");
+      expect(doneRow.accessibilityActions?.map((action) => action.label)).toEqual([
+        "Editar",
+        "Excluir",
+      ]);
+      await act(async () => doneRow.onAccessibilityAction?.({ nativeEvent: { actionName: "edit" } }));
+      expect(screenText(renderer)).toContain("Excluir série");
+      await act(async () => doneRow.onAccessibilityAction?.({ nativeEvent: { actionName: "delete" } }));
+      expect(jest.mocked(Alert.alert).mock.calls.at(-1)?.[0]).toBe("Excluir a série 1?");
+    });
+
+    it("logs offline in one tap and only shows the pending notice", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+
+      await pressLabelStart(renderer, "Registrar série 1");
+      await act(async () => {
+        jest.advanceTimersByTime(PENDING_SETS_NOTICE_DELAY_MS);
+      });
+
+      expect(findByLabelStart(renderer, "Série 1 registrada")).toBeDefined();
+      expect(screenText(renderer)).toContain("1 série aguardando conexão");
+      expect(Alert.alert).not.toHaveBeenCalled();
     });
 
     it("logs the value the student typed over the prefill", async () => {
@@ -345,6 +492,50 @@ describe("WorkoutLoggerScreen", () => {
       const renderer = await renderLogger();
 
       expect(screenText(renderer)).not.toContain("80×7");
+    });
+
+    it("asks for a load on the first session and logs nothing on tap", async () => {
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      expect(screenText(renderer)).toContain("DEFINIR CARGA");
+      expect(screenText(renderer)).toContain("Primeira vez: ache sua carga");
+
+      await press(renderer, "Definir carga da série 1");
+
+      expect(screenText(renderer)).toContain("próximo →");
+      expect(loggedWeights()).toEqual([]);
+    });
+
+    it("prefills the next set with the set just done", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      await pressLabelStart(renderer, "Registrar série 1");
+
+      expect(findByLabelStart(renderer, "Registrar série 2").accessibilityLabel).toBe(
+        "Registrar série 2: 80 quilos, 8 repetições",
+      );
+      await pressLabelStart(renderer, "Registrar série 2");
+
+      const sets = useActiveSessionStore.getState().session?.sets ?? [];
+      expect(sets.map((set) => [set.weight, set.reps])).toEqual([[80, 8], [80, 8]]);
+    });
+
+    it("numbers a set after a deleted one past the highest logged index", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      await pressLabelStart(renderer, "Registrar série 1");
+      await pressLabelStart(renderer, "Registrar série 2");
+      await pressLabelStart(renderer, "Série 1 registrada");
+      await press(renderer, "Excluir série");
+      await act(async () => alertButton("Excluir").onPress?.());
+
+      expect(findByLabelStart(renderer, "Série 2 registrada")).toBeDefined();
+      await pressLabelStart(renderer, "Registrar série 3");
+
+      const sets = useActiveSessionStore.getState().setsForExercise(TWO_EXERCISES.exercises[0]!.id);
+      expect(sets.map((set) => set.setIndex)).toEqual([2, 3]);
     });
   });
   describe("on a fresh install with history only in the API", () => {
@@ -377,7 +568,7 @@ describe("WorkoutLoggerScreen", () => {
     };
 
     const loggedWeights = (): number[] =>
-      (useActiveSessionStore.getState().session?.sets ?? []).map((set) => set.weight);
+      (useActiveSessionStore.getState().session?.sets ?? []).filter((set) => !set.deletedAt).map((set) => set.weight);
 
     it("shows the API load as anterior and prefills it", async () => {
       jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
@@ -385,10 +576,7 @@ describe("WorkoutLoggerScreen", () => {
 
       expect(fetchLoadHistory).toHaveBeenCalledWith("ex-bench-barbell");
       expect(screenText(renderer)).toContain("80×7");
-      await press(renderer, "Registrar série 1");
-      await press(renderer, "próximo →");
-      await press(renderer, "próximo →");
-      await press(renderer, "✓ confirmar série");
+      await pressLabelStart(renderer, "Registrar série 1");
       expect(loggedWeights()).toEqual([80]);
     });
 
@@ -424,6 +612,19 @@ describe("WorkoutLoggerScreen", () => {
       const renderer = await renderFresh();
 
       expect(screenText(renderer)).not.toContain("80×7");
+    });
+
+    it("shows the range and opens the keypad while the API history loads", async () => {
+      jest.mocked(fetchLoadHistory).mockReturnValue(new Promise(() => undefined));
+      const renderer = await renderFresh();
+
+      expect(screenText(renderer)).toContain("✓ REGISTRAR SÉRIE 1");
+      expect(screenText(renderer)).toContain("REGISTRAR SÉRIE 16-10");
+      expect(screenText(renderer)).not.toContain("DEFINIR CARGA");
+      expect(screenText(renderer)).not.toContain("Primeira vez: ache sua carga");
+      await pressLabelStart(renderer, "Registrar série 1");
+      expect(screenText(renderer)).toContain("próximo →");
+      expect(loggedWeights()).toEqual([]);
     });
 
     it("shows nothing when the API cannot be reached", async () => {
