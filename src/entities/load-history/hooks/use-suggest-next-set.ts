@@ -4,6 +4,7 @@ import type { MovementPattern } from "@/types/enums";
 import { suggestNextSet, weightIncrement } from "../lib/progression";
 import type { ProgressionSuggestion } from "../lib/progression";
 import { useLoadHistoryStore } from "../store";
+import type { LoadHistoryEntry } from "../schema";
 
 export interface SetSuggestionWithNote extends ProgressionSuggestion {
   note: string;
@@ -31,6 +32,7 @@ interface Options {
   exerciseId: string;
   planExercise: PlanExercise;
   movementPattern: MovementPattern;
+  fallbackEntries?: LoadHistoryEntry[];
 }
 
 export function useSuggestNextSet({
@@ -38,6 +40,7 @@ export function useSuggestNextSet({
   exerciseId,
   planExercise,
   movementPattern,
+  fallbackEntries = [],
 }: Options): SetSuggestionWithNote | null {
   const hydrateForExercise = useLoadHistoryStore((s) => s.hydrateForExercise);
   const getEntriesFor = useLoadHistoryStore((s) => s.getEntriesFor);
@@ -49,8 +52,8 @@ export function useSuggestNextSet({
 
   if (entries === undefined) return null; // hydrating
 
-  const validEntries = getEntriesFor(athleteId, exerciseId)
-    .filter((e) => e.setType === "working")
+  const localWorking = getEntriesFor(athleteId, exerciseId).filter((e) => e.setType === "working");
+  const validEntries = (localWorking.length ? localWorking : [...fallbackEntries])
     .sort((a, b) => b.performedAt.localeCompare(a.performedAt));
 
   if (!validEntries.length) {
