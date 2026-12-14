@@ -525,4 +525,78 @@ describe("useActiveSessionStore — pending finish retry", () => {
     expect([first, second]).toEqual([true, true]);
     expect(logSetMock).toHaveBeenCalledTimes(1);
   });
+
+  describe("edit while the first POST is in flight", () => {
+    let resolvePost: (apiSet: ApiSetLog) => void = () => undefined;
+    let rejectPost: (error: Error) => void = () => undefined;
+
+    const logSlowSet = async () => {
+      startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY));
+      logSetMock
+        .mockReturnValueOnce(
+          new Promise((resolve, reject) => {
+            resolvePost = resolve;
+            rejectPost = reject;
+          }),
+        )
+        .mockReturnValue(new Promise(() => {}));
+      updateSetMock.mockResolvedValue(apiSetFor({ weight: 105 }));
+      useActiveSessionStore.getState().startSession(PLAN_DAY, "athlete-1");
+      await flush();
+      return useActiveSessionStore.getState().logSet(draftSet(1));
+    };
+
+    it("sends the edit as a PATCH when the POST answers and ends synced", async () => {
+      const logged = await logSlowSet();
+      useActiveSessionStore.getState().editSet(logged.id, { weight: 105 });
+
+      resolvePost(apiSetFor({ id: logged.id }));
+      await flush();
+
+      expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
+      const setLog = useActiveSessionStore.getState().session!.sets[0]!;
+      expect(setLog.syncedAt).not.toBeNull();
+      expect(setLog.weight).toBe(105);
+    });
+
+    it("sends no PATCH when the set was not edited", async () => {
+      const logged = await logSlowSet();
+
+      resolvePost(apiSetFor({ id: logged.id }));
+      await flush();
+
+      expect(updateSetMock).not.toHaveBeenCalled();
+      expect(useActiveSessionStore.getState().session!.sets[0]!.syncedAt).not.toBeNull();
+    });
+
+    it("keeps the edited set unsynced and not created when the POST fails, then retries the POST", async () => {
+      const logged = await logSlowSet();
+      logSetMock.mockRejectedValue(new Error("offline"));
+      useActiveSessionStore.getState().editSet(logged.id, { weight: 105 });
+
+      rejectPost(new Error("offline"));
+      await flush();
+
+      const pending = useActiveSessionStore.getState().session!.sets[0]!;
+      expect(pending.syncedAt).toBeNull();
+      expect(pending.createdOnServer).toBe(false);
+
+      echoSet();
+      await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+      expect(updateSetMock).not.toHaveBeenCalled();
+      expect(logSetMock).toHaveBeenLastCalledWith("server-session-1", expect.objectContaining({ weight: 105 }));
+    });
+
+    it("sends the edit as a PATCH for a set inside a pending finish", async () => {
+      const logged = await logSlowSet();
+      useActiveSessionStore.getState().editSet(logged.id, { weight: 105 });
+      useActiveSessionStore.getState().endSession();
+
+      resolvePost(apiSetFor({ id: logged.id }));
+      await flush();
+
+      expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
+      expect(useActiveSessionStore.getState().pendingFinishes[0]!.sets[0]!.syncedAt).not.toBeNull();
+    });
+  });
 });
