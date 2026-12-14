@@ -28,7 +28,7 @@ jobs:
 
       - run: npm run typecheck
 
-      - run: npm run lint
+      - run: npx biome ci .
 
       - name: Test with coverage
         run: npx jest --coverage --forceExit --maxWorkers=2
