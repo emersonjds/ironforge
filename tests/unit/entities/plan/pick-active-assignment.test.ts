@@ -1,5 +1,5 @@
-import { pickActiveAssignment } from "@entities/plan/lib/pick-active-assignment";
 import type { AssignedPlan } from "@entities/plan";
+import { pickActiveAssignment } from "@entities/plan/lib/pick-active-assignment";
 
 function makeAssignment(overrides: Partial<AssignedPlan> & { id: string }): AssignedPlan {
   return {

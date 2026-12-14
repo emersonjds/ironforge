@@ -1,8 +1,10 @@
-import { resolveSessionExercises } from "@features/workout/lib/resolve-session-exercises";
-import type { PlanDay, PlanExercise } from "@entities/plan";
 import type { Exercise } from "@entities/exercise";
+import type { PlanDay, PlanExercise } from "@entities/plan";
+import { resolveSessionExercises } from "@features/workout/lib/resolve-session-exercises";
 
-function pe(overrides: Partial<PlanExercise> & { id: string; exerciseId: string; order: number }): PlanExercise {
+function pe(
+  overrides: Partial<PlanExercise> & { id: string; exerciseId: string; order: number },
+): PlanExercise {
   return {
     targetSets: 3,
     repRangeMin: 8,
@@ -37,7 +39,14 @@ function exercise(id: string, name: string): Exercise {
 }
 
 function planDay(exercises: PlanExercise[]): PlanDay {
-  return { id: "day-1", slotLabel: "A", slotIndex: 0, name: "Push A", targetDaysOfWeek: [], exercises };
+  return {
+    id: "day-1",
+    slotLabel: "A",
+    slotIndex: 0,
+    name: "Push A",
+    targetDaysOfWeek: [],
+    exercises,
+  };
 }
 
 describe("resolveSessionExercises", () => {

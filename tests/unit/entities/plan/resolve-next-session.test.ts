@@ -1,7 +1,9 @@
-import { resolveNextSession } from "@entities/plan/lib/resolve-next-session";
 import type { AssignedPlan, PlanDay } from "@entities/plan";
+import { resolveNextSession } from "@entities/plan/lib/resolve-next-session";
 
-function makeDay(overrides: Partial<PlanDay> & { id: string; slotIndex: number; slotLabel: string }): PlanDay {
+function makeDay(
+  overrides: Partial<PlanDay> & { id: string; slotIndex: number; slotLabel: string },
+): PlanDay {
   return {
     name: `Treino ${overrides.slotLabel}`,
     targetDaysOfWeek: [],
@@ -96,7 +98,8 @@ describe("resolveNextSession", () => {
     it("A → B", () => expect(resolveNextSession(plan, { planDayId: "d1" }).planDay.id).toBe("d2"));
     it("B → C", () => expect(resolveNextSession(plan, { planDayId: "d2" }).planDay.id).toBe("d3"));
     it("C → D", () => expect(resolveNextSession(plan, { planDayId: "d3" }).planDay.id).toBe("d4"));
-    it("D → A (reinício do ciclo)", () => expect(resolveNextSession(plan, { planDayId: "d4" }).planDay.id).toBe("d1"));
+    it("D → A (reinício do ciclo)", () =>
+      expect(resolveNextSession(plan, { planDayId: "d4" }).planDay.id).toBe("d1"));
   });
 
   describe("planDayId desconhecido / nulo", () => {
@@ -151,6 +154,57 @@ describe("resolveNextSession", () => {
       const plan = makePlan(days);
       const result = resolveNextSession(plan, { planDayId: "d1" });
       expect(result.slotLabel).toBe("Pull A");
+    });
+
+    describe("com targetDaysOfWeek (relógio congelado numa quarta-feira)", () => {
+      // 2026-01-07 é uma quarta-feira (dow 3), 15h para evitar borda de fuso.
+      const WEDNESDAY = new Date(2026, 0, 7, 15, 0, 0);
+
+      beforeEach(() => {
+        jest.useFakeTimers();
+        jest.setSystemTime(WEDNESDAY);
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it("dia alvo é hoje → estimatedDate é hoje e isToday true", () => {
+        const day = makeDay({ id: "d1", slotIndex: 0, slotLabel: "A", targetDaysOfWeek: [3] });
+        const plan = makePlan([day]);
+        const result = resolveNextSession(plan, null);
+        expect(result.isToday).toBe(true);
+        expect(result.estimatedDate.getDate()).toBe(7);
+      });
+
+      it("dia alvo ainda está por vir nesta semana → soma os dias corretos", () => {
+        const day = makeDay({ id: "d1", slotIndex: 0, slotLabel: "A", targetDaysOfWeek: [5] });
+        const plan = makePlan([day]);
+        const result = resolveNextSession(plan, null);
+        expect(result.isToday).toBe(false);
+        expect(result.estimatedDate.getDate()).toBe(9);
+      });
+
+      it("nenhum dia alvo restante nesta semana → dá a volta para o próximo (menor dia da lista)", () => {
+        const day = makeDay({ id: "d1", slotIndex: 0, slotLabel: "A", targetDaysOfWeek: [1] });
+        const plan = makePlan([day]);
+        const result = resolveNextSession(plan, null);
+        expect(result.isToday).toBe(false);
+        // Próxima segunda-feira: 7 (qua) + 5 = 12
+        expect(result.estimatedDate.getDate()).toBe(12);
+      });
+
+      it("lista de dias alvo fora de ordem → escolhe o menor dia >= hoje", () => {
+        const day = makeDay({
+          id: "d1",
+          slotIndex: 0,
+          slotLabel: "A",
+          targetDaysOfWeek: [5, 3, 1],
+        });
+        const plan = makePlan([day]);
+        const result = resolveNextSession(plan, null);
+        expect(result.isToday).toBe(true);
+      });
     });
   });
 });

@@ -1,4 +1,4 @@
-import { PlaybackSchema, ExerciseDemoSchema } from "@entities/video/schema";
+import { ExerciseDemoSchema, PlaybackSchema } from "@entities/video/schema";
 
 describe("PlaybackSchema", () => {
   it("aceita playback do tipo youtube", () => {

@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { HStack, Text, VStack } from "@ui/index";
 import { router } from "expo-router";
 import { cssInterop } from "nativewind";
-import { VStack, HStack, Text } from "@ui/index";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 import { DEV_ACCOUNTS, type DevAccount } from "../dev-accounts";
 import { useAuthStore } from "../store";
 
@@ -19,7 +19,7 @@ export function DevLoginPicker() {
   const [error, setError] = useState<string | null>(null);
   const loginWithPassword = useAuthStore((s) => s.loginWithPassword);
 
-  if (!__DEV__) return null;
+  if (!__DEV__ || DEV_ACCOUNTS.length === 0) return null;
 
   async function enterAs(account: DevAccount) {
     setLoadingId(account.id);

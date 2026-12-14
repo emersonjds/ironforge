@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { useExercises } from "./use-exercises";
 import type { Exercise } from "../schema";
+import { useExercises } from "./use-exercises";
 
 interface UseExerciseResult {
   exercise: Exercise | null;

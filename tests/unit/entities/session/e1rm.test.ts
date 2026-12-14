@@ -1,4 +1,4 @@
-import { epley1RM, brzycki1RM, estimated1RM, bestE1RM } from "@entities/session/lib/e1rm";
+import { bestE1RM, brzycki1RM, epley1RM, estimated1RM } from "@entities/session/lib/e1rm";
 
 describe("e1rm", () => {
   describe("epley1RM", () => {
@@ -22,6 +22,15 @@ describe("e1rm", () => {
   });
 
   describe("brzycki1RM", () => {
+    it("retorna 0 para peso <= 0", () => {
+      expect(brzycki1RM(0, 5)).toBe(0);
+      expect(brzycki1RM(-10, 5)).toBe(0);
+    });
+
+    it("retorna 0 para reps <= 0", () => {
+      expect(brzycki1RM(100, 0)).toBe(0);
+    });
+
     it("retorna o peso quando reps = 1", () => {
       expect(brzycki1RM(100, 1)).toBe(100);
     });
@@ -58,11 +67,7 @@ describe("e1rm", () => {
         { weight: 90, reps: 3 },
       ];
       const best = bestE1RM(sets);
-      const expected = Math.max(
-        epley1RM(100, 5),
-        epley1RM(80, 10),
-        epley1RM(90, 3),
-      );
+      const expected = Math.max(epley1RM(100, 5), epley1RM(80, 10), epley1RM(90, 3));
       expect(best).toBeCloseTo(expected, 5);
     });
   });

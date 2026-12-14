@@ -1,8 +1,8 @@
 import {
   EXERCISE_CATALOG,
+  findSwapCandidates,
   getExercise,
   getExercisesByMuscle,
-  findSwapCandidates,
 } from "@entities/exercise/catalog";
 
 describe("EXERCISE_CATALOG", () => {

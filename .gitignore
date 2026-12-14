@@ -31,15 +31,39 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
+
+# test coverage
+/coverage
 
 # generated native folders
 /ios
 /android
 
 
+# Regras de agente de IDE que não usamos (Cline, Cursor, Windsurf, OpenCode).
+# Geradas por ferramenta de estilo de resposta, não fazem parte do projeto.
+.clinerules/
+.cursor/
+.windsurf/
+.opencode/
 
+# Estado de ferramenta, não código do projeto
+.lagune/
+.github/copilot-instructions.md
 
+# claude code (local-only)
+.claude/settings.local.json
+.claude/worktrees/
+
+# Claude Code and tracker config stay local
+.claude/
+.santi
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json

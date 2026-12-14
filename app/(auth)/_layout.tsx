@@ -1,5 +1,5 @@
-import { Stack } from "expo-router";
 import { colors } from "@theme/colors";
+import { Stack } from "expo-router";
 
 export default function AuthLayout() {
   return (
@@ -12,7 +12,7 @@ export default function AuthLayout() {
       <Stack.Screen name="welcome" />
       <Stack.Screen name="sign-in" />
       <Stack.Screen name="sign-up" />
-      <Stack.Screen name="invite" />
+      <Stack.Screen name="invite/[token]" />
     </Stack>
   );
 }

@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { STORAGE_KEYS } from "@lib/storage/keys";
-import { SessionWithSetsSchema, type SessionWithSets } from "@entities/session";
 import { withoutDeleted } from "@entities/load-history";
+import { type SessionWithSets, SessionWithSetsSchema } from "@entities/session";
+import { STORAGE_KEYS } from "@lib/storage/keys";
+import { getPurgeEpoch } from "@lib/storage/user-data";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 import { persistSessionToHistory } from "./use-session-history";
 
 export type StoredSession = SessionWithSets;
 
-const LAST_SESSION_KEY = `${STORAGE_KEYS.activeSession}:last-finished`;
+const LAST_SESSION_KEY = STORAGE_KEYS.lastFinishedSession;
 
 /**
  * Valida no limite do storage com o schema v2 e descarta sets soft-deleted.
@@ -25,20 +26,23 @@ export function parseStoredSession(raw: string): StoredSession | null {
   return { ...result.data, sets: withoutDeleted(result.data.sets) };
 }
 
-export async function persistLastFinishedSession(session: StoredSession): Promise<void> {
+export async function persistLastFinishedSession(finished: StoredSession): Promise<void> {
+  const epoch = getPurgeEpoch();
+  const session: StoredSession = { ...finished, bodyweightKg: null };
   await AsyncStorage.setItem(LAST_SESSION_KEY, JSON.stringify(session));
-  await persistSessionToHistory(session);
+  await persistSessionToHistory(session, epoch);
 }
 
 /** Atualiza o comentário (notes) da última sessão concluída, no storage e no histórico. */
 export async function updateLastFinishedSessionNotes(notes: string): Promise<void> {
+  const epoch = getPurgeEpoch();
   const raw = await AsyncStorage.getItem(LAST_SESSION_KEY);
-  if (!raw) return;
+  if (!raw || epoch !== getPurgeEpoch()) return;
   const session = parseStoredSession(raw);
   if (!session) return;
-  const updated: StoredSession = { ...session, notes: notes.trim() || null };
+  const updated: StoredSession = { ...session, bodyweightKg: null, notes: notes.trim() || null };
   await AsyncStorage.setItem(LAST_SESSION_KEY, JSON.stringify(updated));
-  await persistSessionToHistory(updated);
+  await persistSessionToHistory(updated, epoch);
 }
 
 export function useLastFinishedSession(): StoredSession | null {

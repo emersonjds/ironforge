@@ -1,47 +1,83 @@
-import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StatusBar, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { cssInterop } from "nativewind";
-import { router, useFocusEffect } from "expo-router";
-import { VStack, HStack, Text } from "@ui/index";
-import { colors } from "@theme/colors";
-import { NumericKeypadSheet, type KeypadValues } from "@features/workout/components/numeric-keypad-sheet";
-import { RestTimerBar } from "@features/workout/components/rest-timer-bar";
-import { useActiveSessionStore } from "@features/workout/store";
 import { useExercise } from "@entities/exercise";
-import { suggestNextSet } from "@features/workout/lib/progression";
-import { bestE1RM } from "@features/workout/lib/e1rm";
-import { detectPRs } from "@features/workout/lib/pr-detection";
+import {
+  useLoadHistoryStore,
+  useRemoteLoadHistory,
+  useSuggestNextSet,
+} from "@entities/load-history";
+import { useAuthStore } from "@features/auth/store";
+import {
+  type KeypadValues,
+  NumericKeypadSheet,
+} from "@features/workout/components/numeric-keypad-sheet";
+import { RestTimerBar } from "@features/workout/components/rest-timer-bar";
 import { SetRow } from "@features/workout/components/set-row";
+import { persistLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
 import { useRestTimer } from "@features/workout/hooks/use-rest-timer";
 import { useSessionTimer } from "@features/workout/hooks/use-session-timer";
-import { persistLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
-import { formatDuration } from "@lib/utils/format";
+import { useWeekVolumeMultiplier } from "@features/workout/hooks/use-week-volume-multiplier";
+import { bestE1RM } from "@features/workout/lib/e1rm";
+import { detectPRs } from "@features/workout/lib/pr-detection";
+import { useActiveSessionStore } from "@features/workout/store";
 import { haptics } from "@lib/haptics";
-import { useAuthStore } from "@features/auth/store";
-import { useSuggestNextSet } from "@entities/load-history";
+import { formatDuration } from "@lib/utils/format";
+import { colors } from "@theme/colors";
+import { HStack, Text, VStack } from "@ui/index";
+import { router, useFocusEffect } from "expo-router";
+import { cssInterop } from "nativewind";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { PlanExercise } from "@/types/domain";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
 cssInterop(ScrollView, { className: "style" });
 
+export const PENDING_SETS_NOTICE_DELAY_MS = 3000;
+const NO_EXTERNAL_LOAD: string[] = ["bodyweight", "band"];
+
 export function WorkoutLoggerScreen() {
   const session = useActiveSessionStore((s) => s.session);
   const planDay = useActiveSessionStore((s) => s.planDay);
   const currentIdx = useActiveSessionStore((s) => s.currentExerciseIndex);
   const logSet = useActiveSessionStore((s) => s.logSet);
+  const editSet = useActiveSessionStore((s) => s.editSet);
+  const deleteSet = useActiveSessionStore((s) => s.deleteSet);
   const nextExercise = useActiveSessionStore((s) => s.nextExercise);
   const prevExercise = useActiveSessionStore((s) => s.prevExercise);
   const endSession = useActiveSessionStore((s) => s.endSession);
   const cancelSession = useActiveSessionStore((s) => s.cancelSession);
   const setsForExercise = useActiveSessionStore((s) => s.setsForExercise);
+  const pendingSets = useActiveSessionStore(
+    (s) => s.session?.sets.filter((setLog) => setLog.syncedAt === null).length ?? 0,
+  );
+  const hasPendingSets = pendingSets > 0;
+  const [pendingNoticeVisible, setPendingNoticeVisible] = useState(false);
+  useEffect(() => {
+    if (!hasPendingSets) {
+      setPendingNoticeVisible(false);
+      return;
+    }
+    const timer = setTimeout(() => setPendingNoticeVisible(true), PENDING_SETS_NOTICE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [hasPendingSets]);
   const clearPendingAction = useActiveSessionStore((s) => s.clearPendingAction);
 
-  const athleteId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
+  const signedInId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
+  const athleteId = session?.athleteId ?? signedInId;
   const elapsed = useSessionTimer(session?.startedAt ?? null);
   const timer = useRestTimer();
+  const insets = useSafeAreaInsets();
   const [keypadVisible, setKeypadVisible] = useState(false);
+  const [editingSetId, setEditingSetId] = useState<string | null>(null);
   const [lastPRMessage, setLastPRMessage] = useState<string | null>(null);
 
   const planExercise: PlanExercise | undefined = planDay?.exercises[currentIdx];
@@ -63,38 +99,64 @@ export function WorkoutLoggerScreen() {
 
   const doneSets = planExercise ? setsForExercise(planExercise.id) : [];
 
-  const suggestion = useMemo(() => {
-    if (!planExercise || !exercise) return null;
-    return suggestNextSet({
-      lastSets: doneSets.map((s) => ({ weight: s.weight, reps: s.reps, rir: s.rir })),
-      repRangeMin: planExercise.repRangeMin,
-      repRangeMax: planExercise.repRangeMax,
-      targetRir: planExercise.targetRir,
-      pattern: exercise.movementPattern,
-    });
-  }, [planExercise, exercise, doneSets]);
-
   // Historical suggestion from LoadHistory (cross-session, persisted)
   const activeExerciseId = planExercise?.exerciseId ?? "";
   const activeMovementPattern = exercise?.movementPattern ?? "push_h";
   const activePlanExercise = planExercise ?? {
-    id: "", exerciseId: "", order: 0, targetSets: 1,
-    repRangeMin: 1, repRangeMax: 12, restSeconds: 90, targetRir: 2,
-    isSupersetWith: null, coachNote: null,
+    id: "",
+    exerciseId: "",
+    order: 0,
+    targetSets: 1,
+    repRangeMin: 1,
+    repRangeMax: 12,
+    restSeconds: 90,
+    targetRir: 2,
+    isSupersetWith: null,
+    coachNote: null,
   };
+  const localEntries = useLoadHistoryStore(
+    (state) => state.entries[`${athleteId}:${activeExerciseId}`],
+  );
+  const localPreviousSets = useLoadHistoryStore
+    .getState()
+    .getPreviousSessionEntries(athleteId, activeExerciseId, session?.id ?? "");
+  const needsRemoteHistory =
+    Boolean(activeExerciseId) && localEntries !== undefined && !localPreviousSets.length;
+  const remoteHistory = useRemoteLoadHistory(
+    needsRemoteHistory ? [activeExerciseId] : [],
+    session?.id ?? "",
+  );
+  const remotePreviousSets = remoteHistory.previousSets[activeExerciseId] ?? [];
+  const volumeMultiplier = useWeekVolumeMultiplier(planDay?.id);
   const historicalSuggestion = useSuggestNextSet({
     athleteId,
     exerciseId: activeExerciseId,
     planExercise: activePlanExercise,
     movementPattern: activeMovementPattern,
+    equipment: exercise?.equipment ?? "barbell",
+    volumeMultiplier,
+    fallbackEntries: remotePreviousSets,
+    fallbackLoading: remoteHistory.isLoading,
+    sessionId: session?.id ?? "",
   });
+  const previousSessionSets = (
+    localPreviousSets.length ? localPreviousSets : remotePreviousSets
+  ).sort((first, second) => first.performedAt.localeCompare(second.performedAt));
+  const lastDoneSet = doneSets.at(-1);
+  const prefill = lastDoneSet
+    ? { weight: lastDoneSet.weight, reps: lastDoneSet.reps }
+    : historicalSuggestion && historicalSuggestion.reason !== "first_time"
+      ? historicalSuggestion
+      : null;
 
   if (!session || !planDay || !planExercise) {
     return (
       <View className="flex-1 bg-bg items-center justify-center">
         <Text variant="title">Nenhuma sessão ativa</Text>
         <Pressable onPress={() => router.dismiss()} className="mt-4">
-          <Text variant="bodySmall" className="text-text-accent">voltar para home</Text>
+          <Text variant="bodySmall" className="text-text-accent">
+            voltar para home
+          </Text>
         </Pressable>
       </View>
     );
@@ -114,17 +176,61 @@ export function WorkoutLoggerScreen() {
 
   const totalSets = planExercise.targetSets;
   const totalExercises = planDay.exercises.length;
-  const activeSetIndex = doneSets.length + 1;
+  const activeSetIndex = Math.max(0, ...doneSets.map((set) => set.setIndex)) + 1;
   const isLastSet = doneSets.length >= totalSets;
   const isLastExercise = currentIdx === totalExercises - 1;
+  const hydratingHistory = !doneSets.length && historicalSuggestion === null;
+  const canOneTap =
+    !hydratingHistory &&
+    prefill !== null &&
+    (prefill.weight > 0 || NO_EXTERNAL_LOAD.includes(exercise.equipment));
+  const prefillLoad = prefill && prefill.weight > 0 ? prefill.weight : undefined;
+  const hint = !doneSets.length ? (historicalSuggestion?.note ?? null) : null;
+  const editingSet = doneSets.find((set) => set.id === editingSetId) ?? null;
 
   function handleOpenKeypad() {
     if (isLastSet) return;
     setKeypadVisible(true);
   }
 
+  function handleLogPrefill() {
+    if (prefill) handleConfirmSet({ kg: prefill.weight, reps: prefill.reps, rir: null });
+  }
+
+  function closeKeypad() {
+    setKeypadVisible(false);
+    setEditingSetId(null);
+  }
+
+  function openEdit(setId: string) {
+    setEditingSetId(setId);
+    setKeypadVisible(true);
+  }
+
+  function handleEditSet(values: KeypadValues) {
+    if (editingSetId)
+      editSet(editingSetId, { weight: values.kg, reps: values.reps, rir: values.rir });
+    haptics.setLogged();
+    closeKeypad();
+  }
+
+  function confirmDelete(setId: string, setNumber: number) {
+    Alert.alert(`Excluir a série ${setNumber}?`, undefined, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Excluir",
+        style: "destructive",
+        onPress: () => {
+          deleteSet(setId);
+          closeKeypad();
+        },
+      },
+    ]);
+  }
+
   function handleConfirmSet(values: KeypadValues) {
     if (!planExercise || !exercise) return;
+    if (setsForExercise(planExercise.id).length > doneSets.length) return;
     setKeypadVisible(false);
     const logged = logSet({
       planExerciseId: planExercise.id,
@@ -191,12 +297,9 @@ export function WorkoutLoggerScreen() {
     );
   }
 
-  const previousHistorySummary = doneSets
-    .map((s) => `${s.weight}×${s.reps}`)
-    .join(", ") || "—";
+  const previousHistorySummary = doneSets.map((s) => `${s.weight}×${s.reps}`).join(", ") || "—";
 
   const sessionBestE1RM = bestE1RM(doneSets.map((s) => ({ weight: s.weight, reps: s.reps })));
-  const insets = useSafeAreaInsets();
 
   // iOS: insets.top já inclui status bar + notch/Dynamic Island
   // Android: StatusBar.currentHeight cobre a barra de status
@@ -205,7 +308,6 @@ export function WorkoutLoggerScreen() {
 
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: topPad }}>
-
       {/* ── Navbar ─────────────────────────────────── */}
       <View className="px-4 pb-3 border-b border-border-subtle">
         <HStack justify="between" align="center" className="h-14">
@@ -242,6 +344,11 @@ export function WorkoutLoggerScreen() {
             {planDay.name}
           </Text>
         </HStack>
+        {pendingNoticeVisible && hasPendingSets && (
+          <Text accessibilityLiveRegion="polite" className="mt-1 text-2xs text-text-tertiary">
+            {pendingSets} {pendingSets === 1 ? "série" : "séries"} aguardando conexão
+          </Text>
+        )}
       </View>
 
       {/* ── Conteúdo scrollável ─────────────────────── */}
@@ -261,7 +368,9 @@ export function WorkoutLoggerScreen() {
 
           <VStack space={2}>
             <HStack space={2} align="center">
-              <Text variant="title" className="text-text-primary flex-1">{exercise.name}</Text>
+              <Text variant="title" className="text-text-primary flex-1">
+                {exercise.name}
+              </Text>
               <Pressable
                 onPress={() =>
                   router.push({
@@ -300,44 +409,68 @@ export function WorkoutLoggerScreen() {
             </HStack>
           </VStack>
 
+          {hint ? (
+            <Text
+              accessibilityRole="text"
+              accessibilityLiveRegion="polite"
+              className="text-xs text-text-secondary"
+            >
+              {hint}
+            </Text>
+          ) : null}
+
           {previousHistorySummary !== "—" ? (
             <View className="flex-row items-center gap-3 px-4 py-3 rounded-lg bg-bg-sunken border border-border-subtle">
               <Text className="text-2xs text-text-tertiary uppercase tracking-widest">Sessão:</Text>
-              <Text className="text-xs font-mono text-text-secondary flex-1">{previousHistorySummary}</Text>
+              <Text className="text-xs font-mono text-text-secondary flex-1">
+                {previousHistorySummary}
+              </Text>
             </View>
           ) : null}
 
           <VStack space={3}>
             <HStack className="px-3 pb-2">
-              <Text variant="label" className="w-8">#</Text>
-              <Text variant="label" className="w-24">anterior</Text>
+              <Text variant="label" className="w-8">
+                #
+              </Text>
+              <Text variant="label" className="w-24">
+                anterior
+              </Text>
               <View className="flex-1 flex-row justify-center gap-3">
-                <Text variant="label" className="w-16 text-center">kg</Text>
-                <Text variant="label" className="w-12 text-center">reps</Text>
-                <Text variant="label" className="w-10 text-center">rir</Text>
+                <Text variant="label" className="w-16 text-center">
+                  kg
+                </Text>
+                <Text variant="label" className="w-12 text-center">
+                  reps
+                </Text>
+                <Text variant="label" className="w-10 text-center">
+                  rir
+                </Text>
               </View>
               <View className="w-6" />
             </HStack>
 
             {Array.from({ length: totalSets }).map((_, i) => {
-              const setNumber = i + 1;
               const done = doneSets[i];
-              const status = done
-                ? "done"
-                : setNumber === doneSets.length + 1
-                  ? "active"
-                  : "pending";
+              const setNumber = done ? done.setIndex : activeSetIndex + i - doneSets.length;
+              const status = done ? "done" : setNumber === activeSetIndex ? "active" : "pending";
               return (
                 <SetRow
                   key={setNumber}
                   index={setNumber}
                   status={status}
-                  previous={done ? { weight: done.weight, reps: done.reps } : null}
-                  weight={done?.weight}
-                  reps={done?.reps}
+                  previous={previousSessionSets[i] ?? null}
+                  weight={
+                    done ? done.weight : status === "active" && canOneTap ? prefillLoad : undefined
+                  }
+                  reps={
+                    done ? done.reps : status === "active" && canOneTap ? prefill?.reps : undefined
+                  }
                   rir={done?.rir}
                   targetReps={`${planExercise.repRangeMin}-${planExercise.repRangeMax}`}
-                  onPress={handleOpenKeypad}
+                  onPress={done ? () => openEdit(done.id) : handleOpenKeypad}
+                  onLog={canOneTap ? handleLogPrefill : undefined}
+                  onDelete={done ? () => confirmDelete(done.id, setNumber) : undefined}
                 />
               );
             })}
@@ -388,31 +521,55 @@ export function WorkoutLoggerScreen() {
                   accessibilityLabel="Finalizar treino"
                   className="flex-[2] h-14 rounded-xl bg-forest-500 items-center justify-center active:opacity-80"
                 >
-                  <Text className="text-white font-bold uppercase tracking-wider text-base">✓ finalizar</Text>
+                  <Text className="text-white font-bold uppercase tracking-wider text-base">
+                    ✓ finalizar
+                  </Text>
                 </Pressable>
               ) : (
                 <Pressable
-                  onPress={() => { nextExercise(); timer.stop(); setLastPRMessage(null); }}
+                  onPress={() => {
+                    nextExercise();
+                    timer.stop();
+                    setLastPRMessage(null);
+                  }}
                   accessibilityLabel="Próximo exercício"
                   className="flex-[2] h-14 rounded-xl bg-forest-500 items-center justify-center active:opacity-80"
                 >
-                  <Text className="text-white font-bold uppercase tracking-wider text-base">próximo ►</Text>
+                  <Text className="text-white font-bold uppercase tracking-wider text-base">
+                    próximo ►
+                  </Text>
                 </Pressable>
               )}
             </HStack>
           </VStack>
         ) : (
           <Pressable
-            onPress={handleOpenKeypad}
-            accessibilityLabel={`Registrar série ${activeSetIndex}`}
+            onPress={canOneTap ? handleLogPrefill : handleOpenKeypad}
+            onLongPress={handleOpenKeypad}
+            accessibilityRole="button"
+            accessibilityLabel={
+              canOneTap && prefill
+                ? `Registrar série ${activeSetIndex}: ${prefillLoad ? `${formatKg(prefillLoad)} quilos, ` : ""}${prefill.reps} repetições`
+                : hydratingHistory
+                  ? `Registrar série ${activeSetIndex}`
+                  : `Definir carga da série ${activeSetIndex}`
+            }
+            accessibilityHint="Toque duas vezes para registrar. Mantenha pressionado para editar."
             className="h-16 rounded-xl bg-forest-500 items-center justify-center flex-row gap-3 active:opacity-80"
           >
             <Text className="text-white font-bold uppercase tracking-wider text-base">
-              ✓ REGISTRAR SÉRIE {activeSetIndex}
+              {canOneTap || hydratingHistory
+                ? `✓ REGISTRAR SÉRIE ${activeSetIndex}`
+                : "DEFINIR CARGA"}
             </Text>
-            {suggestion ? (
+            {canOneTap && prefill ? (
               <Text className="text-forest-100/70 text-sm font-medium">
-                {suggestion.weight > 0 ? `${formatKg(suggestion.weight)}kg×` : ""}{suggestion.reps}
+                {prefillLoad ? `${formatKg(prefillLoad)}kg×` : ""}
+                {prefill.reps}
+              </Text>
+            ) : hydratingHistory ? (
+              <Text className="text-forest-100/70 text-sm font-medium">
+                {planExercise.repRangeMin}-{planExercise.repRangeMax}
               </Text>
             ) : null}
           </Pressable>
@@ -421,19 +578,27 @@ export function WorkoutLoggerScreen() {
 
       <NumericKeypadSheet
         visible={keypadVisible}
-        initial={{
-          kg: suggestion?.weight ?? 0,
-          reps: suggestion?.reps ?? planExercise.repRangeMin,
-          rir: planExercise.targetRir,
-        }}
+        initial={
+          editingSet
+            ? { kg: editingSet.weight, reps: editingSet.reps, rir: editingSet.rir }
+            : {
+                kg: prefill?.weight ?? 0,
+                reps: prefill?.reps ?? planExercise.repRangeMin,
+                rir: planExercise.targetRir,
+              }
+        }
         previous={
           doneSets.length
-            ? (() => { const last = doneSets[doneSets.length - 1]!; return { kg: last.weight, reps: last.reps, rir: last.rir }; })()
+            ? (() => {
+                const last = doneSets[doneSets.length - 1]!;
+                return { kg: last.weight, reps: last.reps, rir: last.rir };
+              })()
             : null
         }
         suggestion={historicalSuggestion}
-        onClose={() => setKeypadVisible(false)}
-        onConfirm={handleConfirmSet}
+        onClose={closeKeypad}
+        onConfirm={editingSet ? handleEditSet : handleConfirmSet}
+        onDelete={editingSet ? () => confirmDelete(editingSet.id, editingSet.setIndex) : undefined}
       />
     </View>
   );

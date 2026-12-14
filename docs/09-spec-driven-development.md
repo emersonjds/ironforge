@@ -3,9 +3,11 @@
 > Regra central: **nenhuma linha de código sem spec.** A spec vive nos docs; o código a implementa; o PR prova que cumpre. Vale igual para humanos e agentes de IA.
 
 ## 1. Por que SDD aqui
+
 Projeto multi-agente e multi-superfície (mobile + web + domínio compartilhado). Sem spec, cada agente/dev diverge e o produto vira colcha de retalhos. A spec é o **contrato** que os 4 agentes usam para se coordenar e que protege a simplicidade e a performance (que são features, ver `05`).
 
 ## 2. Hierarquia de specs (fonte de verdade)
+
 ```
 05 vision        → por quê / posicionamento / princípios
 06 PRD           → o quê + prioridade (P0/P1/P2) + lado (web/mobile)
@@ -19,6 +21,7 @@ memories/golden-rules.md → regras INVIOLÁVEIS
 Doc desatualizado é bug: mudou decisão → atualize o doc/spec **no mesmo PR**.
 
 ## 3. O loop SDD (toda mudança segue isto)
+
 0. **Entender** — ler a visão + a parte relevante do PRD + modelo de dados.
 1. **Especificar** — criar/atualizar `docs/specs/<feature>.md` a partir do `_TEMPLATE.md`: decisão, dados, telas, critérios de aceite, fora-de-escopo, perguntas abertas.
 2. **Revisar com o agente certo** — domínio→`bodybuilding-coach`; fluxo/tela→`mobile-ui-ux-designer`; arquitetura/dados→`mobile-dev-expert`; prioridade/conflito→`fitness-market-product-owner`. (Por padrão agentes **analisam/recomendam**, não editam.)
@@ -28,6 +31,7 @@ Doc desatualizado é bug: mudou decisão → atualize o doc/spec **no mesmo PR**
 6. **PR** — pequeno, focado, com link pra spec. Ver §5.
 
 ## 4. Como os agentes de IA trabalham
+
 - Invoque o **especialista do domínio certo**; não decida fora do seu domínio.
 - **Coordenação é pelos docs**, não por suposição. Saída de um agente que afeta outro vira **handoff escrito** → reconciliado pelo PO.
 - Agentes **não editam código sem spec aprovada**. Análise é o default; implementação é etapa separada e explícita.
@@ -35,6 +39,7 @@ Doc desatualizado é bug: mudou decisão → atualize o doc/spec **no mesmo PR**
 - Ações difíceis de reverter ou externas (criar repo, instalar deps, push, deploy) → **confirmar com o humano** antes.
 
 ## 5. Git flow (best practices)
+
 - **Trunk-based com branches curtas.** `master` é a verdade. **Nunca** commitar trabalho de feature direto em `master` — crie branch.
 - **Nomes de branch:** `feat/<escopo>`, `fix/<escopo>`, `docs/<escopo>`, `refactor/<escopo>`, `chore/<escopo>`. Ex.: `feat/load-history`, `docs/sdd`.
 - **Conventional Commits** (o repo já usa): `tipo(escopo): descrição`. Tipos: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `perf`, `style`. Escopo = feature/área (`feat(workout): …`). Descrição no imperativo (pode ser PT). **1 commit = 1 ideia coesa.**
@@ -43,6 +48,7 @@ Doc desatualizado é bug: mudou decisão → atualize o doc/spec **no mesmo PR**
 - **Review:** todo PR passa por review (humano ou agente). Use `/code-review` ou `/review`.
 
 ## 6. Definition of Done
+
 - [ ] Spec atualizada e **critérios de aceite cumpridos**.
 - [ ] Lógica pura testada; sem `any`; **Zod como fonte**.
 - [ ] Camadas respeitadas (`08`), golden-rules ok, **acessibilidade** ok, estados loading/erro/empty.
@@ -51,6 +57,7 @@ Doc desatualizado é bug: mudou decisão → atualize o doc/spec **no mesmo PR**
 - [ ] PR pequeno, com link pra spec e como-testar.
 
 ## 7. Anti-padrões (não faça)
+
 - Codar sem spec; "documento depois".
 - Agente decidir fora do domínio sem handoff escrito.
 - PR gigante misturando várias features.

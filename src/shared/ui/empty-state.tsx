@@ -1,8 +1,8 @@
-import { View } from "react-native";
 import { cssInterop } from "nativewind";
-import { Text } from "./text";
+import { View } from "react-native";
 import { Button } from "./button";
 import { VStack } from "./stack";
+import { Text } from "./text";
 
 cssInterop(View, { className: "style" });
 
@@ -14,13 +14,7 @@ export interface EmptyStateProps {
   icon?: React.ReactNode;
 }
 
-export function EmptyState({
-  title,
-  description,
-  actionLabel,
-  onAction,
-  icon,
-}: EmptyStateProps) {
+export function EmptyState({ title, description, actionLabel, onAction, icon }: EmptyStateProps) {
   return (
     <VStack space={3} align="center" justify="center" className="py-16 px-8">
       {icon ? (
@@ -34,7 +28,10 @@ export function EmptyState({
         {title}
       </Text>
       {description ? (
-        <Text variant="bodySmall" className="text-center max-w-xs leading-relaxed text-text-tertiary">
+        <Text
+          variant="bodySmall"
+          className="text-center max-w-xs leading-relaxed text-text-tertiary"
+        >
           {description}
         </Text>
       ) : null}

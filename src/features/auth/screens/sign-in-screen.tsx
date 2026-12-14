@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Button, HStack, Input, Logo, Screen, Text, VStack } from "@ui/index";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { cssInterop } from "nativewind";
-import { Screen, VStack, HStack, Text, Button, Input, Logo } from "@ui/index";
-import { useAuthStore } from "../store";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { DevLoginPicker } from "../components/dev-login-picker";
+import { useAuthStore } from "../store";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -23,7 +23,7 @@ export function SignInScreen() {
     setError(null);
     try {
       await loginWithPassword(email, password, role);
-      router.replace(role === "coach" ? "/(coach)" : "/(app)");
+      router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível entrar agora.");
     } finally {

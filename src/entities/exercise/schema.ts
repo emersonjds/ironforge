@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { MuscleSchema, EquipmentSchema, MovementPatternSchema, MuscleEmphasisSchema, ExperienceSchema } from "@/types/enums";
+import {
+  EquipmentSchema,
+  ExperienceSchema,
+  MovementPatternSchema,
+  MuscleEmphasisSchema,
+  MuscleSchema,
+} from "@/types/enums";
 
 export const ExerciseSchema = z.object({
   id: z.string(),

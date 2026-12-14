@@ -24,9 +24,7 @@ export function sessionTotalVolume(sets: readonly SetLog[]): number {
 
 export function sessionDurationSeconds(startedAt: string, endedAt: string | null): number {
   if (!endedAt) return 0;
-  return Math.floor(
-    (new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000,
-  );
+  return Math.floor((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000);
 }
 
 export function sessionTopSetPerExercise(sets: readonly SetLog[]): Map<string, SetLog> {

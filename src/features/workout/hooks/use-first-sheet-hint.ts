@@ -1,13 +1,7 @@
-import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@lib/storage/keys";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 
-/**
- * ponytail: flag única "já abriu algum sheet de exercício" no lugar da
- * store completa de vídeos assistidos por exerciseId/videoId (spec v1 §4.1).
- * Cobre a mesma regra pedida aqui — a dica de descoberta some depois do
- * primeiro sheet — sem construir infraestrutura que nada mais no app usa.
- */
 export function useFirstSheetHint(): { showHint: boolean; dismissHint: () => void } {
   const [showHint, setShowHint] = useState(false);
 

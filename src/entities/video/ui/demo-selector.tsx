@@ -1,8 +1,8 @@
-import { Pressable, View } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import { HStack, Text } from "@ui/index";
+import { Image } from "expo-image";
 import { cssInterop } from "nativewind";
-import { Text, HStack } from "@ui/index";
+import { Pressable, View } from "react-native";
 import type { ExerciseDemo } from "../schema";
 
 cssInterop(Pressable, { className: "style" });
@@ -24,7 +24,9 @@ export function DemoSelector({ demos, activeIndex, onSelect }: DemoSelectorProps
 
   return (
     <View>
-      <Text variant="label" className="mb-2">Outras demonstrações</Text>
+      <Text variant="label" className="mb-2">
+        Outras demonstrações
+      </Text>
       <HStack space={2} className="flex-wrap">
         {demos.map((demo, index) => {
           const selected = index === activeIndex;
@@ -46,7 +48,11 @@ export function DemoSelector({ demos, activeIndex, onSelect }: DemoSelectorProps
             >
               <View className="w-24 h-14 bg-bg-sunken items-center justify-center">
                 {thumbnailUrl ? (
-                  <Image source={{ uri: thumbnailUrl }} style={{ width: 96, height: 56 }} contentFit="cover" />
+                  <Image
+                    source={{ uri: thumbnailUrl }}
+                    style={{ width: 96, height: 56 }}
+                    contentFit="cover"
+                  />
                 ) : (
                   <Ionicons name="videocam-off-outline" size={16} color="#9CA3AF" />
                 )}

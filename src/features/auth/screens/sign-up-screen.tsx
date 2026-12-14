@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { inviteErrorMessage, useInvitePreview } from "@entities/invite";
+import { Button, HStack, Input, Logo, Screen, Text, VStack } from "@ui/index";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { cssInterop } from "nativewind";
-import { Screen, VStack, HStack, Text, Button, Input, Logo } from "@ui/index";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { PasswordStrengthBar } from "../components/password-strength-bar";
 import { useAuthStore } from "../store";
 
@@ -10,46 +11,75 @@ cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
 
 export function SignUpScreen() {
+  const { role: roleParam, inviteToken } = useLocalSearchParams<{
+    role?: string;
+    inviteToken?: string;
+  }>();
+  const invitedEmail = useInvitePreview(inviteToken).data?.athleteEmail;
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [typedEmail, setEmail] = useState("");
+  const email = invitedEmail ?? typedEmail;
+  const trimmedName = name.trim();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const signIn = useAuthStore((s) => s.signIn);
-  const { role: roleParam } = useLocalSearchParams<{ role?: string }>();
+  const signUpWithInvite = useAuthStore((s) => s.signUpWithInvite);
   const role = roleParam === "coach" ? "coach" : "athlete";
 
-  const canSubmit = !!name && !!email && password.length >= 8 && !loading;
+  const canSignUp = __DEV__ || !!inviteToken;
+  const canSubmit =
+    canSignUp && trimmedName.length >= 2 && !!email && password.length >= 10 && !loading;
+  const submitLabel = loading ? "Criando conta..." : "CRIAR CONTA";
 
   async function handleSignUp() {
+    if (inviteToken) {
+      setLoading(true);
+      setError(null);
+      try {
+        await signUpWithInvite({ email, password, displayName: trimmedName, inviteToken });
+        router.replace("/");
+      } catch (signUpError) {
+        setError(inviteErrorMessage(signUpError));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    if (!__DEV__) return;
     setLoading(true);
     setError(null);
     // TODO: signup real via features/auth/api.ts
-    await new Promise((r) => setTimeout(r, 500));
-    signIn(
-      {
-        id: "mock-user-id",
-        email,
-        displayName: name,
-        avatarUrl: null,
-        createdAt: new Date().toISOString(),
-      },
-      "mock-token",
-      {
-        userId: "mock-user-id",
-        coachId: null,
-        goal: "hypertrophy",
-        experienceLevel: "intermediate",
-        unitSystem: "kg",
-        bodyweightKg: null,
-        restrictions: [],
-        videoPerformerPref: "any",
-        onboardingCompleted: false,
-      },
-      role,
-    );
-    setLoading(false);
-    router.replace(role === "coach" ? "/(coach)" : "/(onboarding)/goal");
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await signIn(
+        {
+          id: "mock-user-id",
+          email,
+          displayName: name,
+          avatarUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+        { accessToken: "mock-token", refreshToken: "mock-refresh-token" },
+        {
+          userId: "mock-user-id",
+          coachId: null,
+          goal: "hypertrophy",
+          experienceLevel: "intermediate",
+          unitSystem: "kg",
+          bodyweightKg: null,
+          restrictions: [],
+          videoPerformerPref: "any",
+          onboardingCompleted: false,
+        },
+        role,
+      );
+      router.replace("/");
+    } catch {
+      setError("Não foi possível criar a conta agora.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -97,6 +127,7 @@ export function SignUpScreen() {
               textContentType="emailAddress"
               returnKeyType="next"
               value={email}
+              editable={!invitedEmail}
               onChangeText={setEmail}
             />
             <VStack space={2}>
@@ -107,7 +138,7 @@ export function SignUpScreen() {
                 autoComplete="new-password"
                 textContentType="newPassword"
                 returnKeyType="done"
-                hint={password.length === 0 ? "mínimo 8 caracteres" : undefined}
+                hint={password.length === 0 ? "mínimo 10 caracteres" : undefined}
                 value={password}
                 onChangeText={setPassword}
               />
@@ -125,7 +156,7 @@ export function SignUpScreen() {
           ) : null}
 
           <Button
-            label={loading ? "Criando conta..." : "CRIAR CONTA"}
+            label={canSignUp ? submitLabel : "EM BREVE"}
             variant="solid"
             size="xl"
             fullWidth

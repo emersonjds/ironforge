@@ -4,10 +4,10 @@
  * aguardam migração completa na Fase B.
  */
 import {
-  sessionTotalVolume as _sessionTotalVolume,
+  deltaVsPrevious as _deltaVsPrevious,
   sessionDurationSeconds as _sessionDurationSeconds,
   sessionTopSetPerExercise as _sessionTopSetPerExercise,
-  deltaVsPrevious as _deltaVsPrevious,
+  sessionTotalVolume as _sessionTotalVolume,
 } from "@entities/session/lib/session-stats";
 import type { SetLog } from "@/types/domain";
 
@@ -45,7 +45,9 @@ export function deltaVsPrevious(opts: {
   planExerciseId: string;
 }) {
   return _deltaVsPrevious({
-    currentSets: opts.currentSets,
+    currentSets: opts.currentSets
+      .filter((set) => set.planExerciseId === opts.planExerciseId)
+      .map((set) => ({ ...set, exerciseId: opts.planExerciseId })),
     previousSets: opts.previousSets,
     exerciseId: opts.planExerciseId,
   });

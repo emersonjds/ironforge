@@ -1,11 +1,13 @@
-import type { MovementPattern } from "@/types/enums";
+import type { Equipment, MovementPattern, SetType } from "@/types/enums";
 
 export type ProgressionReason =
   | "first_time"
+  | "deload_week"
+  | "decrease"
   | "increase_weight"
-  | "increase_reps"
-  | "hold"
-  | "deload";
+  | "range_closed"
+  | "hold_hard"
+  | "increase_reps";
 
 export interface ProgressionSuggestion {
   weight: number;
@@ -17,63 +19,77 @@ export interface PreviousSet {
   weight: number;
   reps: number;
   rir: number | null;
+  setType: SetType;
 }
 
-const UPPER_PATTERNS: MovementPattern[] = [
-  "push_h",
-  "push_v",
-  "pull_h",
-  "pull_v",
-  "isolation",
-];
+export const PROGRESSION_HINTS: Record<ProgressionReason, string> = {
+  first_time: "Primeira vez: ache sua carga",
+  deload_week: "Semana leve: mantenha a carga",
+  decrease: "-{step} kg: reps abaixo da faixa",
+  increase_weight: "+{step} kg: você fechou a faixa",
+  range_closed: "Faixa fechada: fale com seu treinador",
+  hold_hard: "Mantenha: ainda está pesado",
+  increase_reps: "Mesma carga, tente +1 rep",
+};
 
-export function isUpperBody(pattern: MovementPattern): boolean {
-  return UPPER_PATTERNS.includes(pattern);
-}
+export const progressionHint = (reason: ProgressionReason, step: number): string =>
+  PROGRESSION_HINTS[reason].replace("{step}", String(step).replace(".", ","));
 
-export function weightIncrement(pattern: MovementPattern): number {
-  return isUpperBody(pattern) ? 2.5 : 5;
-}
+const LOWER_BODY: MovementPattern[] = ["squat", "hinge", "lunge"];
+const PLATE_LOADED: Equipment[] = ["barbell", "smith", "machine"];
+const STEP_KG: Partial<Record<Equipment, number>> = { dumbbell: 2, kettlebell: 4 };
+const NO_EXTERNAL_LOAD: Equipment[] = ["bodyweight", "band"];
 
-export function suggestNextSet(opts: {
+export const loadStep = (equipment: Equipment, pattern: MovementPattern): number =>
+  PLATE_LOADED.includes(equipment) && LOWER_BODY.includes(pattern)
+    ? 5
+    : (STEP_KG[equipment] ?? 2.5);
+
+export const suggestNextSet = ({
+  lastSets,
+  repRangeMin,
+  repRangeMax,
+  targetRir,
+  equipment,
+  pattern,
+  volumeMultiplier = 1,
+}: {
   lastSets: readonly PreviousSet[];
   repRangeMin: number;
   repRangeMax: number;
   targetRir: number;
+  equipment: Equipment;
   pattern: MovementPattern;
-}): ProgressionSuggestion {
-  const { lastSets, repRangeMin, repRangeMax, targetRir, pattern } = opts;
-  const working = lastSets.filter((s) => s.reps > 0);
+  volumeMultiplier?: number;
+}): ProgressionSuggestion => {
+  const workingSets = lastSets.filter((set) => set.setType === "working");
+  if (!workingSets.length) return { weight: 0, reps: repRangeMin, reason: "first_time" };
 
-  if (!working.length) {
+  const topWeight = Math.max(...workingSets.map((set) => set.weight));
+  const noExternalLoad = NO_EXTERNAL_LOAD.includes(equipment);
+  if (topWeight <= 0 && !noExternalLoad)
     return { weight: 0, reps: repRangeMin, reason: "first_time" };
+  const topSets = workingSets.filter((set) => set.weight === topWeight);
+  const lowestReps = Math.min(...topSets.map((set) => set.reps));
+  const step = loadStep(equipment, pattern);
+  const tooHard = topSets.some((set) => set.rir !== null && set.rir < targetRir);
+
+  if (volumeMultiplier < 1) return { weight: topWeight, reps: lowestReps, reason: "deload_week" };
+  if (
+    !noExternalLoad &&
+    topSets.filter((set) => set.reps < repRangeMin).length * 2 > topSets.length
+  ) {
+    return { weight: Math.max(0, topWeight - step), reps: repRangeMin, reason: "decrease" };
   }
-
-  const topWeight = Math.max(...working.map((s) => s.weight));
-  const allAtTop = working.every(
-    (s) => s.reps >= repRangeMax && (s.rir ?? 0) >= targetRir,
-  );
-
-  if (allAtTop) {
-    return {
-      weight: topWeight + weightIncrement(pattern),
-      reps: repRangeMin,
-      reason: "increase_weight",
-    };
+  if (lowestReps >= repRangeMax && !tooHard) {
+    return noExternalLoad
+      ? { weight: topWeight, reps: lowestReps, reason: "range_closed" }
+      : { weight: topWeight + step, reps: repRangeMin, reason: "increase_weight" };
   }
-
-  const lastSet = working[working.length - 1]!;
-  if (lastSet.reps < repRangeMax && (lastSet.rir ?? 0) >= 1) {
-    return {
-      weight: lastSet.weight,
-      reps: Math.min(lastSet.reps + 1, repRangeMax),
-      reason: "increase_reps",
-    };
-  }
-
+  if (tooHard) return { weight: topWeight, reps: lowestReps, reason: "hold_hard" };
   return {
     weight: topWeight,
-    reps: lastSet.reps,
-    reason: "hold",
+    reps: Math.min(lowestReps + 1, repRangeMax),
+    reason: "increase_reps",
   };
-}
+};

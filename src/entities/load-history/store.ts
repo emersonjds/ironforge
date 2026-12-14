@@ -1,8 +1,10 @@
-import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
-import { LoadHistoryEntrySchema } from "./schema";
+import { getPurgeEpoch, onUserDataPurge } from "@shared/lib/storage/user-data";
+import { create } from "zustand";
+import { pickPreviousSession } from "./lib/previous-session";
 import type { LoadHistoryEntry } from "./schema";
+import { LoadHistoryEntrySchema } from "./schema";
 
 function storageKey(athleteId: string, exerciseId: string) {
   return `${STORAGE_KEYS.loadHistoryPrefix}:${athleteId}:${exerciseId}`;
@@ -22,6 +24,11 @@ interface LoadHistoryState {
   ) => Promise<void>;
   getLastEntry: (athleteId: string, exerciseId: string) => LoadHistoryEntry | null;
   getEntriesFor: (athleteId: string, exerciseId: string) => LoadHistoryEntry[];
+  getPreviousSessionEntries: (
+    athleteId: string,
+    exerciseId: string,
+    excludeSessionId: string,
+  ) => LoadHistoryEntry[];
 }
 
 async function readFromStorage(key: string): Promise<LoadHistoryEntry[]> {
@@ -38,7 +45,12 @@ async function readFromStorage(key: string): Promise<LoadHistoryEntry[]> {
   }
 }
 
-async function writeToStorage(key: string, entries: LoadHistoryEntry[]): Promise<void> {
+async function writeToStorage(
+  key: string,
+  entries: LoadHistoryEntry[],
+  epoch: number,
+): Promise<void> {
+  if (epoch !== getPurgeEpoch()) return;
   try {
     await AsyncStorage.setItem(key, JSON.stringify(entries));
   } catch {
@@ -60,21 +72,22 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
   },
 
   upsert: async (entry) => {
+    const epoch = getPurgeEpoch();
     const cacheKey = `${entry.athleteId}:${entry.exerciseId}`;
     set((state) => {
       const existing = state.entries[cacheKey] ?? [];
       const idx = existing.findIndex((e) => e.id === entry.id);
-      const next = idx >= 0
-        ? existing.map((e, i) => (i === idx ? entry : e))
-        : [...existing, entry];
+      const next =
+        idx >= 0 ? existing.map((e, i) => (i === idx ? entry : e)) : [...existing, entry];
       return { entries: { ...state.entries, [cacheKey]: next } };
     });
     // Persist async, fire-and-forget
     const updated = get().entries[cacheKey] ?? [];
-    writeToStorage(storageKey(entry.athleteId, entry.exerciseId), updated).catch(() => {});
+    writeToStorage(storageKey(entry.athleteId, entry.exerciseId), updated, epoch).catch(() => {});
   },
 
   invalidate: async (id, athleteId, exerciseId, reason) => {
+    const epoch = getPurgeEpoch();
     const cacheKey = `${athleteId}:${exerciseId}`;
     const now = new Date().toISOString();
     set((state) => {
@@ -85,7 +98,7 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
       return { entries: { ...state.entries, [cacheKey]: next } };
     });
     const updated = get().entries[cacheKey] ?? [];
-    writeToStorage(storageKey(athleteId, exerciseId), updated).catch(() => {});
+    writeToStorage(storageKey(athleteId, exerciseId), updated, epoch).catch(() => {});
   },
 
   getLastEntry: (athleteId, exerciseId) => {
@@ -101,4 +114,9 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
     const cacheKey = `${athleteId}:${exerciseId}`;
     return (get().entries[cacheKey] ?? []).filter((e) => !e.invalidatedAt);
   },
+
+  getPreviousSessionEntries: (athleteId, exerciseId, excludeSessionId) =>
+    pickPreviousSession(get().getEntriesFor(athleteId, exerciseId), excludeSessionId),
 }));
+
+onUserDataPurge(() => useLoadHistoryStore.setState({ entries: {} }));
