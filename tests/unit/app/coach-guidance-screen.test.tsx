@@ -17,6 +17,13 @@ jest.mock("@features/auth/sign-out-guard", () => ({
   },
 }));
 
+let mockPanelUrl: string | null = "https://ironforge.app";
+jest.mock("@shared/config/web-panel", () => ({
+  get WEB_PANEL_URL() {
+    return mockPanelUrl;
+  },
+}));
+
 const renderScreen = async (): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
@@ -29,6 +36,7 @@ const renderScreen = async (): Promise<ReactTestRenderer> => {
 describe("CoachGuidanceScreen", () => {
   beforeEach(() => {
     mockGuard.syncing = false;
+    mockPanelUrl = "https://ironforge.app";
     jest.clearAllMocks();
   });
 
@@ -38,6 +46,20 @@ describe("CoachGuidanceScreen", () => {
     expect(screenText(renderer)).toContain("Acompanhamento no painel web");
     await press(renderer, "Abrir painel web no navegador");
     expect(openURL).toHaveBeenCalledWith("https://ironforge.app");
+  });
+
+  it("says the link did not open when the system refuses it", async () => {
+    jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no handler"));
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const renderer = await renderScreen();
+    await press(renderer, "Abrir painel web no navegador");
+    expect(alert).toHaveBeenCalledWith("Não foi possível abrir este link.");
+  });
+
+  it("hides the panel link when the panel URL is invalid", async () => {
+    mockPanelUrl = null;
+    const renderer = await renderScreen();
+    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Abrir painel web no navegador")).toHaveLength(0);
   });
 
   it("asks before signing out and returns to welcome afterwards", async () => {
