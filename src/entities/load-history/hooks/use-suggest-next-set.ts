@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import type { PlanExercise } from "@entities/plan";
-import type { MovementPattern } from "@/types/enums";
-import { suggestNextSet, weightIncrement } from "../lib/progression";
+import type { Equipment, MovementPattern } from "@/types/enums";
+import { loadStep, progressionHint, suggestNextSet } from "../lib/progression";
 import type { ProgressionSuggestion } from "../lib/progression";
 import { useLoadHistoryStore } from "../store";
 import type { LoadHistoryEntry } from "../schema";
 
-export interface SetSuggestionWithNote extends ProgressionSuggestion {
+export interface SetSuggestionWithNote extends Omit<ProgressionSuggestion, "reason"> {
+  reason: ProgressionSuggestion["reason"] | "stale_return";
   note: string;
 }
 
@@ -32,6 +33,8 @@ interface Options {
   exerciseId: string;
   planExercise: PlanExercise;
   movementPattern: MovementPattern;
+  equipment: Equipment;
+  volumeMultiplier?: number;
   fallbackEntries?: LoadHistoryEntry[];
 }
 
@@ -40,6 +43,8 @@ export function useSuggestNextSet({
   exerciseId,
   planExercise,
   movementPattern,
+  equipment,
+  volumeMultiplier,
   fallbackEntries = [],
 }: Options): SetSuggestionWithNote | null {
   const hydrateForExercise = useLoadHistoryStore((s) => s.hydrateForExercise);
@@ -55,72 +60,34 @@ export function useSuggestNextSet({
   const localWorking = getEntriesFor(athleteId, exerciseId).filter((e) => e.setType === "working");
   const validEntries = (localWorking.length ? localWorking : [...fallbackEntries])
     .sort((a, b) => b.performedAt.localeCompare(a.performedAt));
+  const last = validEntries[0];
 
-  if (!validEntries.length) {
-    return {
-      weight: 0,
-      reps: planExercise.repRangeMin,
-      reason: "first_time",
-      note: "Primeira vez",
-    };
+  if (last) {
+    const ageDays = daysSince(last.performedAt);
+    const mult = stalenessMultiplier(ageDays);
+    if (mult !== null) {
+      const label =
+        ageDays < 28 ? "Retorno (leve redução)" :
+        ageDays < 42 ? "Retorno (redução moderada)" :
+        "Retorno após pausa longa";
+      return {
+        weight: roundToHalf(last.weight * mult),
+        reps: planExercise.repRangeMin,
+        reason: "stale_return",
+        note: label,
+      };
+    }
   }
-
-  const last = validEntries[0]!;
-  const ageDays = daysSince(last.performedAt);
-  const mult = stalenessMultiplier(ageDays);
-
-  if (mult !== null) {
-    const reduced = roundToHalf(last.weight * mult);
-    const label =
-      ageDays < 28 ? "Retorno (leve redução)" :
-      ageDays < 42 ? "Retorno (redução moderada)" :
-      "Retorno após pausa longa";
-    return {
-      weight: reduced,
-      reps: planExercise.repRangeMin,
-      reason: "hold",
-      note: label,
-    };
-  }
-
-  // Check RIR-based anticipation
-  if (
-    last.rir !== null &&
-    last.rir < planExercise.targetRir &&
-    last.reps >= planExercise.repRangeMax
-  ) {
-    const newWeight = roundToHalf(last.weight + weightIncrement(movementPattern));
-    return {
-      weight: newWeight,
-      reps: planExercise.repRangeMin,
-      reason: "increase_weight",
-      note: `→ Aumentar: ${newWeight}kg × ${planExercise.repRangeMin}`,
-    };
-  }
-
-  const lastSets = validEntries.slice(0, 4).reverse().map((e) => ({
-    weight: e.weight,
-    reps: e.reps,
-    rir: e.rir,
-  }));
 
   const suggestion = suggestNextSet({
-    lastSets,
+    lastSets: validEntries.filter((entry) => entry.sessionId === last?.sessionId).reverse(),
     repRangeMin: planExercise.repRangeMin,
     repRangeMax: planExercise.repRangeMax,
     targetRir: planExercise.targetRir,
+    equipment,
     pattern: movementPattern,
+    volumeMultiplier,
   });
 
-  const lastDisplay = `Última: ${last.weight}kg × ${last.reps}`;
-  let noteText = lastDisplay;
-  if (suggestion.reason === "increase_weight") {
-    noteText = `→ Aumentar: ${suggestion.weight}kg × ${suggestion.reps}`;
-  } else if (suggestion.reason === "increase_reps") {
-    noteText = `→ Mais reps: ${suggestion.weight}kg × ${suggestion.reps}`;
-  } else if (suggestion.reason === "hold") {
-    noteText = `→ Manter: ${suggestion.weight}kg × ${suggestion.reps}`;
-  }
-
-  return { ...suggestion, note: noteText };
+  return { ...suggestion, note: progressionHint(suggestion.reason, loadStep(equipment, movementPattern)) };
 }

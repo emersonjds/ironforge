@@ -1,6 +1,6 @@
 export { LoadHistoryEntrySchema, AdaptationLogSchema, withoutDeleted } from "./schema";
 export type { LoadHistoryEntry, AdaptationLog } from "./schema";
-export { suggestNextSet, isUpperBody, weightIncrement } from "./lib/progression";
+export { suggestNextSet, loadStep, progressionHint, PROGRESSION_HINTS } from "./lib/progression";
 export type {
   ProgressionSuggestion,
   ProgressionReason,

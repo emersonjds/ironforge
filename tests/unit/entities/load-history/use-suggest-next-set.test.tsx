@@ -42,7 +42,10 @@ const entry = (overrides: Partial<LoadHistoryEntry> = {}): LoadHistoryEntry => (
 
 const daysAgo = (days: number): string => new Date(NOW.getTime() - days * DAY_MS).toISOString();
 
-const suggestionFor = async (entries?: LoadHistoryEntry[]): Promise<SetSuggestionWithNote | null> => {
+const suggestionFor = async (
+  entries?: LoadHistoryEntry[],
+  volumeMultiplier?: number,
+): Promise<SetSuggestionWithNote | null> => {
   if (entries) useLoadHistoryStore.setState({ entries: { "athlete-1:bench": entries } });
   let result: SetSuggestionWithNote | null = null;
   const Probe = () => {
@@ -51,6 +54,8 @@ const suggestionFor = async (entries?: LoadHistoryEntry[]): Promise<SetSuggestio
       exerciseId: "bench",
       planExercise: PLAN_EXERCISE,
       movementPattern: "push_h",
+      equipment: "barbell",
+      volumeMultiplier,
     });
     return null;
   };
@@ -75,7 +80,7 @@ describe("useSuggestNextSet", () => {
   });
 
   it("hydrates the exercise and suggests a first-time set when there is no history", async () => {
-    expect(await suggestionFor()).toEqual({ weight: 0, reps: 8, reason: "first_time", note: "Primeira vez" });
+    expect(await suggestionFor()).toEqual({ weight: 0, reps: 8, reason: "first_time", note: "Primeira vez: ache sua carga" });
   });
 
   it("ignores warmup sets when looking for history", async () => {
@@ -90,40 +95,44 @@ describe("useSuggestNextSet", () => {
     expect(await suggestionFor([entry({ performedAt: daysAgo(days) })])).toEqual({
       weight,
       reps: 8,
-      reason: "hold",
+      reason: "stale_return",
       note,
     });
   });
 
-  it("anticipates a weight jump when the top of the range came with RIR below target", async () => {
+  it("holds the load when the top of the range came harder than the target RIR", async () => {
     expect(await suggestionFor([entry({ reps: 12, rir: 1 })])).toEqual({
-      weight: 102.5,
-      reps: 8,
-      reason: "increase_weight",
-      note: "→ Aumentar: 102.5kg × 8",
+      weight: 100,
+      reps: 12,
+      reason: "hold_hard",
+      note: "Mantenha: ainda está pesado",
     });
   });
 
   it("raises the weight when every recent set hit the top of the range at target RIR", async () => {
-    expect((await suggestionFor([entry({ reps: 12, rir: 2 })]))?.note).toBe("→ Aumentar: 102.5kg × 8");
+    expect((await suggestionFor([entry({ reps: 12, rir: 2 })]))?.note).toBe("+2,5 kg: você fechou a faixa");
   });
 
   it("asks for one more rep while the last set is below the range top with reps in reserve", async () => {
-    const older = entry({ id: "older", reps: 12, performedAt: daysAgo(5) });
+    const older = entry({ id: "older", reps: 6, sessionId: "session-0", performedAt: daysAgo(5) });
 
     expect(await suggestionFor([older, entry({ reps: 10, rir: 2 })])).toEqual({
       weight: 100,
       reps: 11,
       reason: "increase_reps",
-      note: "→ Mais reps: 100kg × 11",
+      note: "Mesma carga, tente +1 rep",
     });
   });
 
   it("holds the load when the last set left nothing in reserve", async () => {
-    expect((await suggestionFor([entry({ reps: 10, rir: 0 })]))?.note).toBe("→ Manter: 100kg × 10");
+    expect((await suggestionFor([entry({ reps: 10, rir: 0 })]))?.note).toBe("Mantenha: ainda está pesado");
   });
 
-  it("holds the load when the last set has no RIR recorded", async () => {
-    expect((await suggestionFor([entry({ reps: 12, rir: null })]))?.note).toBe("→ Manter: 100kg × 12");
+  it("ignores a missing RIR and raises the load at the top of the range", async () => {
+    expect((await suggestionFor([entry({ reps: 12, rir: null })]))?.weight).toBe(102.5);
+  });
+
+  it("holds the load in a deload week", async () => {
+    expect((await suggestionFor([entry({ reps: 12 })], 0.6))?.note).toBe("Semana leve: mantenha a carga");
   });
 });
