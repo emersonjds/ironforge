@@ -149,6 +149,10 @@ ironforge/
 
 **Regra de dependência:** imports fluem só "pra baixo" — `app → widgets → features → entities → shared`. Nunca o contrário (validado por `eslint-plugin-boundaries`).
 
+## License
+
+Proprietary. All rights reserved. See [LICENSE](LICENSE).
+
 ---
 
 <div align="center">
