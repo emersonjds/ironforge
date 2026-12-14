@@ -19,7 +19,7 @@ import { persistLastFinishedSession } from "@features/workout/hooks/use-last-fin
 import { formatDuration } from "@lib/utils/format";
 import { haptics } from "@lib/haptics";
 import { useAuthStore } from "@features/auth/store";
-import { useSuggestNextSet } from "@entities/load-history";
+import { useLoadHistoryStore, useSuggestNextSet } from "@entities/load-history";
 import type { PlanExercise } from "@/types/domain";
 
 cssInterop(Pressable, { className: "style" });
@@ -53,7 +53,8 @@ export function WorkoutLoggerScreen() {
   }, [hasPendingSets]);
   const clearPendingAction = useActiveSessionStore((s) => s.clearPendingAction);
 
-  const athleteId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
+  const signedInId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
+  const athleteId = session?.athleteId ?? signedInId;
   const elapsed = useSessionTimer(session?.startedAt ?? null);
   const timer = useRestTimer();
   const insets = useSafeAreaInsets();
@@ -104,6 +105,15 @@ export function WorkoutLoggerScreen() {
     planExercise: activePlanExercise,
     movementPattern: activeMovementPattern,
   });
+  useLoadHistoryStore((state) => state.entries[`${athleteId}:${activeExerciseId}`]);
+  const previousSessionSets = useLoadHistoryStore
+    .getState()
+    .getPreviousSessionEntries(athleteId, activeExerciseId, session?.id ?? "")
+    .sort((first, second) => first.performedAt.localeCompare(second.performedAt));
+  const prefill =
+    !doneSets.length && historicalSuggestion && historicalSuggestion.reason !== "first_time"
+      ? historicalSuggestion
+      : suggestion;
 
   if (!session || !planDay || !planExercise) {
     return (
@@ -352,7 +362,7 @@ export function WorkoutLoggerScreen() {
                   key={setNumber}
                   index={setNumber}
                   status={status}
-                  previous={done ? { weight: done.weight, reps: done.reps } : null}
+                  previous={previousSessionSets[i] ?? null}
                   weight={done?.weight}
                   reps={done?.reps}
                   rir={done?.rir}
@@ -430,9 +440,9 @@ export function WorkoutLoggerScreen() {
             <Text className="text-white font-bold uppercase tracking-wider text-base">
               ✓ REGISTRAR SÉRIE {activeSetIndex}
             </Text>
-            {suggestion ? (
+            {prefill ? (
               <Text className="text-forest-100/70 text-sm font-medium">
-                {suggestion.weight > 0 ? `${formatKg(suggestion.weight)}kg×` : ""}{suggestion.reps}
+                {prefill.weight > 0 ? `${formatKg(prefill.weight)}kg×` : ""}{prefill.reps}
               </Text>
             ) : null}
           </Pressable>
@@ -442,8 +452,8 @@ export function WorkoutLoggerScreen() {
       <NumericKeypadSheet
         visible={keypadVisible}
         initial={{
-          kg: suggestion?.weight ?? 0,
-          reps: suggestion?.reps ?? planExercise.repRangeMin,
+          kg: prefill?.weight ?? 0,
+          reps: prefill?.reps ?? planExercise.repRangeMin,
           rir: planExercise.targetRir,
         }}
         previous={
