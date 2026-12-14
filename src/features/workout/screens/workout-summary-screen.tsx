@@ -15,6 +15,7 @@ import {
   useLastFinishedSession,
   updateLastFinishedSessionNotes,
 } from "@features/workout/hooks/use-last-finished-session";
+import { useLoadHistoryStore } from "@entities/load-history";
 import { formatDuration } from "@lib/utils/format";
 
 cssInterop(View, { className: "style" });
@@ -32,20 +33,30 @@ export function WorkoutSummaryScreen() {
     router.replace("/(app)");
   }
 
+  const historyEntries = useLoadHistoryStore((state) => state.entries);
+  const hydrateForExercise = useLoadHistoryStore((state) => state.hydrateForExercise);
+  const getPreviousSessionEntries = useLoadHistoryStore((state) => state.getPreviousSessionEntries);
+  const sessionPlanDay = session?.planDayId
+    ? SEED_MESOCYCLE.days.find((day) => day.id === session.planDayId)
+    : undefined;
+
+  useEffect(() => {
+    if (!session || !sessionPlanDay) return;
+    sessionPlanDay.exercises.forEach((planExercise) => {
+      void hydrateForExercise(session.athleteId, planExercise.exerciseId);
+    });
+  }, [session, sessionPlanDay, hydrateForExercise]);
+
   const deltas = useMemo<ExerciseDelta[]>(() => {
-    if (!session) return [];
-    const planDay = session.planDayId
-      ? SEED_MESOCYCLE.days.find((d) => d.id === session.planDayId)
-      : undefined;
-    if (!planDay) return [];
-    return planDay.exercises.map((pe) =>
+    if (!session || !sessionPlanDay) return [];
+    return sessionPlanDay.exercises.map((pe) =>
       deltaVsPrevious({
         currentSets: session.sets,
-        previousSets: [],
+        previousSets: getPreviousSessionEntries(session.athleteId, pe.exerciseId, session.id),
         planExerciseId: pe.id,
       }),
     );
-  }, [session]);
+  }, [session, sessionPlanDay, historyEntries, getPreviousSessionEntries]);
 
   if (!session) {
     return (
@@ -58,7 +69,7 @@ export function WorkoutSummaryScreen() {
     );
   }
 
-  const planDay = SEED_MESOCYCLE.days.find((d) => d.id === session.planDayId);
+  const planDay = sessionPlanDay;
   const totalVolume = sessionTotalVolume(session);
   const durationS = sessionDurationSeconds(session);
   const totalSets = session.sets.length;
