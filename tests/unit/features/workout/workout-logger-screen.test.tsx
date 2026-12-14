@@ -6,7 +6,7 @@ import { getExercise } from "@entities/exercise/catalog";
 import type { PlanDay, PlanExercise } from "@entities/plan";
 import { useActiveSessionStore } from "@features/workout/store";
 import { useRestTimerStore } from "@features/workout/store-rest-timer";
-import { WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
+import { PENDING_SETS_NOTICE_DELAY_MS, WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
 import { press, screenText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -143,6 +143,10 @@ describe("WorkoutLoggerScreen", () => {
     expect(screenText(renderer)).not.toContain("aguardando conexão");
 
     await logSet(renderer, 1, ["1", "0", "0"]);
+    expect(screenText(renderer)).not.toContain("aguardando conexão");
+    await act(async () => {
+      jest.advanceTimersByTime(PENDING_SETS_NOTICE_DELAY_MS);
+    });
     expect(screenText(renderer)).toContain("1 série aguardando conexão");
     await logSet(renderer, 2, ["1", "0", "0"]);
     expect(screenText(renderer)).toContain("2 séries aguardando conexão");
