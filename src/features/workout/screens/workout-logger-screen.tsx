@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StatusBar, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cssInterop } from "nativewind";
@@ -26,6 +26,8 @@ cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
 cssInterop(ScrollView, { className: "style" });
 
+export const PENDING_SETS_NOTICE_DELAY_MS = 3000;
+
 export function WorkoutLoggerScreen() {
   const session = useActiveSessionStore((s) => s.session);
   const planDay = useActiveSessionStore((s) => s.planDay);
@@ -36,6 +38,19 @@ export function WorkoutLoggerScreen() {
   const endSession = useActiveSessionStore((s) => s.endSession);
   const cancelSession = useActiveSessionStore((s) => s.cancelSession);
   const setsForExercise = useActiveSessionStore((s) => s.setsForExercise);
+  const pendingSets = useActiveSessionStore(
+    (s) => s.session?.sets.filter((setLog) => setLog.syncedAt === null).length ?? 0,
+  );
+  const hasPendingSets = pendingSets > 0;
+  const [pendingNoticeVisible, setPendingNoticeVisible] = useState(false);
+  useEffect(() => {
+    if (!hasPendingSets) {
+      setPendingNoticeVisible(false);
+      return;
+    }
+    const timer = setTimeout(() => setPendingNoticeVisible(true), PENDING_SETS_NOTICE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [hasPendingSets]);
   const clearPendingAction = useActiveSessionStore((s) => s.clearPendingAction);
 
   const athleteId = useAuthStore((s) => s.user?.id ?? "user-ricardo");
@@ -242,6 +257,11 @@ export function WorkoutLoggerScreen() {
             {planDay.name}
           </Text>
         </HStack>
+        {pendingNoticeVisible && hasPendingSets && (
+          <Text accessibilityLiveRegion="polite" className="mt-1 text-2xs text-text-tertiary">
+            {pendingSets} {pendingSets === 1 ? "série" : "séries"} aguardando conexão
+          </Text>
+        )}
       </View>
 
       {/* ── Conteúdo scrollável ─────────────────────── */}

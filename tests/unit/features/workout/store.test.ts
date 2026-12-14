@@ -449,6 +449,52 @@ describe("useActiveSessionStore — pending finish retry", () => {
     expect(useActiveSessionStore.getState().session!.sets[0]!.syncedAt).not.toBeNull();
   });
 
+  it("replays a whole offline workout oldest first, one set at a time, each set once", async () => {
+    useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [] } });
+    logSetMock.mockRejectedValue(new Error("offline"));
+    const loggedIds = [1, 2, 3].map((setIndex) => useActiveSessionStore.getState().logSet(draftSet(setIndex)).id);
+    await flush();
+    logSetMock.mockReset();
+
+    echoSet();
+    let releaseFirst = () => {};
+    logSetMock.mockImplementationOnce(
+      (sessionId, sentSet) =>
+        new Promise((resolve) => {
+          releaseFirst = () => resolve(apiSetFor({ id: sentSet.id, sessionId }));
+        }),
+    );
+    const sync = useActiveSessionStore.getState().syncPendingWork();
+    await flush();
+    expect(logSetMock).toHaveBeenCalledTimes(1);
+
+    releaseFirst();
+    await expect(sync).resolves.toBe(true);
+    expect(logSetMock.mock.calls.map(([, sentSet]) => sentSet.id)).toEqual(loggedIds);
+  });
+
+  it("retries the pending sets once the next set goes through", async () => {
+    useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [LOCAL_SET] } });
+    echoSet();
+
+    useActiveSessionStore.getState().logSet(draftSet(2));
+    for (let tick = 0; tick < 5; tick += 1) await flush();
+
+    expect(logSetMock.mock.calls.map(([, sentSet]) => sentSet.id)).toContain(LOCAL_SET.id);
+    expect(useActiveSessionStore.getState().session!.sets.every((setLog) => setLog.syncedAt !== null)).toBe(true);
+  });
+
+  it("keeps the local values when the retried POST answers 409 after an offline edit", async () => {
+    const editedOffline = { ...LOCAL_SET, weight: 105, editedAt: "2026-08-27T10:06:00.000Z", createdOnServer: false };
+    useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [editedOffline] } });
+    logSetMock.mockRejectedValue(new ApiError("exists", 409, "SET_ALREADY_EXISTS"));
+    updateSetMock.mockResolvedValue(apiSetFor({ id: editedOffline.id, weight: 105 }));
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+
+    expect(updateSetMock).toHaveBeenCalledWith(editedOffline.id, expect.objectContaining({ weight: 105 }));
+  });
+
   it("creates the server session first when its id is unknown and keeps the id for the next retry", async () => {
     startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "server-9"));
     logSetMock.mockRejectedValueOnce(new Error("offline"));
@@ -596,7 +642,7 @@ describe("useActiveSessionStore — pending finish retry", () => {
       await flush();
 
       expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
-      expect(useActiveSessionStore.getState().pendingFinishes[0]!.sets[0]!.syncedAt).not.toBeNull();
+      expect(useActiveSessionStore.getState().pendingFinishes).toEqual([]);
     });
   });
 });
