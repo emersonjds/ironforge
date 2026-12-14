@@ -96,10 +96,9 @@ export function NumericKeypadSheet({
 
   function advanceField() {
     const values = commitBuffer();
+    if (field === "rir") return onConfirm(values);
     haptics.tap();
-    if (field === "kg") setField("reps");
-    else if (field === "reps") setField("rir");
-    else onConfirm(values);
+    setField(field === "kg" ? "reps" : "rir");
   }
 
   function tapDigit(d: string) {
@@ -132,7 +131,6 @@ export function NumericKeypadSheet({
 
   function tapSameAsPrevious() {
     if (!previous) return;
-    haptics.setLogged();
     setKg(previous.kg);
     setReps(previous.reps);
     setRir(previous.rir);
@@ -162,7 +160,7 @@ export function NumericKeypadSheet({
           <View className="w-10 h-1 rounded-full bg-border self-center mb-4" />
 
           {/* "= anterior" — botão primário, topo, fullwidth (§6.4) */}
-          {previous ? (
+          {previous && !onDelete ? (
             <View className="px-4 mb-4">
               <Pressable
                 onPress={tapSameAsPrevious}
