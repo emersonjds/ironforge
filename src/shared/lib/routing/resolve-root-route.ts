@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noRestrictedImports: type-only import that predates the layer rule; the role type still lives in the auth store
 import type { UserRole } from "@features/auth/store";
 
 interface ResolveRootRouteInput {
