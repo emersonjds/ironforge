@@ -14,6 +14,7 @@ import { detectPRs } from "@features/workout/lib/pr-detection";
 import { SetRow } from "@features/workout/components/set-row";
 import { useRestTimer } from "@features/workout/hooks/use-rest-timer";
 import { useSessionTimer } from "@features/workout/hooks/use-session-timer";
+import { useWeekVolumeMultiplier } from "@features/workout/hooks/use-week-volume-multiplier";
 import { persistLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
 import { formatDuration } from "@lib/utils/format";
 import { haptics } from "@lib/haptics";
@@ -98,12 +99,14 @@ export function WorkoutLoggerScreen() {
   const needsRemoteHistory = Boolean(activeExerciseId) && localEntries !== undefined && !localPreviousSets.length;
   const remoteHistory = useRemoteLoadHistory(needsRemoteHistory ? [activeExerciseId] : [], session?.id ?? "");
   const remotePreviousSets = remoteHistory.previousSets[activeExerciseId] ?? [];
+  const volumeMultiplier = useWeekVolumeMultiplier(planDay?.id);
   const historicalSuggestion = useSuggestNextSet({
     athleteId,
     exerciseId: activeExerciseId,
     planExercise: activePlanExercise,
     movementPattern: activeMovementPattern,
     equipment: exercise?.equipment ?? "barbell",
+    volumeMultiplier,
     fallbackEntries: remotePreviousSets,
     fallbackLoading: remoteHistory.isLoading,
     sessionId: session?.id ?? "",

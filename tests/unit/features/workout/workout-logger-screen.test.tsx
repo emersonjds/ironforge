@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, type AlertButton } from "react-native";
 import { router } from "expo-router";
 import { useExercise } from "@entities/exercise";
 import { getExercise } from "@entities/exercise/catalog";
-import type { PlanDay, PlanExercise } from "@entities/plan";
+import type { AssignedPlan, PlanDay, PlanExercise } from "@entities/plan";
 import { useActiveSessionStore } from "@features/workout/store";
 import { useLoadHistoryStore } from "@entities/load-history";
 import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
@@ -14,6 +14,7 @@ import { useRestTimerStore } from "@features/workout/store-rest-timer";
 import { haptics } from "@lib/haptics";
 import { PENDING_SETS_NOTICE_DELAY_MS, WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
 import { press, screenText } from "../../../support/screen";
+import { ASSIGNED_PLAN } from "../../../support/assigned-plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -395,6 +396,46 @@ describe("WorkoutLoggerScreen", () => {
       await pressLabelStart(renderer, "Registrar série 1");
 
       expect(screenText(renderer)).not.toContain("Mesma carga, tente +1 rep");
+    });
+
+    describe("with the assignment cached", () => {
+      const cacheAssignment = (volumeMultiplier: number): void => {
+        queryClient.setQueryData<AssignedPlan[]>(
+          ["assignments"],
+          [
+            {
+              ...ASSIGNED_PLAN,
+              startDate: new Date().toLocaleDateString("sv-SE"),
+              days: [TWO_EXERCISES],
+              weekConfigs: [{ weekNumber: 1, volumeMultiplier, rir: null, intensityNote: null }],
+            },
+          ],
+        );
+      };
+
+      it("holds the load with the deload hint on a deload week", async () => {
+        seedHistory("ex-bench-barbell");
+        startWith(TWO_EXERCISES);
+        cacheAssignment(0.6);
+        const renderer = await renderLogger();
+        expect(screenText(renderer)).toContain("Semana leve: mantenha a carga");
+
+        await pressLabelStart(renderer, "Registrar série 1");
+
+        expect((useActiveSessionStore.getState().session?.sets ?? []).map((set) => [set.weight, set.reps])).toEqual([
+          [80, 7],
+        ]);
+      });
+
+      it("keeps the normal progression on a regular week", async () => {
+        seedHistory("ex-bench-barbell");
+        startWith(TWO_EXERCISES);
+        cacheAssignment(1);
+        const renderer = await renderLogger();
+
+        expect(screenText(renderer)).toContain("Mesma carga, tente +1 rep");
+        expect(screenText(renderer)).not.toContain("Semana leve");
+      });
     });
 
     it("opens the keypad with the suggestion on a long press and logs the edited value", async () => {
