@@ -1,5 +1,7 @@
+import type { ReactElement } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIndicator, Alert, type AlertButton } from "react-native";
 import { router } from "expo-router";
 import { useExercise } from "@entities/exercise";
@@ -7,6 +9,7 @@ import { getExercise } from "@entities/exercise/catalog";
 import type { PlanDay, PlanExercise } from "@entities/plan";
 import { useActiveSessionStore } from "@features/workout/store";
 import { useLoadHistoryStore } from "@entities/load-history";
+import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
 import { useRestTimerStore } from "@features/workout/store-rest-timer";
 import { PENDING_SETS_NOTICE_DELAY_MS, WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
 import { press, screenText } from "../../../support/screen";
@@ -24,6 +27,10 @@ jest.mock("expo-router", () => {
   };
 });
 jest.mock("@entities/exercise", () => ({ useExercise: jest.fn() }));
+jest.mock("@entities/load-history/api", () => ({
+  ...jest.requireActual("@entities/load-history/api"),
+  fetchLoadHistory: jest.fn(),
+}));
 jest.mock("@entities/session", () => ({
   ...jest.requireActual("@entities/session"),
   startSessionRequest: jest.fn(() => new Promise(() => undefined)),
@@ -59,14 +66,14 @@ const TWO_EXERCISES = planDayWith([
   planExercise({ id: "pe-2", exerciseId: "ex-incline-db", order: 1, targetSets: 1, coachNote: null }),
 ]);
 
-const startWith = (planDay: PlanDay | null): void => {
+const startWith = (planDay: PlanDay | null, sessionId = "session-1"): void => {
   useActiveSessionStore.setState({
     planDay,
     currentExerciseIndex: 0,
     pendingAction: null,
     session: planDay
       ? {
-          id: "session-1",
+          id: sessionId,
           athleteId: "athlete-1",
           assignedPlanId: null,
           planDayId: planDay.id,
@@ -82,10 +89,16 @@ const startWith = (planDay: PlanDay | null): void => {
   });
 };
 
+let queryClient = new QueryClient();
+
+const withQueryClient = (screen: ReactElement): ReactElement => (
+  <QueryClientProvider client={queryClient}>{screen}</QueryClientProvider>
+);
+
 const renderLogger = async (): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
-    renderer = create(<WorkoutLoggerScreen />);
+    renderer = create(withQueryClient(<WorkoutLoggerScreen />));
   });
   if (!renderer) throw new Error("logger did not render");
   return renderer;
@@ -113,6 +126,8 @@ describe("WorkoutLoggerScreen", () => {
     jest.useFakeTimers();
     useRestTimerStore.setState(useRestTimerStore.getInitialState());
     useLoadHistoryStore.setState({ entries: {} });
+    jest.mocked(fetchLoadHistory).mockRejectedValue(new Error("offline"));
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     jest.mocked(useExercise).mockImplementation((exerciseId) => ({
       exercise: exerciseId ? (getExercise(exerciseId) ?? null) : null,
@@ -181,7 +196,7 @@ describe("WorkoutLoggerScreen", () => {
 
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => undefined);
     if (loaded) jest.mocked(useExercise).mockImplementation(loaded);
-    await act(async () => renderer.update(<WorkoutLoggerScreen />));
+    await act(async () => renderer.update(withQueryClient(<WorkoutLoggerScreen />)));
 
     expect(screenText(renderer)).toContain(getExercise("ex-bench-barbell")?.name);
     expect(consoleError.mock.calls.flat().join(" ")).not.toContain("order of Hooks");
@@ -330,6 +345,93 @@ describe("WorkoutLoggerScreen", () => {
       const renderer = await renderLogger();
 
       expect(screenText(renderer)).not.toContain("80×7");
+    });
+  });
+  describe("on a fresh install with history only in the API", () => {
+    const CURRENT_SESSION_ID = "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e01";
+
+    const remoteRows = (sessionId: string): RemoteLoadHistoryEntry[] =>
+      [1, 2].map((setNumber) => ({
+        id: `6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e2${setNumber}`,
+        athleteId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e11",
+        exerciseId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12",
+        sessionId,
+        setLogId: `6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e3${setNumber}`,
+        weight: 80,
+        reps: 7,
+        rir: 2,
+        setType: "working",
+        performedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 + setNumber).toISOString(),
+      }));
+
+    const renderFresh = async (): Promise<ReactTestRenderer> => {
+      startWith(TWO_EXERCISES, CURRENT_SESSION_ID);
+      const renderer = await renderLogger();
+      for (let tick = 0; tick < 3; tick += 1) {
+        await act(async () => {
+          jest.advanceTimersByTime(10);
+          await Promise.resolve();
+        });
+      }
+      return renderer;
+    };
+
+    const loggedWeights = (): number[] =>
+      (useActiveSessionStore.getState().session?.sets ?? []).map((set) => set.weight);
+
+    it("shows the API load as anterior and prefills it", async () => {
+      jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
+      const renderer = await renderFresh();
+
+      expect(fetchLoadHistory).toHaveBeenCalledWith("ex-bench-barbell");
+      expect(screenText(renderer)).toContain("80×7");
+      await press(renderer, "Registrar série 1");
+      await press(renderer, "próximo →");
+      await press(renderer, "próximo →");
+      await press(renderer, "✓ confirmar série");
+      expect(loggedWeights()).toEqual([80]);
+    });
+
+    it("never asks the API when the phone has the history", async () => {
+      useLoadHistoryStore.setState({
+        entries: {
+          "athlete-1:ex-bench-barbell": [
+            {
+              id: "old-1",
+              athleteId: "athlete-1",
+              exerciseId: "ex-bench-barbell",
+              weight: 70,
+              reps: 9,
+              rir: 2,
+              setType: "working",
+              performedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+              sessionId: "session-old",
+              invalidatedAt: null,
+              invalidationReason: null,
+            },
+          ],
+        },
+      });
+      jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
+      const renderer = await renderFresh();
+
+      expect(fetchLoadHistory).not.toHaveBeenCalled();
+      expect(screenText(renderer)).toContain("70×9");
+    });
+
+    it("ignores API rows from the session in progress", async () => {
+      jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows(CURRENT_SESSION_ID));
+      const renderer = await renderFresh();
+
+      expect(screenText(renderer)).not.toContain("80×7");
+    });
+
+    it("shows nothing when the API cannot be reached", async () => {
+      const renderer = await renderFresh();
+
+      expect(fetchLoadHistory).toHaveBeenCalled();
+      expect(screenText(renderer)).not.toContain("80×7");
+      expect(screenText(renderer)).not.toContain("offline");
     });
   });
 });

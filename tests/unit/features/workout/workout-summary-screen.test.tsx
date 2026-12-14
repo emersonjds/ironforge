@@ -1,10 +1,12 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TextInput } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { STORAGE_KEYS } from "@lib/storage/keys";
 import type { SetLog } from "@entities/session";
 import { useLoadHistoryStore, type LoadHistoryEntry } from "@entities/load-history";
+import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { WorkoutSummaryScreen } from "@features/workout/screens/workout-summary-screen";
 import { press, screenText, typeText } from "../../../support/screen";
@@ -15,6 +17,10 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("@entities/load-history/api", () => ({
+  ...jest.requireActual("@entities/load-history/api"),
+  fetchLoadHistory: jest.fn(),
+}));
 
 const set = (overrides: Partial<SetLog>): SetLog => ({
   id: "set-1",
@@ -54,12 +60,23 @@ const SESSION: StoredSession = {
 const storeSession = (session: StoredSession) =>
   AsyncStorage.setItem(STORAGE_KEYS.lastFinishedSession, JSON.stringify(session));
 
+let mounted: ReactTestRenderer | undefined;
+const readStorage = jest.mocked(AsyncStorage.getItem).getMockImplementation();
+
 const renderSummary = async (): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
-    renderer = create(<WorkoutSummaryScreen />);
+    renderer = create(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <WorkoutSummaryScreen />
+      </QueryClientProvider>,
+    );
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   if (!renderer) throw new Error("summary did not render");
+  mounted = renderer;
   return renderer;
 };
 
@@ -67,6 +84,12 @@ describe("WorkoutSummaryScreen", () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
+    jest.mocked(fetchLoadHistory).mockRejectedValue(new Error("offline"));
+  });
+  afterEach(() => {
+    act(() => mounted?.unmount());
+    mounted = undefined;
+    if (readStorage) jest.mocked(AsyncStorage.getItem).mockImplementation(readStorage);
   });
 
   it("has nothing to summarize without a finished session", async () => {
@@ -136,6 +159,7 @@ describe("WorkoutSummaryScreen", () => {
     beforeEach(() => {
       useLoadHistoryStore.setState({ entries: {} });
       jest.restoreAllMocks();
+      jest.mocked(fetchLoadHistory).mockRejectedValue(new Error("offline"));
     });
 
     it("shows the weight increase over the previous session", async () => {
@@ -191,6 +215,88 @@ describe("WorkoutSummaryScreen", () => {
       const text = await benchSummary();
 
       expect(text).toContain("100kg× 8");
+      expect(text).not.toContain("mesmo peso");
+    });
+  });
+  describe("comparison with the API history on a fresh install", () => {
+    const CURRENT_SESSION_ID = "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e01";
+    const OLD_SESSION_ID = "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02";
+
+    const remoteRow = (overrides: Partial<RemoteLoadHistoryEntry>): RemoteLoadHistoryEntry => ({
+      id: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e10",
+      athleteId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e11",
+      exerciseId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12",
+      sessionId: OLD_SESSION_ID,
+      setLogId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e13",
+      weight: 95,
+      reps: 8,
+      rir: 2,
+      setType: "working",
+      performedAt: "2026-11-24T10:10:00.000Z",
+      ...overrides,
+    });
+
+    const benchRemote = (rows: RemoteLoadHistoryEntry[]) =>
+      jest
+        .mocked(fetchLoadHistory)
+        .mockImplementation(async (exerciseId) => (exerciseId === "ex-bench-barbell" ? rows : []));
+
+    const freshSummary = async () => {
+      await storeSession({ ...SESSION, id: CURRENT_SESSION_ID });
+      return screenText(await renderSummary());
+    };
+
+    beforeEach(() => {
+      useLoadHistoryStore.setState({ entries: {} });
+    });
+
+    it("shows the badge from the API history when the phone has none", async () => {
+      benchRemote([remoteRow({})]);
+
+      expect(await freshSummary()).toContain("+5kg ▲");
+    });
+
+    it("compares only with the latest API session, never the one just finished", async () => {
+      benchRemote([
+        remoteRow({ performedAt: "2026-11-17T10:10:00.000Z", sessionId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e03", weight: 50 }),
+        remoteRow({ weight: 110 }),
+        remoteRow({ sessionId: CURRENT_SESSION_ID, weight: 100, performedAt: "2026-12-01T10:10:00.000Z" }),
+        remoteRow({ setType: "warmup", weight: 40, performedAt: "2026-11-24T10:00:00.000Z" }),
+      ]);
+
+      expect(await freshSummary()).toContain("-10kg");
+    });
+
+    it("never asks the API when the phone has the history", async () => {
+      await AsyncStorage.setItem(
+        `${STORAGE_KEYS.loadHistoryPrefix}:student-a:ex-bench-barbell`,
+        JSON.stringify([
+          {
+            id: "lh-1",
+            athleteId: "student-a",
+            exerciseId: "ex-bench-barbell",
+            weight: 95,
+            reps: 8,
+            rir: 2,
+            setType: "working",
+            performedAt: "2026-11-24T10:10:00.000Z",
+            sessionId: "session-0",
+            invalidatedAt: null,
+            invalidationReason: null,
+          },
+        ]),
+      );
+      benchRemote([remoteRow({ weight: 110 })]);
+
+      expect(await freshSummary()).toContain("+5kg ▲");
+      expect(fetchLoadHistory).not.toHaveBeenCalledWith("ex-bench-barbell");
+    });
+
+    it("shows no badge when the API cannot be reached", async () => {
+      const text = await freshSummary();
+
+      expect(text).toContain("100kg× 8");
+      expect(text).not.toContain("▲");
       expect(text).not.toContain("mesmo peso");
     });
   });
