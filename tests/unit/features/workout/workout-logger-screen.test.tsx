@@ -505,6 +505,38 @@ describe("WorkoutLoggerScreen", () => {
       expect(screenText(renderer)).toContain("próximo →");
       expect(loggedWeights()).toEqual([]);
     });
+
+    it("prefills the next set with the set just done", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      await pressLabelStart(renderer, "Registrar série 1");
+
+      expect(findByLabelStart(renderer, "Registrar série 2").accessibilityLabel).toBe(
+        "Registrar série 2: 80 quilos, 8 repetições",
+      );
+      await pressLabelStart(renderer, "Registrar série 2");
+
+      const sets = useActiveSessionStore.getState().session?.sets ?? [];
+      expect(sets.map((set) => [set.weight, set.reps])).toEqual([[80, 8], [80, 8]]);
+    });
+
+    it("numbers a set after a deleted one past the highest logged index", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      await pressLabelStart(renderer, "Registrar série 1");
+      await pressLabelStart(renderer, "Registrar série 2");
+      await pressLabelStart(renderer, "Série 1 registrada");
+      await press(renderer, "Excluir série");
+      await act(async () => alertButton("Excluir").onPress?.());
+
+      expect(findByLabelStart(renderer, "Série 2 registrada")).toBeDefined();
+      await pressLabelStart(renderer, "Registrar série 3");
+
+      const sets = useActiveSessionStore.getState().session?.sets ?? [];
+      expect(sets.map((set) => set.setIndex)).toEqual([2, 3]);
+    });
   });
   describe("on a fresh install with history only in the API", () => {
     const CURRENT_SESSION_ID = "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e01";
@@ -580,6 +612,19 @@ describe("WorkoutLoggerScreen", () => {
       const renderer = await renderFresh();
 
       expect(screenText(renderer)).not.toContain("80×7");
+    });
+
+    it("shows the range and opens the keypad while the API history loads", async () => {
+      jest.mocked(fetchLoadHistory).mockReturnValue(new Promise(() => undefined));
+      const renderer = await renderFresh();
+
+      expect(screenText(renderer)).toContain("✓ REGISTRAR SÉRIE 1");
+      expect(screenText(renderer)).toContain("REGISTRAR SÉRIE 16-10");
+      expect(screenText(renderer)).not.toContain("DEFINIR CARGA");
+      expect(screenText(renderer)).not.toContain("Primeira vez: ache sua carga");
+      await pressLabelStart(renderer, "Registrar série 1");
+      expect(screenText(renderer)).toContain("próximo →");
+      expect(loggedWeights()).toEqual([]);
     });
 
     it("shows nothing when the API cannot be reached", async () => {

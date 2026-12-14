@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StatusBar, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cssInterop } from "nativewind";
@@ -9,7 +9,6 @@ import { NumericKeypadSheet, type KeypadValues } from "@features/workout/compone
 import { RestTimerBar } from "@features/workout/components/rest-timer-bar";
 import { useActiveSessionStore } from "@features/workout/store";
 import { useExercise } from "@entities/exercise";
-import { suggestNextSet } from "@features/workout/lib/progression";
 import { bestE1RM } from "@features/workout/lib/e1rm";
 import { detectPRs } from "@features/workout/lib/pr-detection";
 import { SetRow } from "@features/workout/components/set-row";
@@ -84,18 +83,6 @@ export function WorkoutLoggerScreen() {
 
   const doneSets = planExercise ? setsForExercise(planExercise.id) : [];
 
-  const suggestion = useMemo(() => {
-    if (!planExercise || !exercise) return null;
-    return suggestNextSet({
-      lastSets: doneSets.map((s) => ({ weight: s.weight, reps: s.reps, rir: s.rir, setType: s.type })),
-      repRangeMin: planExercise.repRangeMin,
-      repRangeMax: planExercise.repRangeMax,
-      targetRir: planExercise.targetRir,
-      equipment: exercise.equipment,
-      pattern: exercise.movementPattern,
-    });
-  }, [planExercise, exercise, doneSets]);
-
   // Historical suggestion from LoadHistory (cross-session, persisted)
   const activeExerciseId = planExercise?.exerciseId ?? "";
   const activeMovementPattern = exercise?.movementPattern ?? "push_h";
@@ -109,8 +96,8 @@ export function WorkoutLoggerScreen() {
     .getState()
     .getPreviousSessionEntries(athleteId, activeExerciseId, session?.id ?? "");
   const needsRemoteHistory = Boolean(activeExerciseId) && localEntries !== undefined && !localPreviousSets.length;
-  const remotePreviousSets =
-    useRemoteLoadHistory(needsRemoteHistory ? [activeExerciseId] : [], session?.id ?? "")[activeExerciseId] ?? [];
+  const remoteHistory = useRemoteLoadHistory(needsRemoteHistory ? [activeExerciseId] : [], session?.id ?? "");
+  const remotePreviousSets = remoteHistory.previousSets[activeExerciseId] ?? [];
   const historicalSuggestion = useSuggestNextSet({
     athleteId,
     exerciseId: activeExerciseId,
@@ -118,13 +105,17 @@ export function WorkoutLoggerScreen() {
     movementPattern: activeMovementPattern,
     equipment: exercise?.equipment ?? "barbell",
     fallbackEntries: remotePreviousSets,
+    fallbackLoading: remoteHistory.isLoading,
+    sessionId: session?.id ?? "",
   });
   const previousSessionSets = (localPreviousSets.length ? localPreviousSets : remotePreviousSets)
     .sort((first, second) => first.performedAt.localeCompare(second.performedAt));
-  const prefill =
-    !doneSets.length && historicalSuggestion && historicalSuggestion.reason !== "first_time"
+  const lastDoneSet = doneSets.at(-1);
+  const prefill = lastDoneSet
+    ? { weight: lastDoneSet.weight, reps: lastDoneSet.reps }
+    : historicalSuggestion && historicalSuggestion.reason !== "first_time"
       ? historicalSuggestion
-      : suggestion;
+      : null;
 
   if (!session || !planDay || !planExercise) {
     return (
@@ -151,14 +142,13 @@ export function WorkoutLoggerScreen() {
 
   const totalSets = planExercise.targetSets;
   const totalExercises = planDay.exercises.length;
-  const activeSetIndex = doneSets.length + 1;
+  const activeSetIndex = Math.max(0, ...doneSets.map((set) => set.setIndex)) + 1;
   const isLastSet = doneSets.length >= totalSets;
   const isLastExercise = currentIdx === totalExercises - 1;
   const hydratingHistory = !doneSets.length && historicalSuggestion === null;
   const canOneTap =
     !hydratingHistory &&
     prefill !== null &&
-    prefill.reason !== "first_time" &&
     (prefill.weight > 0 || NO_EXTERNAL_LOAD.includes(exercise.equipment));
   const prefillLoad = prefill && prefill.weight > 0 ? prefill.weight : undefined;
   const hint = !doneSets.length ? historicalSuggestion?.note ?? null : null;
@@ -205,7 +195,7 @@ export function WorkoutLoggerScreen() {
 
   function handleConfirmSet(values: KeypadValues) {
     if (!planExercise || !exercise) return;
-    if (setsForExercise(planExercise.id).length >= activeSetIndex) return;
+    if (setsForExercise(planExercise.id).length > doneSets.length) return;
     setKeypadVisible(false);
     const logged = logSet({
       planExerciseId: planExercise.id,
@@ -415,11 +405,11 @@ export function WorkoutLoggerScreen() {
             </HStack>
 
             {Array.from({ length: totalSets }).map((_, i) => {
-              const setNumber = i + 1;
               const done = doneSets[i];
+              const setNumber = done ? done.setIndex : activeSetIndex + i - doneSets.length;
               const status = done
                 ? "done"
-                : setNumber === doneSets.length + 1
+                : setNumber === activeSetIndex
                   ? "active"
                   : "pending";
               return (
@@ -548,7 +538,7 @@ export function WorkoutLoggerScreen() {
         suggestion={historicalSuggestion}
         onClose={closeKeypad}
         onConfirm={editingSet ? handleEditSet : handleConfirmSet}
-        onDelete={editingSet ? () => confirmDelete(editingSet.id, doneSets.indexOf(editingSet) + 1) : undefined}
+        onDelete={editingSet ? () => confirmDelete(editingSet.id, editingSet.setIndex) : undefined}
       />
     </View>
   );
