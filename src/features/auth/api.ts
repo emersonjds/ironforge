@@ -25,6 +25,21 @@ export async function login(email: string, password: string): Promise<LoginRespo
   return LoginResponseSchema.parse(raw);
 }
 
+export interface InviteRegistration {
+  email: string;
+  password: string;
+  displayName: string;
+  inviteToken: string;
+}
+
+export async function registerWithInvite(registration: InviteRegistration): Promise<LoginResponse> {
+  const raw = await apiRequest<unknown>("/auth/register", {
+    method: "POST",
+    body: { ...registration, profile: "athlete" },
+  });
+  return LoginResponseSchema.parse(raw);
+}
+
 const TokenPairSchema = LoginResponseSchema.pick({ accessToken: true, refreshToken: true });
 
 export const refreshSession = async (refreshToken: string): Promise<AuthTokens> => {

@@ -1,54 +1,59 @@
-import { useEffect, useState } from "react";
 import { View, Pressable } from "react-native";
 import { Image } from "expo-image";
 import { cssInterop } from "nativewind";
 import { router, useLocalSearchParams } from "expo-router";
-import { Screen, VStack, HStack, Text, Button, Card } from "@ui/index";
+import { Screen, VStack, Text, Button, Card } from "@ui/index";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@theme/colors";
-import { decodeMockInviteToken } from "@entities/invite";
-import type { InviteToken } from "@entities/invite";
+import {
+  INVALID_INVITE_MESSAGE,
+  NO_CONNECTION_MESSAGE,
+  inviteErrorMessage,
+  useInvitePreview,
+} from "@entities/invite";
+import { useAuthStore } from "@features/auth/store";
+import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
 
 cssInterop(View, { className: "style" });
 cssInterop(Pressable, { className: "style" });
 
-type ScreenState = "loading" | "invalid" | "expired" | "ready" | "accepting";
+const goToWelcome = () => router.replace("/(auth)/welcome");
 
 export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token?: string }>();
-  const [state, setState] = useState<ScreenState>("loading");
-  const [invite, setInvite] = useState<InviteToken | null>(null);
+  const preview = useInvitePreview(token);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const { syncing, signOut } = useSignOutWithSyncGuard(() => undefined);
 
-  useEffect(() => {
-    if (!token) {
-      setState("invalid");
-      return;
-    }
-    const decoded = decodeMockInviteToken(token);
-    if (!decoded) {
-      setState("invalid");
-      return;
-    }
-    const expired = new Date(decoded.expiresAt) < new Date();
-    if (expired) {
-      setState("expired");
-      return;
-    }
-    setInvite(decoded);
-    setState("ready");
-  }, [token]);
-
-  async function handleAccept() {
-    setState("accepting");
-    // Mock: just navigate to onboarding
-    router.replace("/(onboarding)/goal");
+  if (isAuthenticated) {
+    return (
+      <Screen edges={["top", "bottom"]} padded>
+        <VStack space={6} className="flex-1 pt-8">
+          <Card variant="raised" padding="lg">
+            <VStack space={2} className="items-center">
+              <Text className="text-xl font-bold text-text-primary text-center">Você já está conectado</Text>
+              <Text className="text-sm text-text-secondary text-center">
+                Para aceitar este convite, saia da conta atual.
+              </Text>
+            </VStack>
+          </Card>
+          <VStack space={3} className="mt-auto">
+            <Button
+              label="Sair e continuar"
+              variant="solid"
+              size="lg"
+              fullWidth
+              disabled={syncing}
+              onPress={signOut}
+            />
+            <Button label="Voltar" variant="outline" size="lg" fullWidth onPress={() => router.replace("/")} />
+          </VStack>
+        </VStack>
+      </Screen>
+    );
   }
 
-  function handleDecline() {
-    router.replace("/(auth)/welcome");
-  }
-
-  if (state === "loading") {
+  if (token && preview.isPending) {
     return (
       <Screen edges={["top", "bottom"]} padded>
         <VStack space={4} className="flex-1 items-center justify-center">
@@ -58,7 +63,8 @@ export default function InviteScreen() {
     );
   }
 
-  if (state === "invalid" || state === "expired") {
+  if (!token || !preview.data) {
+    const message = token ? inviteErrorMessage(preview.error) : INVALID_INVITE_MESSAGE;
     return (
       <Screen edges={["top", "bottom"]} padded>
         <VStack space={6} className="flex-1 pt-8">
@@ -70,26 +76,24 @@ export default function InviteScreen() {
               <View className="w-16 h-16 rounded-full bg-surface-300 items-center justify-center">
                 <Ionicons name="link-outline" size={28} color={colors.text.tertiary} />
               </View>
-              <Text className="text-lg font-bold text-text-primary text-center">
-                {state === "expired" ? "Convite expirado" : "Convite inválido"}
-              </Text>
-              <Text className="text-sm text-text-secondary text-center">
-                {state === "expired"
-                  ? "Este convite expirou. Peça ao personal um novo link."
-                  : "Este convite não é mais válido ou já foi utilizado."}
+              <Text accessibilityLiveRegion="polite" className="text-sm text-text-secondary text-center">
+                {message}
               </Text>
             </VStack>
           </Card>
-          <Button
-            label="Ir para o início"
-            variant="outline"
-            size="lg"
-            fullWidth
-            onPress={() => router.replace("/(auth)/welcome")}
-          />
+          {message === NO_CONNECTION_MESSAGE ? (
+            <Button label="Tentar de novo" variant="solid" size="lg" fullWidth onPress={() => preview.refetch()} />
+          ) : null}
+          <Button label="Ir para o início" variant="outline" size="lg" fullWidth onPress={goToWelcome} />
         </VStack>
       </Screen>
     );
+  }
+
+  const invite = preview.data;
+
+  function handleAccept() {
+    router.push({ pathname: "/(auth)/sign-up", params: { inviteToken: token } });
   }
 
   return (
@@ -101,7 +105,7 @@ export default function InviteScreen() {
 
         <Card variant="raised" padding="lg">
           <VStack space={5} className="items-center">
-            {invite?.coachAvatarUrl ? (
+            {invite.coachAvatarUrl ? (
               <Image
                 source={{ uri: invite.coachAvatarUrl }}
                 style={{ width: 72, height: 72, borderRadius: 36 }}
@@ -114,18 +118,14 @@ export default function InviteScreen() {
             )}
 
             <VStack space={1} className="items-center">
-              <Text className="text-xl font-bold text-text-primary text-center">
-                {invite?.coachName}
-              </Text>
+              <Text className="text-xl font-bold text-text-primary text-center">{invite.coachName}</Text>
               <Text className="text-sm text-text-secondary text-center">Personal Trainer</Text>
             </VStack>
 
-            {invite?.coachBio ? (
+            {invite.coachBio ? (
               <>
                 <View className="w-full h-px bg-border-subtle" />
-                <Text className="text-sm text-text-secondary text-center leading-relaxed">
-                  {invite.coachBio}
-                </Text>
+                <Text className="text-sm text-text-secondary text-center leading-relaxed">{invite.coachBio}</Text>
               </>
             ) : null}
 
@@ -138,18 +138,11 @@ export default function InviteScreen() {
         </Card>
 
         <VStack space={3} className="mt-auto">
-          <Button
-            label={state === "accepting" ? "Aguarde…" : "ACEITAR CONVITE"}
-            variant="solid"
-            size="lg"
-            fullWidth
-            disabled={state === "accepting"}
-            onPress={handleAccept}
-          />
+          <Button label="CRIAR MINHA CONTA" variant="solid" size="lg" fullWidth onPress={handleAccept} />
           <Pressable
-            onPress={handleDecline}
-            hitSlop={8}
-            className="py-2 items-center active:opacity-60"
+            onPress={goToWelcome}
+            accessibilityRole="button"
+            className="h-11 justify-center items-center active:opacity-60"
           >
             <Text className="text-sm text-text-tertiary">Recusar convite</Text>
           </Pressable>
