@@ -9,8 +9,9 @@ export type {
 export { useLoadHistoryStore } from "./store";
 export { useSuggestNextSet } from "./hooks/use-suggest-next-set";
 export type { SetSuggestionWithNote } from "./hooks/use-suggest-next-set";
-export { fetchLoadHistorySummary, fetchPersonalRecords } from "./api";
-export type { WeekSummary, PersonalRecordEntry } from "./api";
+export { fetchLoadHistory, fetchLoadHistorySummary, fetchPersonalRecords } from "./api";
+export type { WeekSummary, PersonalRecordEntry, RemoteLoadHistoryEntry } from "./api";
+export { useRemoteLoadHistory } from "./hooks/use-remote-load-history";
 export { useLoadHistorySummary } from "./hooks/use-load-history-summary";
 export { usePersonalRecords } from "./hooks/use-personal-records";
 export { activeWeeksCount, averageWeeklyVolume } from "./lib/summary-stats";
