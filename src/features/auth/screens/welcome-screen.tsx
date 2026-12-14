@@ -1,11 +1,11 @@
-import { View, Pressable } from "react-native";
-import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { Screen, VStack, Text, Logo } from "@ui/index";
 import { colors } from "@theme/colors";
-import { DevLoginPicker } from "../components/dev-login-picker";
+import { Logo, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
 import { cssInterop } from "nativewind";
+import { Pressable, View } from "react-native";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import { DevLoginPicker } from "../components/dev-login-picker";
 
 cssInterop(View, { className: "style" });
 cssInterop(Pressable, { className: "style" });

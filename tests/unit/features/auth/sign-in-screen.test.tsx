@@ -1,13 +1,16 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router, useLocalSearchParams } from "expo-router";
-import { useAuthStore } from "@features/auth/store";
 import { SignInScreen } from "@features/auth/screens/sign-in-screen";
+import { useAuthStore } from "@features/auth/store";
+import { router, useLocalSearchParams } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { isDisabled, press, pressWithoutWaiting, screenText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
   router: { replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn() },
@@ -24,7 +27,11 @@ const renderScreen = async (): Promise<ReactTestRenderer> => {
   return renderer;
 };
 
-const fillForm = async (renderer: ReactTestRenderer, email: string, password: string): Promise<void> => {
+const fillForm = async (
+  renderer: ReactTestRenderer,
+  email: string,
+  password: string,
+): Promise<void> => {
   const inputs = renderer.root.findAll(
     (node) => typeof node.type === "string" && typeof node.props.onChangeText === "function",
   );
@@ -97,7 +104,9 @@ describe("SignInScreen", () => {
   });
 
   it("shows the API error message", async () => {
-    useAuthStore.setState({ loginWithPassword: jest.fn().mockRejectedValue(new Error("Credenciais inválidas")) });
+    useAuthStore.setState({
+      loginWithPassword: jest.fn().mockRejectedValue(new Error("Credenciais inválidas")),
+    });
     const renderer = await renderScreen();
     await fillForm(renderer, "ana@example.com", "wrong");
     await press(renderer, "ENTRAR");

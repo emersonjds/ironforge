@@ -1,5 +1,5 @@
-import { create } from "zustand";
 import { haptics } from "@lib/haptics";
+import { create } from "zustand";
 
 interface RestTimerStore {
   endsAt: number | null;

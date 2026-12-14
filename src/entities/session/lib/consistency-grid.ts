@@ -46,7 +46,7 @@ export function buildConsistencyGrid(sessions: Session[], weeks = 26): Consisten
     for (let d = 0; d < 7; d++) {
       const day = new Date(today);
       // Go back w weeks + (6-d) days from today's day of week to fill columns Sun→Sat
-      const daysBack = w * 7 + (today.getDay() - d + 7) % 7;
+      const daysBack = w * 7 + ((today.getDay() - d + 7) % 7);
       day.setDate(today.getDate() - daysBack);
       const key = dateKey(day);
       const count = byDate.get(key) ?? 0;

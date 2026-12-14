@@ -1,18 +1,26 @@
-import { useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, StatusBar, View, useWindowDimensions } from "react-native";
+import { ExerciseInstructions, parseInstructions, useExercise } from "@entities/exercise";
+import { muscleLabel } from "@entities/exercise/lib/muscle-labels";
+import { DemoPlayer, DemoSelector, useExerciseDemos } from "@entities/video";
+import { Ionicons } from "@expo/vector-icons";
+import { RestCountdown, useRestTimerIsDone } from "@features/workout/components/rest-countdown";
+import { useActiveSessionStore } from "@features/workout/store";
+import { colors } from "@theme/colors";
+import { Button, Card, HStack, Text, VStack } from "@ui/index";
 import { Image } from "expo-image";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { cssInterop } from "nativewind";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
-import { Text, VStack, HStack, Card, Button } from "@ui/index";
-import { colors } from "@theme/colors";
-import { muscleLabel } from "@entities/exercise/lib/muscle-labels";
-import { parseInstructions, ExerciseInstructions, useExercise } from "@entities/exercise";
-import { DemoPlayer, DemoSelector, useExerciseDemos } from "@entities/video";
-import { useActiveSessionStore } from "@features/workout/store";
-import { RestCountdown, useRestTimerIsDone } from "@features/workout/components/rest-countdown";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -43,7 +51,11 @@ interface ExerciseDetailScreenProps {
   prescription: ExercisePrescription | null;
 }
 
-export function ExerciseDetailScreen({ exerciseId, planExerciseId, prescription }: ExerciseDetailScreenProps) {
+export function ExerciseDetailScreen({
+  exerciseId,
+  planExerciseId,
+  prescription,
+}: ExerciseDetailScreenProps) {
   const { exercise, isLoading } = useExercise(exerciseId);
   const { data: demos } = useExerciseDemos(exerciseId);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -60,7 +72,10 @@ export function ExerciseDetailScreen({ exerciseId, planExerciseId, prescription 
   const activeSetIndex = doneSets.length + 1;
   const restDone = useRestTimerIsDone();
   const showCta =
-    isLoggerContext && prescription !== null && restDone && doneSets.length < prescription.targetSets;
+    isLoggerContext &&
+    prescription !== null &&
+    restDone &&
+    doneSets.length < prescription.targetSets;
 
   function handleClose() {
     router.back();
@@ -109,7 +124,9 @@ export function ExerciseDetailScreen({ exerciseId, planExerciseId, prescription 
 
           {coachNote ? (
             <VStack space={2}>
-              <Text variant="label" className="text-forest-500">Hoje</Text>
+              <Text variant="label" className="text-forest-500">
+                Hoje
+              </Text>
               <Card variant="accent" padding="md">
                 <Text className="text-sm text-text-primary leading-relaxed">{coachNote}</Text>
               </Card>
@@ -173,7 +190,10 @@ export function ExerciseDetailScreen({ exerciseId, planExerciseId, prescription 
               <Text variant="label">Músculos secundários</Text>
               <View className="flex-row flex-wrap gap-2">
                 {secondaryMuscles.map((m) => (
-                  <View key={m} className="px-3 py-1 rounded-full bg-bg-sunken border border-border-subtle">
+                  <View
+                    key={m}
+                    className="px-3 py-1 rounded-full bg-bg-sunken border border-border-subtle"
+                  >
                     <Text className="text-xs text-text-secondary">{muscleLabel(m)}</Text>
                   </View>
                 ))}
@@ -231,7 +251,11 @@ function Header({
         >
           <Ionicons name="close" size={24} color={colors.text.primary} />
         </Pressable>
-        <Text className="flex-1 text-lg font-bold text-text-primary" numberOfLines={1} ellipsizeMode="tail">
+        <Text
+          className="flex-1 text-lg font-bold text-text-primary"
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
           {title}
         </Text>
         {isLoggerContext ? <RestCountdown /> : null}

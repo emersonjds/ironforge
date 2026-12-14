@@ -1,4 +1,4 @@
-import { useRestTimerStore, getRemainingSeconds } from "../store-rest-timer";
+import { getRemainingSeconds, useRestTimerStore } from "../store-rest-timer";
 
 export interface RestTimerState {
   active: boolean;

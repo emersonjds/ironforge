@@ -1,22 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
-import { cssInterop } from "nativewind";
-import { router } from "expo-router";
-import { Screen, VStack, HStack, Text, Card, Button, Input } from "@ui/index";
+import { useLoadHistoryStore, useRemoteLoadHistory } from "@entities/load-history";
+import { ExerciseName } from "@features/workout/components/exercise-name";
+import {
+  updateLastFinishedSessionNotes,
+  useLastFinishedSession,
+} from "@features/workout/hooks/use-last-finished-session";
+import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
 import {
   deltaVsPrevious,
-  sessionTotalVolume,
-  sessionDurationSeconds,
   type ExerciseDelta,
+  sessionDurationSeconds,
+  sessionTotalVolume,
 } from "@features/workout/lib/session-stats";
-import {
-  useLastFinishedSession,
-  updateLastFinishedSessionNotes,
-} from "@features/workout/hooks/use-last-finished-session";
-import { useLoadHistoryStore, useRemoteLoadHistory } from "@entities/load-history";
-import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
-import { ExerciseName } from "@features/workout/components/exercise-name";
 import { formatDuration } from "@lib/utils/format";
+import { Button, Card, HStack, Input, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
+import { useEffect, useMemo, useState } from "react";
+import { View } from "react-native";
 
 cssInterop(View, { className: "style" });
 
@@ -53,18 +53,27 @@ export function WorkoutSummaryScreen() {
         historyEntries[`${session.athleteId}:${exerciseId}`] !== undefined &&
         !getPreviousSessionEntries(session.athleteId, exerciseId, session.id).length,
     );
-  const { previousSets: remotePreviousSets } = useRemoteLoadHistory(exerciseIdsWithoutLocalHistory, session?.id ?? "");
+  const { previousSets: remotePreviousSets } = useRemoteLoadHistory(
+    exerciseIdsWithoutLocalHistory,
+    session?.id ?? "",
+  );
 
   const deltas = useMemo<{ exerciseId: string; hasSets: boolean; delta: ExerciseDelta }[]>(() => {
     if (!session) return [];
     return rows.map((row) => {
-      const localPreviousSets = getPreviousSessionEntries(session.athleteId, row.exerciseId, session.id);
+      const localPreviousSets = getPreviousSessionEntries(
+        session.athleteId,
+        row.exerciseId,
+        session.id,
+      );
       return {
         exerciseId: row.exerciseId,
         hasSets: row.sets.length > 0,
         delta: deltaVsPrevious({
           currentSets: row.sets,
-          previousSets: localPreviousSets.length ? localPreviousSets : (remotePreviousSets[row.exerciseId] ?? []),
+          previousSets: localPreviousSets.length
+            ? localPreviousSets
+            : (remotePreviousSets[row.exerciseId] ?? []),
           planExerciseId: row.id,
         }),
       };
@@ -95,14 +104,18 @@ export function WorkoutSummaryScreen() {
             <View className="w-8 h-8 rounded-full bg-success/15 border border-success/40 items-center justify-center">
               <Text className="text-success text-sm font-bold">✓</Text>
             </View>
-            <Text className="text-2xs text-success uppercase tracking-widest font-semibold">SESSÃO CONCLUÍDA</Text>
+            <Text className="text-2xs text-success uppercase tracking-widest font-semibold">
+              SESSÃO CONCLUÍDA
+            </Text>
           </HStack>
           <Text variant="title">{planDay?.name ?? "Treino"}</Text>
           {/* Stats row */}
           <HStack space={3}>
             <Text variant="bodySmall">{formatDuration(durationS)}</Text>
             <Text className="text-text-disabled">·</Text>
-            <Text variant="bodySmall">{totalSets} série{totalSets === 1 ? "" : "s"}</Text>
+            <Text variant="bodySmall">
+              {totalSets} série{totalSets === 1 ? "" : "s"}
+            </Text>
             <Text className="text-text-disabled">·</Text>
             <Text variant="bodySmall">{(totalVolume / 1000).toFixed(1)}t</Text>
           </HStack>
@@ -118,7 +131,10 @@ export function WorkoutSummaryScreen() {
                 return (
                   <View key={delta.exerciseId}>
                     <HStack justify="between" align="center" className="px-5 py-4">
-                      <ExerciseName exerciseId={exerciseId} className="text-sm text-text-primary flex-1 mr-4" />
+                      <ExerciseName
+                        exerciseId={exerciseId}
+                        className="text-sm text-text-primary flex-1 mr-4"
+                      />
                       <DeltaBadge delta={delta} hasSets={hasSets} />
                     </HStack>
                     {!isLast ? <View className="h-px bg-border-subtle mx-5" /> : null}
@@ -158,7 +174,11 @@ export function WorkoutSummaryScreen() {
 
 function DeltaBadge({ delta, hasSets }: { delta: ExerciseDelta; hasSets: boolean }) {
   if (!hasSets) {
-    return <Text variant="bodySmall" className="text-text-tertiary">não executado</Text>;
+    return (
+      <Text variant="bodySmall" className="text-text-tertiary">
+        não executado
+      </Text>
+    );
   }
   if (delta.status === "first_time") {
     return (
@@ -168,13 +188,29 @@ function DeltaBadge({ delta, hasSets }: { delta: ExerciseDelta; hasSets: boolean
     );
   }
   if (delta.status === "increase_weight" && delta.deltaKg !== null && delta.deltaKg > 0) {
-    return <Text variant="bodySmall" className="text-success font-semibold">+{delta.deltaKg}kg ▲</Text>;
+    return (
+      <Text variant="bodySmall" className="text-success font-semibold">
+        +{delta.deltaKg}kg ▲
+      </Text>
+    );
   }
   if (delta.status === "increase_reps" && delta.deltaReps !== null && delta.deltaReps > 0) {
-    return <Text variant="bodySmall" className="text-success font-semibold">+{delta.deltaReps} rep ▲</Text>;
+    return (
+      <Text variant="bodySmall" className="text-success font-semibold">
+        +{delta.deltaReps} rep ▲
+      </Text>
+    );
   }
   if (delta.status === "regression") {
-    return <Text variant="bodySmall" className="text-warning font-semibold">-{Math.abs(delta.deltaKg ?? 0)}kg</Text>;
+    return (
+      <Text variant="bodySmall" className="text-warning font-semibold">
+        -{Math.abs(delta.deltaKg ?? 0)}kg
+      </Text>
+    );
   }
-  return <Text variant="bodySmall" className="text-text-secondary">mesmo peso</Text>;
+  return (
+    <Text variant="bodySmall" className="text-text-secondary">
+      mesmo peso
+    </Text>
+  );
 }

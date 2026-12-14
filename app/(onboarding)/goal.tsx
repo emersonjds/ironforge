@@ -1,10 +1,10 @@
+import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
+import { Button, HStack, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { cssInterop } from "nativewind";
-import { router } from "expo-router";
-import { Screen, VStack, HStack, Text, Button } from "@ui/index";
-import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
-import type { Goal, Experience, UnitSystem } from "@/types/enums";
+import type { Experience, Goal, UnitSystem } from "@/types/enums";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -89,7 +89,9 @@ export default function OnboardingGoal() {
               />
             ))}
           </HStack>
-          <Text className="text-2xs text-text-tertiary uppercase tracking-widest">Passo 1 de 2</Text>
+          <Text className="text-2xs text-text-tertiary uppercase tracking-widest">
+            Passo 1 de 2
+          </Text>
         </VStack>
 
         <VStack space={1}>
@@ -100,7 +102,9 @@ export default function OnboardingGoal() {
         <VStack space={6} className="flex-1">
           {/* Experiência */}
           <VStack space={3}>
-            <Text className="text-2xs text-text-tertiary uppercase tracking-widest">Experiência</Text>
+            <Text className="text-2xs text-text-tertiary uppercase tracking-widest">
+              Experiência
+            </Text>
             <VStack space={2}>
               {EXPERIENCE_OPTIONS.map((opt) => (
                 <SelectChip
@@ -143,7 +147,9 @@ export default function OnboardingGoal() {
 
           {/* Unidade */}
           <VStack space={3}>
-            <Text className="text-2xs text-text-tertiary uppercase tracking-widest">Unidade de peso</Text>
+            <Text className="text-2xs text-text-tertiary uppercase tracking-widest">
+              Unidade de peso
+            </Text>
             <HStack space={2}>
               {(["kg", "lb"] as UnitSystem[]).map((u) => (
                 <Pressable

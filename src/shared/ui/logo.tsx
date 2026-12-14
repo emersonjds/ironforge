@@ -1,6 +1,6 @@
+import { cssInterop } from "nativewind";
 import { View } from "react-native";
 import Svg, { Polygon, Rect } from "react-native-svg";
-import { cssInterop } from "nativewind";
 
 cssInterop(View, { className: "style" });
 
@@ -60,9 +60,23 @@ export function Logo({ size = 96, className = "" }: LogoProps) {
         {/* barra central */}
         <Rect x={c - barW / 2} y={c - barH / 2} width={barW} height={barH} rx={rx} fill={WHITE} />
         {/* anilha esquerda */}
-        <Rect x={c - barW / 2 - plateW / 2} y={c - plateH / 2} width={plateW} height={plateH} rx={rx} fill={WHITE} />
+        <Rect
+          x={c - barW / 2 - plateW / 2}
+          y={c - plateH / 2}
+          width={plateW}
+          height={plateH}
+          rx={rx}
+          fill={WHITE}
+        />
         {/* anilha direita */}
-        <Rect x={c + barW / 2 - plateW / 2} y={c - plateH / 2} width={plateW} height={plateH} rx={rx} fill={WHITE} />
+        <Rect
+          x={c + barW / 2 - plateW / 2}
+          y={c - plateH / 2}
+          width={plateW}
+          height={plateH}
+          rx={rx}
+          fill={WHITE}
+        />
       </Svg>
     </View>
   );

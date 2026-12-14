@@ -1,6 +1,6 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { ExerciseDemo } from "@entities/video";
 import { DemoSelector } from "@entities/video/ui/demo-selector";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { hasPressable, press, screenText } from "../../../support/screen";
 
 jest.mock("expo-image", () => ({ Image: () => null }));
@@ -33,7 +33,10 @@ const ORPHAN_COACH_DEMO: ExerciseDemo = {
   playback: { kind: "unavailable", reason: "processing" },
 };
 
-const renderSelector = async (demos: ExerciseDemo[], onSelect = jest.fn()): Promise<ReactTestRenderer> => {
+const renderSelector = async (
+  demos: ExerciseDemo[],
+  onSelect = jest.fn(),
+): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(<DemoSelector demos={demos} activeIndex={0} onSelect={onSelect} />);

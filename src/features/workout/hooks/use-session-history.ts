@@ -1,9 +1,9 @@
-import { useEffect, useState, useCallback } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { withoutDeleted } from "@entities/load-history";
+import { SessionWithSetsSchema } from "@entities/session";
 import { STORAGE_KEYS } from "@lib/storage/keys";
 import { getPurgeEpoch } from "@lib/storage/user-data";
-import { SessionWithSetsSchema } from "@entities/session";
-import { withoutDeleted } from "@entities/load-history";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useState } from "react";
 import type { StoredSession } from "./use-last-finished-session";
 
 // Record<"YYYY-MM-DD", StoredSession>

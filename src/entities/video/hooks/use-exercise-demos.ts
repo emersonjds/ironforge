@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { sortDemos } from "../lib/sort-demos";
 import { fetchExerciseDemos } from "../api";
+import { sortDemos } from "../lib/sort-demos";
 
 export function useExerciseDemos(exerciseId: string | null) {
   return useQuery({

@@ -1,11 +1,11 @@
-import { useEffect } from "react";
 import type { PlanExercise } from "@entities/plan";
+import { useEffect } from "react";
 import type { Equipment, MovementPattern } from "@/types/enums";
-import { loadStep, progressionHint, suggestNextSet } from "../lib/progression";
 import { pickPreviousSession } from "../lib/previous-session";
 import type { ProgressionSuggestion } from "../lib/progression";
-import { useLoadHistoryStore } from "../store";
+import { loadStep, progressionHint, suggestNextSet } from "../lib/progression";
 import type { LoadHistoryEntry } from "../schema";
+import { useLoadHistoryStore } from "../store";
 
 export interface SetSuggestionWithNote extends Omit<ProgressionSuggestion, "reason"> {
   reason: ProgressionSuggestion["reason"] | "stale_return";
@@ -64,8 +64,9 @@ export function useSuggestNextSet({
 
   const localPrevious = pickPreviousSession(getEntriesFor(athleteId, exerciseId), sessionId);
   if (!localPrevious.length && fallbackLoading) return null;
-  const previousSets = (localPrevious.length ? localPrevious : pickPreviousSession(fallbackEntries, sessionId))
-    .sort((first, second) => first.performedAt.localeCompare(second.performedAt));
+  const previousSets = (
+    localPrevious.length ? localPrevious : pickPreviousSession(fallbackEntries, sessionId)
+  ).sort((first, second) => first.performedAt.localeCompare(second.performedAt));
   const last = previousSets.at(-1);
 
   if (last) {
@@ -73,9 +74,11 @@ export function useSuggestNextSet({
     const mult = stalenessMultiplier(ageDays);
     if (mult !== null) {
       const label =
-        ageDays < 28 ? "Retorno (leve redução)" :
-        ageDays < 42 ? "Retorno (redução moderada)" :
-        "Retorno após pausa longa";
+        ageDays < 28
+          ? "Retorno (leve redução)"
+          : ageDays < 42
+            ? "Retorno (redução moderada)"
+            : "Retorno após pausa longa";
       return {
         weight: roundToHalf(last.weight * mult),
         reps: planExercise.repRangeMin,
@@ -95,5 +98,8 @@ export function useSuggestNextSet({
     volumeMultiplier,
   });
 
-  return { ...suggestion, note: progressionHint(suggestion.reason, loadStep(equipment, movementPattern)) };
+  return {
+    ...suggestion,
+    note: progressionHint(suggestion.reason, loadStep(equipment, movementPattern)),
+  };
 }

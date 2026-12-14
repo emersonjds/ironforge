@@ -1,17 +1,20 @@
+import { useExercises } from "@entities/exercise";
+import { pickActiveAssignment, resolveNextSession, useAssignments } from "@entities/plan";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuthStore } from "@features/auth/store";
+import { useFirstSheetHint } from "@features/workout/hooks/use-first-sheet-hint";
+import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
+import {
+  resolveSessionExercises,
+  type SessionExerciseView,
+} from "@features/workout/lib/resolve-session-exercises";
+import { useActiveSessionStore } from "@features/workout/store";
+import { colors } from "@theme/colors";
+import { Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
+import { router, useLocalSearchParams } from "expo-router";
+import { cssInterop } from "nativewind";
 import { useMemo } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { cssInterop } from "nativewind";
-import { router, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { Screen, VStack, HStack, Text, Card, Button, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
-import { useAssignments, pickActiveAssignment, resolveNextSession } from "@entities/plan";
-import { useExercises } from "@entities/exercise";
-import { useActiveSessionStore } from "@features/workout/store";
-import { useAuthStore } from "@features/auth/store";
-import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
-import { useFirstSheetHint } from "@features/workout/hooks/use-first-sheet-hint";
-import { resolveSessionExercises, type SessionExerciseView } from "@features/workout/lib/resolve-session-exercises";
 
 cssInterop(View, { className: "style" });
 cssInterop(Pressable, { className: "style" });
@@ -114,7 +117,9 @@ export function WorkoutPreviewScreen() {
       <VStack space={8} className="flex-1 pt-8 pb-8">
         {/* Header */}
         <VStack space={3}>
-          <Text className="text-2xs text-text-tertiary uppercase tracking-widest">PRÉVIA DA SESSÃO</Text>
+          <Text className="text-2xs text-text-tertiary uppercase tracking-widest">
+            PRÉVIA DA SESSÃO
+          </Text>
           <Text variant="title">{planDay.name}</Text>
           <HStack space={2} align="center">
             <Text variant="bodySmall">{planDay.exercises.length} exercícios</Text>
@@ -128,7 +133,9 @@ export function WorkoutPreviewScreen() {
         {/* Exercise list */}
         <Card variant="raised" padding="none">
           <View className="px-5 pt-5 pb-3">
-            <Text variant="label" className="mb-1">EXERCÍCIOS</Text>
+            <Text variant="label" className="mb-1">
+              EXERCÍCIOS
+            </Text>
             {showHint ? (
               <Text variant="label" className="mb-3 text-forest-400">
                 TOQUE NO EXERCÍCIO PARA VER A EXECUÇÃO
@@ -147,7 +154,9 @@ export function WorkoutPreviewScreen() {
                     onPress={() => openDetail(item)}
                     accessibilityRole="button"
                     accessibilityLabel={`${ex?.name ?? "Exercício"}, ${pe.targetSets} séries de ${pe.repRangeMin} a ${pe.repRangeMax} repetições. Ver execução.`}
-                    accessibilityHint={idx === 0 ? "Abre a explicação e o vídeo do exercício" : undefined}
+                    accessibilityHint={
+                      idx === 0 ? "Abre a explicação e o vídeo do exercício" : undefined
+                    }
                     className="min-h-14 -mx-5 px-5 flex-row items-center active:bg-bg-sunken"
                   >
                     <View className="flex-1 flex-row items-center gap-4">
@@ -158,7 +167,11 @@ export function WorkoutPreviewScreen() {
                         <Text className="text-sm font-semibold text-text-primary" numberOfLines={2}>
                           {ex?.name ?? "—"}
                         </Text>
-                        {isSuperset && pe.order < (pairId ? planDay.exercises.find((p) => p.id === pairId)?.order ?? 999 : 999) ? (
+                        {isSuperset &&
+                        pe.order <
+                          (pairId
+                            ? (planDay.exercises.find((p) => p.id === pairId)?.order ?? 999)
+                            : 999) ? (
                           <Text className="text-2xs text-forest-400 uppercase tracking-widest">
                             superset
                           </Text>
@@ -170,9 +183,7 @@ export function WorkoutPreviewScreen() {
                     </Text>
                     <Ionicons name="chevron-forward" size={16} color={colors.text.tertiary} />
                   </Pressable>
-                  {!isLast ? (
-                    <View className="h-px bg-border-subtle ml-9" />
-                  ) : null}
+                  {!isLast ? <View className="h-px bg-border-subtle ml-9" /> : null}
                 </View>
               );
             })}
@@ -182,8 +193,20 @@ export function WorkoutPreviewScreen() {
         <View className="flex-1" />
 
         <VStack space={3}>
-          <Button label="► INICIAR TREINO" variant="solid" size="xl" fullWidth onPress={handleStart} />
-          <Button label="Cancelar" variant="ghost" size="md" fullWidth onPress={() => router.back()} />
+          <Button
+            label="► INICIAR TREINO"
+            variant="solid"
+            size="xl"
+            fullWidth
+            onPress={handleStart}
+          />
+          <Button
+            label="Cancelar"
+            variant="ghost"
+            size="md"
+            fullWidth
+            onPress={() => router.back()}
+          />
         </VStack>
       </VStack>
     </Screen>

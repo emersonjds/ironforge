@@ -1,11 +1,14 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Alert, Linking, type AlertButton } from "react-native";
-import { router } from "expo-router";
 import CoachGuidanceScreen from "@app/coach-guidance";
+import { router } from "expo-router";
+import { Alert, type AlertButton, Linking } from "react-native";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { isDisabled, press, screenText } from "../../support/screen";
 
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 
 const mockGuard = { syncing: false, signOut: jest.fn().mockResolvedValue(undefined) };
@@ -59,7 +62,11 @@ describe("CoachGuidanceScreen", () => {
   it("hides the panel link when the panel URL is invalid", async () => {
     mockPanelUrl = null;
     const renderer = await renderScreen();
-    expect(renderer.root.findAll((node) => node.props.accessibilityLabel === "Abrir painel web no navegador")).toHaveLength(0);
+    expect(
+      renderer.root.findAll(
+        (node) => node.props.accessibilityLabel === "Abrir painel web no navegador",
+      ),
+    ).toHaveLength(0);
   });
 
   it("asks before signing out and returns to welcome afterwards", async () => {

@@ -1,6 +1,6 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { Measurement, ProgressPhoto } from "@entities/athlete";
 import { ProgressPhotosCard } from "@features/progress";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../../support/screen";
 
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
@@ -11,7 +11,12 @@ interface QueryState<T> {
   isError: boolean;
   refetch: jest.Mock;
 }
-const query = <T,>(): QueryState<T> => ({ data: undefined, isLoading: false, isError: false, refetch: jest.fn() });
+const query = <T,>(): QueryState<T> => ({
+  data: undefined,
+  isLoading: false,
+  isError: false,
+  refetch: jest.fn(),
+});
 
 const mockMeasurements = query<Measurement[]>();
 const mockPhotos = { before: query<ProgressPhoto[]>(), after: query<ProgressPhoto[]>() };
@@ -19,7 +24,8 @@ const mockPhotos = { before: query<ProgressPhoto[]>(), after: query<ProgressPhot
 jest.mock("@entities/athlete", () => ({
   ...jest.requireActual("@entities/athlete"),
   useMeasurements: () => mockMeasurements,
-  useMeasurementPhotos: (measurementId: string) => (measurementId === "before" ? mockPhotos.before : mockPhotos.after),
+  useMeasurementPhotos: (measurementId: string) =>
+    measurementId === "before" ? mockPhotos.before : mockPhotos.after,
 }));
 
 const measurement = (id: string, measuredAt: string): Measurement => ({
@@ -104,7 +110,10 @@ describe("ProgressPhotosCard", () => {
   });
 
   it("compares before and after by angle, with processing and missing slots", async () => {
-    mockPhotos.before.data = [photo({}), photo({ id: "photo-2", angle: "back", url: null, status: "pending" })];
+    mockPhotos.before.data = [
+      photo({}),
+      photo({ id: "photo-2", angle: "back", url: null, status: "pending" }),
+    ];
     mockPhotos.after.data = [photo({ id: "photo-3", measurementId: "after", angle: "side" })];
     const renderer = await renderCard();
 

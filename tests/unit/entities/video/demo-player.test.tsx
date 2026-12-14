@@ -1,11 +1,14 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { Alert, InteractionManager, Linking } from "react-native";
-import { DemoPlayer } from "@entities/video/ui/demo-player";
 import type { Playback } from "@entities/video";
+import { DemoPlayer } from "@entities/video/ui/demo-player";
+import { Alert, InteractionManager, Linking } from "react-native";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../../support/screen";
 
 const mockIframe = jest.fn((_props: { mute: boolean; onError: () => void }) => null);
-jest.mock("react-native-youtube-iframe", () => (props: { mute: boolean; onError: () => void }) => mockIframe(props));
+jest.mock(
+  "react-native-youtube-iframe",
+  () => (props: { mute: boolean; onError: () => void }) => mockIframe(props),
+);
 
 const mockPlayer = { loop: false };
 const mockVideoView = jest.fn((_props: { accessibilityLabel: string }) => null);
@@ -63,7 +66,10 @@ describe("DemoPlayer", () => {
     const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const renderer = await renderPlayer(
-      <DemoPlayer playback={{ ...YOUTUBE, watchUrl: "https://youtube.com.evil.io/watch" }} width={320} />,
+      <DemoPlayer
+        playback={{ ...YOUTUBE, watchUrl: "https://youtube.com.evil.io/watch" }}
+        width={320}
+      />,
     );
     await act(async () => lastIframeProps().onError());
     await press(renderer, "Assistir no YouTube, abre outro aplicativo");
@@ -91,15 +97,26 @@ describe("DemoPlayer", () => {
 
   it("loops an uploaded file in the native player", async () => {
     await renderPlayer(
-      <DemoPlayer playback={{ kind: "file", url: "https://cdn/v.mp4", expiresAt: "2026-12-31T00:00:00.000Z", thumbnailUrl: null }} />,
+      <DemoPlayer
+        playback={{
+          kind: "file",
+          url: "https://cdn/v.mp4",
+          expiresAt: "2026-12-31T00:00:00.000Z",
+          thumbnailUrl: null,
+        }}
+      />,
     );
 
     expect(mockPlayer.loop).toBe(true);
-    expect(mockVideoView.mock.calls[0]?.[0].accessibilityLabel).toBe("Player de vídeo do exercício");
+    expect(mockVideoView.mock.calls[0]?.[0].accessibilityLabel).toBe(
+      "Player de vídeo do exercício",
+    );
   });
 
   it("says why the video is unavailable", async () => {
-    const renderer = await renderPlayer(<DemoPlayer playback={{ kind: "unavailable", reason: "Vídeo em processamento" }} />);
+    const renderer = await renderPlayer(
+      <DemoPlayer playback={{ kind: "unavailable", reason: "Vídeo em processamento" }} />,
+    );
 
     expect(screenText(renderer)).toContain("Vídeo em processamento");
   });

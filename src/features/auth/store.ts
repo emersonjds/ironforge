@@ -1,21 +1,28 @@
-import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { STORAGE_KEYS } from "@shared/lib/storage/keys";
-import { purgeUserData } from "@shared/lib/storage/user-data";
 import {
+  type AuthTokens,
   clearTokens,
   getRefreshToken,
   getTokenGeneration,
   restoreTokens,
   saveTokens,
-  type AuthTokens,
 } from "@shared/lib/api/auth-token";
 import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
+import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import { purgeUserData } from "@shared/lib/storage/user-data";
 import { mockRelation } from "@shared/mocks";
-import { login, logout, fetchMe, refreshSession, registerWithInvite, type AuthUser, type InviteRegistration } from "./api";
-import type { User } from "@/types/domain";
-import type { AthleteProfile } from "@/types/domain";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import type { AthleteProfile, User } from "@/types/domain";
+import {
+  type AuthUser,
+  fetchMe,
+  type InviteRegistration,
+  login,
+  logout,
+  refreshSession,
+  registerWithInvite,
+} from "./api";
 
 /**
  * Durante a Fase A, o AuthState mantém tanto o User v2 quanto o AthleteProfile
@@ -139,7 +146,12 @@ export const useAuthStore = create<AuthState>()(
         // mandá-lo para o onboarding mobile.
         const athleteProfile: AthleteProfile | undefined =
           role === "athlete"
-            ? { userId: user.id, coachId: user.coachId, ...DEFAULT_ATHLETE_PROFILE, onboardingCompleted: true }
+            ? {
+                userId: user.id,
+                coachId: user.coachId,
+                ...DEFAULT_ATHLETE_PROFILE,
+                onboardingCompleted: true,
+              }
             : undefined;
 
         await get().signIn(domainUser, { accessToken, refreshToken }, athleteProfile, role);
@@ -160,7 +172,14 @@ export const useAuthStore = create<AuthState>()(
       name: STORAGE_KEYS.auth,
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ user, role, athleteProfile, isAuthenticated, hasCompletedOnboarding, dataOwnerId }): PersistedAuthState => ({
+      partialize: ({
+        user,
+        role,
+        athleteProfile,
+        isAuthenticated,
+        hasCompletedOnboarding,
+        dataOwnerId,
+      }): PersistedAuthState => ({
         user,
         role,
         athleteProfile: athleteProfile && { ...athleteProfile, bodyweightKg: null },

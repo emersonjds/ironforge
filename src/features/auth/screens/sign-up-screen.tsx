@@ -1,17 +1,20 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { inviteErrorMessage, useInvitePreview } from "@entities/invite";
+import { Button, HStack, Input, Logo, Screen, Text, VStack } from "@ui/index";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { cssInterop } from "nativewind";
-import { Screen, VStack, HStack, Text, Button, Input, Logo } from "@ui/index";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { PasswordStrengthBar } from "../components/password-strength-bar";
-import { inviteErrorMessage, useInvitePreview } from "@entities/invite";
 import { useAuthStore } from "../store";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
 
 export function SignUpScreen() {
-  const { role: roleParam, inviteToken } = useLocalSearchParams<{ role?: string; inviteToken?: string }>();
+  const { role: roleParam, inviteToken } = useLocalSearchParams<{
+    role?: string;
+    inviteToken?: string;
+  }>();
   const invitedEmail = useInvitePreview(inviteToken).data?.athleteEmail;
   const [name, setName] = useState("");
   const [typedEmail, setEmail] = useState("");
@@ -25,7 +28,8 @@ export function SignUpScreen() {
   const role = roleParam === "coach" ? "coach" : "athlete";
 
   const canSignUp = __DEV__ || !!inviteToken;
-  const canSubmit = canSignUp && trimmedName.length >= 2 && !!email && password.length >= 10 && !loading;
+  const canSubmit =
+    canSignUp && trimmedName.length >= 2 && !!email && password.length >= 10 && !loading;
   const submitLabel = loading ? "Criando conta..." : "CRIAR CONTA";
 
   async function handleSignUp() {

@@ -1,6 +1,6 @@
-import { forwardRef, useState } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
 import { cssInterop } from "nativewind";
+import { forwardRef, useState } from "react";
+import { TextInput, type TextInputProps, View } from "react-native";
 import { Text } from "./text";
 
 cssInterop(TextInput, { className: "style" });
@@ -19,11 +19,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
 ) {
   const [focused, setFocused] = useState(false);
 
-  const borderClass = error
-    ? "border-error"
-    : focused
-      ? "border-forest-500"
-      : "border-border";
+  const borderClass = error ? "border-error" : focused ? "border-forest-500" : "border-border";
 
   return (
     <View className="w-full gap-2">

@@ -21,17 +21,20 @@ Três superfícies alcançáveis em produção não deveriam estar no build de l
 ### SPA-107 — remover a área do personal
 
 Apagar:
+
 - `app/(coach)/` inteiro — `_layout.tsx`, `index.tsx`, `financeiro.tsx`, `perfil.tsx`, `exercise-videos.tsx`, `student/[id].tsx`
 - `src/features/coach/`
 - `src/features/video-upload/` — o único consumidor é `app/(coach)/exercise-videos.tsx`. Some junto.
 - Mocks órfãos: `coach.mock.ts`, `coach-students.mock.ts`, `coach-finance.mock.ts`
 
 Ajustar:
+
 - `app/_layout.tsx` — remover `<Stack.Screen name="(coach)" />`
 - `app/index.tsx` — remover o `Redirect` para `/(coach)`
 - `src/shared/mocks/index.ts` — remover os exports órfãos
 
 Criar:
+
 - Tela de orientação para quem tem **só** perfil de personal, explicando que o acompanhamento é feito no painel web, com botão que abre o navegador.
 
 **Bug que morre junto:** `exercise-video-library-screen.tsx` alimentava o uploader com `EXERCISE_CATALOG` (ids no formato `ex-bench-barbell`) enquanto `video-upload/api.ts` chamava rotas reais que exigem `z.uuid()`. Toda chamada quebraria em produção.
@@ -67,11 +70,13 @@ O guard `__DEV__` já existe e continua. O que muda é a **origem das credenciai
 ## Testes
 
 **Unitários**
+
 - Roteamento raiz: aluno vai para `(app)`, aluno sem onboarding vai para `(onboarding)`, personal puro vai para a tela de orientação, não autenticado vai para `(auth)`.
 - `dev-accounts`: sem a variável de ambiente, a lista é vazia.
 - Nenhum arquivo fonte contém a senha de desenvolvimento como literal.
 
 **Integração (MSW)**
+
 - Login de aluno: `POST /auth/login` responde com `athleteId`, o store guarda o perfil e o destino é o app do aluno.
 - Login de personal puro: a resposta traz `coachId` sem `athleteId`, e o destino é a tela de orientação.
 - Erro 401 mantém a sessão deslogada com a mensagem de credencial inválida.

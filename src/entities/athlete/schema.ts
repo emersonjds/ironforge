@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GoalSchema, ExperienceSchema, UnitSystemSchema } from "@/types/enums";
+import { ExperienceSchema, GoalSchema, UnitSystemSchema } from "@/types/enums";
 
 export const AthleteProfileSchema = z.object({
   userId: z.string(),

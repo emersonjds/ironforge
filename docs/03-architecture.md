@@ -9,7 +9,7 @@
 ## 0. Princípios de arquitetura
 
 1. **Telas são finas, features são gordas.** Cada arquivo em `app/` é orquestração: importa um screen component da feature e o renderiza. Toda a lógica vive em `src/features/<dominio>/`.
-2. **Domínio acima de camada técnica.** Pasta por *feature* (workout, plans, progress), não por tipo (controllers, services). Mover/deletar uma feature deve ser uma operação atômica.
+2. **Domínio acima de camada técnica.** Pasta por _feature_ (workout, plans, progress), não por tipo (controllers, services). Mover/deletar uma feature deve ser uma operação atômica.
 3. **Pure logic em arquivos sem React.** Cálculo de e1RM, contagem de hard sets, regra de double progression, detecção de PR — vivem em `src/features/*/lib/*.ts` e são testáveis sem renderizar nada.
 4. **Tipos são fonte de verdade — Zod gera tudo.** Schemas Zod em `src/types/domain.ts` definem entidades; tipos TS são `z.infer<>`; validação de I/O usa o mesmo schema. Backend e frontend compartilham.
 5. **Offline-first por default.** MMKV grava primeiro, server sync é fire-and-forget com retry. UI nunca espera network — sempre optimistic.
@@ -266,10 +266,21 @@ ironforge/
 import { z } from "zod";
 
 export const MuscleSchema = z.enum([
-  "chest", "back_lats", "back_upper", "back_lower",
-  "quads", "hamstrings", "glutes", "calves",
-  "shoulders_front", "shoulders_side", "shoulders_rear",
-  "biceps", "triceps", "forearms", "core",
+  "chest",
+  "back_lats",
+  "back_upper",
+  "back_lower",
+  "quads",
+  "hamstrings",
+  "glutes",
+  "calves",
+  "shoulders_front",
+  "shoulders_side",
+  "shoulders_rear",
+  "biceps",
+  "triceps",
+  "forearms",
+  "core",
 ]);
 export type Muscle = z.infer<typeof MuscleSchema>;
 
@@ -279,7 +290,17 @@ export const ExerciseSchema = z.object({
   primaryMuscle: MuscleSchema,
   secondaryMuscles: z.array(MuscleSchema).default([]),
   equipment: z.enum(["barbell", "dumbbell", "machine", "cable", "bodyweight", "kettlebell"]),
-  movementPattern: z.enum(["push_h", "push_v", "pull_h", "pull_v", "squat", "hinge", "lunge", "carry", "isolation"]),
+  movementPattern: z.enum([
+    "push_h",
+    "push_v",
+    "pull_h",
+    "pull_v",
+    "squat",
+    "hinge",
+    "lunge",
+    "carry",
+    "isolation",
+  ]),
   isUnilateral: z.boolean().default(false),
 });
 export type Exercise = z.infer<typeof ExerciseSchema>;
@@ -294,11 +315,11 @@ export const SetLogSchema = z.object({
   type: SetTypeSchema.default("working"),
   weight: z.number().min(0).multipleOf(0.5),
   reps: z.number().int().min(0),
-  rir: z.number().int().min(0).max(10).nullable(),  // obrigatório no working set, validado em camada de UI
+  rir: z.number().int().min(0).max(10).nullable(), // obrigatório no working set, validado em camada de UI
   restTakenSeconds: z.number().int().min(0).nullable(),
   completedAt: z.string().datetime(),
   notes: z.string().max(500).nullable(),
-  syncedAt: z.string().datetime().nullable(),       // null = pendente
+  syncedAt: z.string().datetime().nullable(), // null = pendente
 });
 export type SetLog = z.infer<typeof SetLogSchema>;
 
@@ -306,6 +327,7 @@ export type SetLog = z.infer<typeof SetLogSchema>;
 ```
 
 **Regras de uso**
+
 - Tipo TS sempre via `z.infer<typeof XSchema>` — nunca declare interfaces duplicadas.
 - I/O da API: parse com `XSchema.parse(response)` em `lib/api/client.ts`. Falha de schema = erro logado, UI mostra retry.
 - Persistência MMKV: serializa com `JSON.stringify(SetLogSchema.parse(...))` para garantir invariantes.
@@ -315,17 +337,18 @@ export type SetLog = z.infer<typeof SetLogSchema>;
 
 ## 3. State management — quem é dono de quê
 
-| Tipo de estado | Ferramenta | Onde mora | Exemplo |
-|---|---|---|---|
-| Servidor (cache de queries) | TanStack Query | `lib/query/client.ts` + `features/*/api.ts` | Lista de planos, histórico de sessões |
-| Client efêmero compartilhado | Zustand (vanilla) | `features/*/store.ts` | Sessão ativa, wizard de onboarding |
-| Client global cross-feature | Zustand | `src/stores/*` | Auth user, app settings (units, theme) |
-| Local de tela | `useState` / `useReducer` | inline na tela | Visibilidade de sheet, input controlado |
-| Persistente offline | MMKV via Zustand `persist` middleware | `features/*/store.ts` | Sets pendentes de sync, cache de exercise picker |
-| Animação | Reanimated `useSharedValue` | inline no componente | Progress ring do force-unlock |
-| Form | React Hook Form + Zod resolver | inline no form | Sign-up, plan editor |
+| Tipo de estado               | Ferramenta                            | Onde mora                                   | Exemplo                                          |
+| ---------------------------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------------ |
+| Servidor (cache de queries)  | TanStack Query                        | `lib/query/client.ts` + `features/*/api.ts` | Lista de planos, histórico de sessões            |
+| Client efêmero compartilhado | Zustand (vanilla)                     | `features/*/store.ts`                       | Sessão ativa, wizard de onboarding               |
+| Client global cross-feature  | Zustand                               | `src/stores/*`                              | Auth user, app settings (units, theme)           |
+| Local de tela                | `useState` / `useReducer`             | inline na tela                              | Visibilidade de sheet, input controlado          |
+| Persistente offline          | MMKV via Zustand `persist` middleware | `features/*/store.ts`                       | Sets pendentes de sync, cache de exercise picker |
+| Animação                     | Reanimated `useSharedValue`           | inline no componente                        | Progress ring do force-unlock                    |
+| Form                         | React Hook Form + Zod resolver        | inline no form                              | Sign-up, plan editor                             |
 
 **Padrão para a sessão ativa (mais crítico):**
+
 ```ts
 // src/features/workout/store.ts
 export const useActiveSessionStore = create<ActiveSessionState>()(
@@ -333,13 +356,17 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
     (set, get) => ({
       session: null,
       pendingSets: [],
-      startSession: (planDayId) => { /* ... */ },
+      startSession: (planDayId) => {
+        /* ... */
+      },
       logSet: (setLog) => {
         // 1. push para pendingSets imediatamente (optimistic)
         // 2. dispara mutate da API (fire-and-forget, retry pela query layer)
         // 3. on success → marca syncedAt
       },
-      endSession: () => { /* ... */ },
+      endSession: () => {
+        /* ... */
+      },
     }),
     { name: "active-session", storage: createMMKVStorage() },
   ),
@@ -385,6 +412,7 @@ export default function RootLayout() {
 
 - **Arquivos kebab-case** (`set-row.tsx`), **componentes PascalCase** (`SetRow`), **hooks `useFooBar`**, **stores `useFooBarStore`**.
 - **Path aliases** em `tsconfig.json`:
+
   ```json
   "paths": {
     "@/*": ["./src/*"],
@@ -405,20 +433,21 @@ export default function RootLayout() {
 
 ## 6. Pipeline de qualidade
 
-| Etapa | Ferramenta | Quando roda |
-|---|---|---|
-| Format | Prettier | pre-commit (lint-staged) |
-| Lint | ESLint (`eslint-config-expo` + plugin-tailwindcss) | pre-commit + CI |
-| Type check | `tsc --noEmit` strict | pre-commit + CI |
-| Unit tests | Vitest (puro TS) ou Jest | pre-commit + CI |
-| E2E | Maestro | CI nightly + pre-release |
-| Build verify | EAS Build (preview channel) | PR para `main` |
+| Etapa        | Ferramenta                                         | Quando roda              |
+| ------------ | -------------------------------------------------- | ------------------------ |
+| Format       | Prettier                                           | pre-commit (lint-staged) |
+| Lint         | ESLint (`eslint-config-expo` + plugin-tailwindcss) | pre-commit + CI          |
+| Type check   | `tsc --noEmit` strict                              | pre-commit + CI          |
+| Unit tests   | Vitest (puro TS) ou Jest                           | pre-commit + CI          |
+| E2E          | Maestro                                            | CI nightly + pre-release |
+| Build verify | EAS Build (preview channel)                        | PR para `main`           |
 
 ---
 
 ## 7. Roadmap de implementação (ordem sugerida)
 
 ### Fase 0 — Foundation (1-2 dias)
+
 1. `npx create-expo-app@latest ironforge --template default` (ou `tabs`).
 2. Instalar e configurar: NativeWind v4, Gluestack UI v3, Reanimated 4, gesture-handler, MMKV, TanStack Query, Zustand, RHF + Zod, expo-haptics, expo-image, lucide-react-native.
 3. Aplicar `tailwind.config.js` da §4 do design spec.
@@ -427,20 +456,24 @@ export default function RootLayout() {
 6. Root `_layout.tsx` com providers.
 
 ### Fase 1 — UI primitives + Auth (2-3 dias)
+
 1. `src/shared/ui/*` — Button, Text, Input, Card, Sheet, Skeleton, Chip, EmptyState. Cada um tipado, NativeWind por baixo, light-first (Forest Minimalist).
 2. `(auth)` stack com Welcome, SignIn, SignUp (UI completa, mock de auth).
 3. `features/auth/store.ts` + `useCurrentUser` hook.
 4. `AuthGate` no root layout.
 
 ### Fase 2 — Onboarding (1-2 dias)
+
 8 telas sequenciais com progress bar, wizard state em Zustand, persistência MMKV.
 
 ### Fase 3 — Today + Plans (lista) (3-4 dias)
+
 1. Tab `(today)` com hero card + week strip + PR card. Mock de dados via TanStack Query com `placeholderData`.
 2. Tab `(plans)` com lista, plano ativo, templates curados (seed JSON).
 3. `features/plans/lib/` com lógica de cálculo de volume estimado.
 
 ### Fase 4 — Workout flow (CORE — 5-7 dias)
+
 1. `features/workout/lib/*` primeiro: `e1rm.ts`, `progression.ts`, `volume.ts`, `pr-detection.ts` com testes unitários.
 2. `useActiveSessionStore` com persist MMKV.
 3. `WorkoutPreview` screen.
@@ -450,16 +483,20 @@ export default function RootLayout() {
 7. `WorkoutSummary` com agregações pós-sessão.
 
 ### Fase 5 — History + Progress (3-4 dias)
+
 1. `(history)` lista + detalhe de sessão.
 2. `(progress)` overview + ExerciseDetail com chart Skia + PRs por reps.
 
 ### Fase 6 — Plan editor (3-4 dias)
+
 Drag-and-drop de exercícios (react-native-draggable-flatlist), exercise picker com busca/filtro, edição de sets/reps/rest.
 
 ### Fase 7 — Profile + polish (2-3 dias)
+
 Settings, units toggle, integrations stub, error boundaries, offline banner, analytics events.
 
 ### Fase 8 — Backend integration (paralelizável)
+
 Definir backend (Supabase / própria API) — o `mobile-dev-expert` deve ser consultado. As Zod schemas de §2 viram contrato compartilhado.
 
 ---
@@ -477,4 +514,5 @@ Definir backend (Supabase / própria API) — o `mobile-dev-expert` deve ser con
 ## 9. Próximo passo concreto
 
 Chamar o `mobile-dev-expert` com:
+
 > "Faça o scaffold da Fase 0 + Fase 1 conforme `docs/03-architecture.md`. Saída esperada: projeto Expo SDK 54+ rodando, estrutura de pastas criada, tokens NativeWind aplicados, primitivos UI funcionais, Welcome screen renderizando."

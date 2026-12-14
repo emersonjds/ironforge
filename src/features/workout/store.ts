@@ -1,43 +1,46 @@
-import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { STORAGE_KEYS } from "@lib/storage/keys";
-import { onSignOutSync, onUserDataPurge } from "@lib/storage/user-data";
-import { randomUuidV4 } from "@lib/utils/uuid";
-import { ApiError } from "@shared/lib/api/client";
+import { useLoadHistoryStore } from "@entities/load-history";
+import type { AssignedPlan } from "@entities/plan";
+import { PlanDaySchema } from "@entities/plan";
 import {
+  type ApiSessionDetail,
+  deleteSetRequest,
+  fetchResumableSession,
+  finishSessionRequest,
+  logSetRequest,
+  mapApiSessionToLocal,
+  mapApiSetToLocal,
   SessionWithSetsSchema,
   SetLogSchema,
   startSessionRequest,
-  finishSessionRequest,
-  logSetRequest,
   updateSetRequest,
-  deleteSetRequest,
-  fetchResumableSession,
-  mapApiSessionToLocal,
-  mapApiSetToLocal,
-  type ApiSessionDetail,
 } from "@entities/session";
+import { STORAGE_KEYS } from "@lib/storage/keys";
+import { onSignOutSync, onUserDataPurge } from "@lib/storage/user-data";
+import { randomUuidV4 } from "@lib/utils/uuid";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ApiError } from "@shared/lib/api/client";
 import { z } from "zod";
-import { PlanDaySchema } from "@entities/plan";
-import type { AssignedPlan } from "@entities/plan";
-import { useLoadHistoryStore } from "@entities/load-history";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { PlanDay, Session, SetLog } from "@/types/domain";
 
 const recordLoadHistory = (setLog: SetLog, athleteId: string): void => {
-  useLoadHistoryStore.getState().upsert({
-    id: setLog.id,
-    athleteId,
-    exerciseId: setLog.exerciseId,
-    weight: setLog.weight,
-    reps: setLog.reps,
-    rir: setLog.rir,
-    setType: "working",
-    performedAt: setLog.completedAt,
-    sessionId: setLog.sessionId,
-    invalidatedAt: null,
-    invalidationReason: null,
-  }).catch(() => {});
+  useLoadHistoryStore
+    .getState()
+    .upsert({
+      id: setLog.id,
+      athleteId,
+      exerciseId: setLog.exerciseId,
+      weight: setLog.weight,
+      reps: setLog.reps,
+      rir: setLog.rir,
+      setType: "working",
+      performedAt: setLog.completedAt,
+      sessionId: setLog.sessionId,
+      invalidatedAt: null,
+      invalidationReason: null,
+    })
+    .catch(() => {});
 };
 
 export interface DraftSetInput {
@@ -72,14 +75,18 @@ interface PendingFinish extends SessionWithSets {
 const LocalSessionSchema = SessionWithSetsSchema.extend({
   sets: z.array(SetLogSchema.extend({ createdOnServer: z.boolean().optional() })).default([]),
 });
-const PendingFinishSchema = LocalSessionSchema.extend({ serverSessionId: z.string().nullable().default(null) });
+const PendingFinishSchema = LocalSessionSchema.extend({
+  serverSessionId: z.string().nullable().default(null),
+});
 
-const isApiStatus = (error: unknown, status: number): boolean => error instanceof ApiError && error.status === status;
+const isApiStatus = (error: unknown, status: number): boolean =>
+  error instanceof ApiError && error.status === status;
 
 let inFlightSync: Promise<boolean> | null = null;
 const postsInFlight = new Set<string>();
 
-const visibleSets = <Row extends SetLog>(sets: Row[]): Row[] => sets.filter((setLog) => !setLog.deletedAt);
+const visibleSets = <Row extends SetLog>(sets: Row[]): Row[] =>
+  sets.filter((setLog) => !setLog.deletedAt);
 
 export interface PendingAction {
   type: "openKeypad";
@@ -127,11 +134,15 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         let editedSince: LocalSet | undefined;
         const markOne = (setLog: LocalSet): LocalSet => {
           if (setLog.id !== sentSet.id) return setLog;
-          if (setLog.editedAt === sentSet.editedAt && !setLog.deletedAt) return { ...setLog, syncedAt, createdOnServer: true };
+          if (setLog.editedAt === sentSet.editedAt && !setLog.deletedAt)
+            return { ...setLog, syncedAt, createdOnServer: true };
           editedSince = { ...setLog, createdOnServer: true };
           return editedSince;
         };
-        const markIn = <Owner extends SessionWithSets>(owner: Owner): Owner => ({ ...owner, sets: owner.sets.map(markOne) });
+        const markIn = <Owner extends SessionWithSets>(owner: Owner): Owner => ({
+          ...owner,
+          sets: owner.sets.map(markOne),
+        });
         set((state) => ({
           session: state.session && markIn(state.session),
           pendingFinishes: state.pendingFinishes.map(markIn),
@@ -156,7 +167,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       };
 
       const isKept = (setId: string): boolean =>
-        [get().session, ...get().pendingFinishes].some((owner) => owner?.sets.some((setLog) => setLog.id === setId));
+        [get().session, ...get().pendingFinishes].some((owner) =>
+          owner?.sets.some((setLog) => setLog.id === setId),
+        );
 
       async function syncDeleteSet(setLog: LocalSet): Promise<boolean> {
         if (postsInFlight.has(setLog.id)) return false;
@@ -220,8 +233,8 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         setLog.deletedAt
           ? syncDeleteSet(setLog)
           : setLog.editedAt && setLog.createdOnServer !== false
-          ? syncEditSet(setLog, knownSessionId)
-          : syncNewSet(setLog, knownSessionId);
+            ? syncEditSet(setLog, knownSessionId)
+            : syncNewSet(setLog, knownSessionId);
 
       const isSynced = (setLog: SetLog): boolean => setLog.syncedAt !== null;
 
@@ -233,12 +246,17 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       }
 
       const dropPendingFinish = (finishedId: string) =>
-        set((state) => ({ pendingFinishes: state.pendingFinishes.filter((pending) => pending.id !== finishedId) }));
+        set((state) => ({
+          pendingFinishes: state.pendingFinishes.filter((pending) => pending.id !== finishedId),
+        }));
 
       const findPendingFinish = (finishedId: string) =>
         get().pendingFinishes.find((pending) => pending.id === finishedId);
 
-      async function syncEndSession(finished: PendingFinish, knownSessionId?: string): Promise<boolean> {
+      async function syncEndSession(
+        finished: PendingFinish,
+        knownSessionId?: string,
+      ): Promise<boolean> {
         try {
           const sessionId = knownSessionId ?? (await resolveSessionId(finished.id));
           await finishSessionRequest(sessionId, {
@@ -277,7 +295,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       async function syncFinishedSession(finished: PendingFinish): Promise<boolean> {
         const serverSessionId = await ensureServerSession(finished.id);
         if (!serverSessionId) return false;
-        const synced = (await syncInOrder(finished.sets, serverSessionId)) && (await syncEndSession(finished, serverSessionId));
+        const synced =
+          (await syncInOrder(finished.sets, serverSessionId)) &&
+          (await syncEndSession(finished, serverSessionId));
         if (synced) dropPendingFinish(finished.id);
         return synced;
       }
@@ -287,7 +307,8 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         const active = get().session;
         if (active) await syncInOrder(active.sets);
         const current = get().session;
-        const activeSynced = !current || (current.syncedAt !== null && current.sets.every(isSynced));
+        const activeSynced =
+          !current || (current.syncedAt !== null && current.sets.every(isSynced));
         return activeSynced && get().pendingFinishes.length === 0;
       }
 
@@ -409,8 +430,17 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             removeSet(id);
             return;
           }
-          const tombstone: LocalSet = { ...deleted, deletedAt: new Date().toISOString(), syncedAt: null };
-          set({ session: { ...session, sets: session.sets.map((setLog) => (setLog.id === id ? tombstone : setLog)) } });
+          const tombstone: LocalSet = {
+            ...deleted,
+            deletedAt: new Date().toISOString(),
+            syncedAt: null,
+          };
+          set({
+            session: {
+              ...session,
+              sets: session.sets.map((setLog) => (setLog.id === id ? tombstone : setLog)),
+            },
+          });
           void syncSet(tombstone);
         },
 
@@ -461,7 +491,10 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           set({
             session: {
               ...mapApiSessionToLocal(detail),
-              sets: detail.sets.map((apiSet) => ({ ...mapApiSetToLocal(apiSet), createdOnServer: true })),
+              sets: detail.sets.map((apiSet) => ({
+                ...mapApiSetToLocal(apiSet),
+                createdOnServer: true,
+              })),
             },
             planDay,
             currentExerciseIndex: 0,
@@ -488,7 +521,10 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       partialize: (state) => ({
         ...state,
         session: state.session && { ...state.session, bodyweightKg: null },
-        pendingFinishes: state.pendingFinishes.map((finished) => ({ ...finished, bodyweightKg: null })),
+        pendingFinishes: state.pendingFinishes.map((finished) => ({
+          ...finished,
+          bodyweightKg: null,
+        })),
       }),
       onRehydrateStorage: () => () => useActiveSessionStore.setState({}),
       // Valida o estado persistido no limite do storage com os schemas v2.
@@ -502,7 +538,14 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         const pendingFinishes = pendingResult.success ? pendingResult.data : [];
         const valid = sessionResult?.success && planDayResult?.success;
         if (!valid) {
-          return { ...current, pendingFinishes, session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null };
+          return {
+            ...current,
+            pendingFinishes,
+            session: null,
+            planDay: null,
+            currentExerciseIndex: 0,
+            pendingAction: null,
+          };
         }
         return {
           ...current,

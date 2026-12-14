@@ -1,7 +1,7 @@
-import { ApiError } from "@shared/lib/api/client";
-import { clearTokens, getApiAuthToken, saveTokens } from "@shared/lib/api/auth-token";
-import { useAuthStore, validateSession } from "@features/auth/store";
 import { fetchMe } from "@features/auth/api";
+import { useAuthStore, validateSession } from "@features/auth/store";
+import { clearTokens, getApiAuthToken, saveTokens } from "@shared/lib/api/auth-token";
+import { ApiError } from "@shared/lib/api/client";
 import type { User } from "@/types/domain";
 
 jest.mock("@react-native-async-storage/async-storage", () =>

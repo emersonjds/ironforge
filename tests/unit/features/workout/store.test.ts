@@ -1,17 +1,17 @@
-import { useActiveSessionStore, reconcileActiveSession } from "@features/workout/store";
+import { useLoadHistoryStore } from "@entities/load-history";
+import type { AssignedPlan, PlanDay } from "@entities/plan";
 import {
-  startSessionRequest,
-  finishSessionRequest,
-  logSetRequest,
-  updateSetRequest,
-  deleteSetRequest,
-  fetchResumableSession,
   type ApiSession,
   type ApiSetLog,
+  deleteSetRequest,
+  fetchResumableSession,
+  finishSessionRequest,
+  logSetRequest,
+  startSessionRequest,
+  updateSetRequest,
 } from "@entities/session";
-import type { PlanDay, AssignedPlan } from "@entities/plan";
+import { reconcileActiveSession, useActiveSessionStore } from "@features/workout/store";
 import { ApiError } from "@shared/lib/api/client";
-import { useLoadHistoryStore } from "@entities/load-history";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -32,7 +32,9 @@ const finishSessionMock = finishSessionRequest as jest.MockedFunction<typeof fin
 const logSetMock = logSetRequest as jest.MockedFunction<typeof logSetRequest>;
 const updateSetMock = updateSetRequest as jest.MockedFunction<typeof updateSetRequest>;
 const deleteSetMock = deleteSetRequest as jest.MockedFunction<typeof deleteSetRequest>;
-const fetchResumableMock = fetchResumableSession as jest.MockedFunction<typeof fetchResumableSession>;
+const fetchResumableMock = fetchResumableSession as jest.MockedFunction<
+  typeof fetchResumableSession
+>;
 
 const PLAN_DAY: PlanDay = {
   id: "day-1",
@@ -124,7 +126,9 @@ describe("useActiveSessionStore — sincronização com a api", () => {
 
       const session = useActiveSessionStore.getState().session;
       expect(session).not.toBeNull();
-      expect(session?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(session?.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
       expect(session?.syncedAt).toBeNull();
       expect(startSessionMock).toHaveBeenCalledTimes(1);
     });
@@ -213,7 +217,10 @@ describe("useActiveSessionStore — sincronização com a api", () => {
       expect(editedLocally.originalWeight).toBe(100);
 
       await flush();
-      expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
+      expect(updateSetMock).toHaveBeenCalledWith(
+        logged.id,
+        expect.objectContaining({ weight: 105 }),
+      );
     });
   });
 
@@ -420,7 +427,9 @@ describe("useActiveSessionStore — pending finish retry", () => {
   };
   const ACTIVE = { ...FINISHED, endedAt: null, syncedAt: "2026-08-27T10:00:01.000Z" };
   const echoSet = () =>
-    logSetMock.mockImplementation((sessionId, sentSet) => Promise.resolve(apiSetFor({ id: sentSet.id, sessionId })));
+    logSetMock.mockImplementation((sessionId, sentSet) =>
+      Promise.resolve(apiSetFor({ id: sentSet.id, sessionId })),
+    );
 
   beforeEach(async () => {
     startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "settled-session"));
@@ -437,7 +446,9 @@ describe("useActiveSessionStore — pending finish retry", () => {
   it("marks the set synced inside the pending finish even when the finish fails", async () => {
     echoSet();
     finishSessionMock.mockRejectedValue(new Error("offline"));
-    useActiveSessionStore.setState({ pendingFinishes: [{ ...FINISHED, serverSessionId: "server-session-1" }] });
+    useActiveSessionStore.setState({
+      pendingFinishes: [{ ...FINISHED, serverSessionId: "server-session-1" }],
+    });
 
     await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(false);
 
@@ -456,7 +467,9 @@ describe("useActiveSessionStore — pending finish retry", () => {
   it("replays a whole offline workout oldest first, one set at a time, each set once", async () => {
     useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [] } });
     logSetMock.mockRejectedValue(new Error("offline"));
-    const loggedIds = [1, 2, 3].map((setIndex) => useActiveSessionStore.getState().logSet(draftSet(setIndex)).id);
+    const loggedIds = [1, 2, 3].map(
+      (setIndex) => useActiveSessionStore.getState().logSet(draftSet(setIndex)).id,
+    );
     await flush();
     logSetMock.mockReset();
 
@@ -485,18 +498,28 @@ describe("useActiveSessionStore — pending finish retry", () => {
     for (let tick = 0; tick < 5; tick += 1) await flush();
 
     expect(logSetMock.mock.calls.map(([, sentSet]) => sentSet.id)).toContain(LOCAL_SET.id);
-    expect(useActiveSessionStore.getState().session!.sets.every((setLog) => setLog.syncedAt !== null)).toBe(true);
+    expect(
+      useActiveSessionStore.getState().session!.sets.every((setLog) => setLog.syncedAt !== null),
+    ).toBe(true);
   });
 
   it("keeps the local values when the retried POST answers 409 after an offline edit", async () => {
-    const editedOffline = { ...LOCAL_SET, weight: 105, editedAt: "2026-08-27T10:06:00.000Z", createdOnServer: false };
+    const editedOffline = {
+      ...LOCAL_SET,
+      weight: 105,
+      editedAt: "2026-08-27T10:06:00.000Z",
+      createdOnServer: false,
+    };
     useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [editedOffline] } });
     logSetMock.mockRejectedValue(new ApiError("exists", 409, "SET_ALREADY_EXISTS"));
     updateSetMock.mockResolvedValue(apiSetFor({ id: editedOffline.id, weight: 105 }));
 
     await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
 
-    expect(updateSetMock).toHaveBeenCalledWith(editedOffline.id, expect.objectContaining({ weight: 105 }));
+    expect(updateSetMock).toHaveBeenCalledWith(
+      editedOffline.id,
+      expect.objectContaining({ weight: 105 }),
+    );
   });
 
   it("creates the server session first when its id is unknown and keeps the id for the next retry", async () => {
@@ -516,7 +539,10 @@ describe("useActiveSessionStore — pending finish retry", () => {
     echoSet();
     await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
     expect(startSessionMock).toHaveBeenCalledTimes(1);
-    expect(logSetMock).toHaveBeenLastCalledWith("server-9", expect.objectContaining({ id: LOCAL_SET.id }));
+    expect(logSetMock).toHaveBeenLastCalledWith(
+      "server-9",
+      expect.objectContaining({ id: LOCAL_SET.id }),
+    );
     expect(finishSessionMock).toHaveBeenCalledWith("server-9", expect.anything());
     expect(useActiveSessionStore.getState().pendingFinishes).toHaveLength(0);
   });
@@ -547,7 +573,10 @@ describe("useActiveSessionStore — pending finish retry", () => {
     await flush();
 
     expect(updateSetMock).not.toHaveBeenCalled();
-    expect(logSetMock).toHaveBeenLastCalledWith("server-session-1", expect.objectContaining({ weight: 105 }));
+    expect(logSetMock).toHaveBeenLastCalledWith(
+      "server-session-1",
+      expect.objectContaining({ weight: 105 }),
+    );
     expect(useActiveSessionStore.getState().session!.sets[0]!.syncedAt).not.toBeNull();
   });
 
@@ -555,12 +584,19 @@ describe("useActiveSessionStore — pending finish retry", () => {
     updateSetMock.mockRejectedValue(new ApiError("not found", 404, "SET_NOT_FOUND"));
     echoSet();
     useActiveSessionStore.setState({
-      session: { ...ACTIVE, id: "settled-session", sets: [{ ...LOCAL_SET, editedAt: "2026-08-27T10:06:00.000Z" }] },
+      session: {
+        ...ACTIVE,
+        id: "settled-session",
+        sets: [{ ...LOCAL_SET, editedAt: "2026-08-27T10:06:00.000Z" }],
+      },
     });
 
     await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
 
-    expect(logSetMock).toHaveBeenCalledWith("settled-session", expect.objectContaining({ id: LOCAL_SET.id }));
+    expect(logSetMock).toHaveBeenCalledWith(
+      "settled-session",
+      expect.objectContaining({ id: LOCAL_SET.id }),
+    );
   });
 
   it("runs a single sync when called concurrently", async () => {
@@ -603,7 +639,10 @@ describe("useActiveSessionStore — pending finish retry", () => {
       resolvePost(apiSetFor({ id: logged.id }));
       await flush();
 
-      expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
+      expect(updateSetMock).toHaveBeenCalledWith(
+        logged.id,
+        expect.objectContaining({ weight: 105 }),
+      );
       const setLog = useActiveSessionStore.getState().session!.sets[0]!;
       expect(setLog.syncedAt).not.toBeNull();
       expect(setLog.weight).toBe(105);
@@ -634,7 +673,10 @@ describe("useActiveSessionStore — pending finish retry", () => {
       echoSet();
       await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
       expect(updateSetMock).not.toHaveBeenCalled();
-      expect(logSetMock).toHaveBeenLastCalledWith("server-session-1", expect.objectContaining({ weight: 105 }));
+      expect(logSetMock).toHaveBeenLastCalledWith(
+        "server-session-1",
+        expect.objectContaining({ weight: 105 }),
+      );
     });
 
     it("sends the edit as a PATCH for a set inside a pending finish", async () => {
@@ -645,7 +687,10 @@ describe("useActiveSessionStore — pending finish retry", () => {
       resolvePost(apiSetFor({ id: logged.id }));
       await flush();
 
-      expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
+      expect(updateSetMock).toHaveBeenCalledWith(
+        logged.id,
+        expect.objectContaining({ weight: 105 }),
+      );
       expect(useActiveSessionStore.getState().pendingFinishes).toEqual([]);
     });
 
@@ -668,10 +713,17 @@ describe("useActiveSessionStore — pending finish retry", () => {
   });
 
   describe("delete while offline", () => {
-    const SYNCED_SET = { ...LOCAL_SET, syncedAt: "2026-08-27T10:05:01.000Z", createdOnServer: true };
+    const SYNCED_SET = {
+      ...LOCAL_SET,
+      syncedAt: "2026-08-27T10:05:01.000Z",
+      createdOnServer: true,
+    };
 
     it("keeps a hidden, persisted tombstone for a synced set and sends the DELETE when back online", async () => {
-      useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [SYNCED_SET] }, planDay: PLAN_DAY });
+      useActiveSessionStore.setState({
+        session: { ...ACTIVE, sets: [SYNCED_SET] },
+        planDay: PLAN_DAY,
+      });
       deleteSetMock.mockRejectedValueOnce(new Error("offline"));
 
       useActiveSessionStore.getState().deleteSet(SYNCED_SET.id);
@@ -732,7 +784,11 @@ describe("useActiveSessionStore — pending finish retry", () => {
     });
 
     it("sends the DELETE for a tombstone inside a pending finish instead of a POST", async () => {
-      const tombstone = { ...LOCAL_SET, createdOnServer: true, deletedAt: "2026-08-27T10:07:00.000Z" };
+      const tombstone = {
+        ...LOCAL_SET,
+        createdOnServer: true,
+        deletedAt: "2026-08-27T10:07:00.000Z",
+      };
       useActiveSessionStore.setState({
         pendingFinishes: [{ ...FINISHED, serverSessionId: "server-session-1", sets: [tombstone] }],
       });

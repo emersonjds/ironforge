@@ -1,20 +1,20 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import type { SetLog } from "@entities/session";
 import {
   parseStoredSession,
   persistLastFinishedSession,
+  type StoredSession,
   updateLastFinishedSessionNotes,
   useLastFinishedSession,
-  type StoredSession,
 } from "@features/workout/hooks/use-last-finished-session";
 import {
   persistSessionToHistory,
-  useSessionHistory,
   type SessionHistoryMap,
+  useSessionHistory,
 } from "@features/workout/hooks/use-session-history";
-import type { SetLog } from "@entities/session";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { getPurgeEpoch } from "@shared/lib/storage/user-data";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -56,8 +56,10 @@ const SESSION: StoredSession = {
 
 const STORED_SESSION: StoredSession = { ...SESSION, bodyweightKg: null };
 
-const storedLast = async () => JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.lastFinishedSession)) ?? "null");
-const storedHistory = async () => JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.sessionHistory)) ?? "null");
+const storedLast = async () =>
+  JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.lastFinishedSession)) ?? "null");
+const storedHistory = async () =>
+  JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.sessionHistory)) ?? "null");
 
 const renderHookValue = async <T,>(useHook: () => T): Promise<T | undefined> => {
   let value: T | undefined;
@@ -82,7 +84,9 @@ describe("finished session storage", () => {
   it("parses a stored session and drops soft-deleted sets", () => {
     const deleted: SetLog = { ...SET, id: "set-2", deletedAt: "2026-12-01T10:20:00.000Z" };
 
-    expect(parseStoredSession(JSON.stringify({ ...SESSION, sets: [SET, deleted] }))?.sets).toEqual([SET]);
+    expect(parseStoredSession(JSON.stringify({ ...SESSION, sets: [SET, deleted] }))?.sets).toEqual([
+      SET,
+    ]);
   });
 
   it("rejects corrupt JSON and sessions outside the schema", () => {
@@ -98,7 +102,11 @@ describe("finished session storage", () => {
   });
 
   it("keeps valid history days and drops corrupt ones when adding a session", async () => {
-    const older: StoredSession = { ...STORED_SESSION, id: "session-0", startedAt: "2026-11-30T10:00:00.000Z" };
+    const older: StoredSession = {
+      ...STORED_SESSION,
+      id: "session-0",
+      startedAt: "2026-11-30T10:00:00.000Z",
+    };
     await AsyncStorage.setItem(
       STORAGE_KEYS.sessionHistory,
       JSON.stringify({ "2026-11-30": older, "2026-11-29": { id: "broken" } }),
@@ -109,13 +117,16 @@ describe("finished session storage", () => {
     expect(await storedHistory()).toEqual({ "2026-11-30": older, "2026-12-01": STORED_SESSION });
   });
 
-  it.each(["{not json", "null"])("replaces an unreadable history (%s) with the new session", async (raw) => {
-    await AsyncStorage.setItem(STORAGE_KEYS.sessionHistory, raw);
+  it.each(["{not json", "null"])(
+    "replaces an unreadable history (%s) with the new session",
+    async (raw) => {
+      await AsyncStorage.setItem(STORAGE_KEYS.sessionHistory, raw);
 
-    await persistSessionToHistory(SESSION);
+      await persistSessionToHistory(SESSION);
 
-    expect(await storedHistory()).toEqual({ "2026-12-01": STORED_SESSION });
-  });
+      expect(await storedHistory()).toEqual({ "2026-12-01": STORED_SESSION });
+    },
+  );
 
   it("does not write history captured before a purge", async () => {
     await persistSessionToHistory(SESSION, getPurgeEpoch() - 1);
@@ -162,7 +173,9 @@ describe("finished session storage", () => {
   it("reads the session history into the hook", async () => {
     await persistLastFinishedSession(SESSION);
 
-    expect(await renderHookValue<SessionHistoryMap>(useSessionHistory)).toEqual({ "2026-12-01": STORED_SESSION });
+    expect(await renderHookValue<SessionHistoryMap>(useSessionHistory)).toEqual({
+      "2026-12-01": STORED_SESSION,
+    });
   });
 
   it("returns an empty history when nothing is stored", async () => {

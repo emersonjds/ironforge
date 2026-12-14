@@ -4,20 +4,20 @@ App de musculação/bodybuilding inspirado no mFit Personal.
 
 ## Decisão de stack (após pesquisa em abril/2026)
 
-| Camada | Escolha | Por quê |
-|---|---|---|
-| Runtime | **Expo SDK 54+** (managed, New Architecture) | DX, EAS Build/Submit/Update, config plugins cobrem 95% das libs nativas |
-| Linguagem | **TypeScript strict** | Refatoração segura conforme o app cresce |
-| Navegação | **Expo Router** (file-based, type-safe) | Padrão atual do Expo, deep links e tipagem prontos |
-| Styling | **NativeWind v4** (Tailwind para RN, AOT-compilado) | Zero custo de runtime, classes Tailwind familiares, ótimo perf |
-| Components | **Gluestack UI v3** (headless + acessível, usa NativeWind por baixo) | v3 é unstyled/modular, full a11y, otimizado para Expo SDK 54 + Fabric |
-| Animações | **react-native-reanimated v4** + **react-native-gesture-handler** | API CSS para state-driven, worklets para gestos, roda na UI thread |
-| State client | **Zustand** | Simples, sem boilerplate |
-| State servidor | **TanStack Query** | Cache, retries, optimistic updates |
-| Storage | **MMKV** | KV nativo rápido, offline-first |
-| Forms | **React Hook Form + Zod** | Validação com schema tipado |
-| Build/Release | **EAS Build + Submit + Update** | Builds na nuvem, OTA para mudanças JS |
-| Lint/Format | ESLint + Prettier + TS strict | Padrão |
+| Camada         | Escolha                                                              | Por quê                                                                 |
+| -------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Runtime        | **Expo SDK 54+** (managed, New Architecture)                         | DX, EAS Build/Submit/Update, config plugins cobrem 95% das libs nativas |
+| Linguagem      | **TypeScript strict**                                                | Refatoração segura conforme o app cresce                                |
+| Navegação      | **Expo Router** (file-based, type-safe)                              | Padrão atual do Expo, deep links e tipagem prontos                      |
+| Styling        | **NativeWind v4** (Tailwind para RN, AOT-compilado)                  | Zero custo de runtime, classes Tailwind familiares, ótimo perf          |
+| Components     | **Gluestack UI v3** (headless + acessível, usa NativeWind por baixo) | v3 é unstyled/modular, full a11y, otimizado para Expo SDK 54 + Fabric   |
+| Animações      | **react-native-reanimated v4** + **react-native-gesture-handler**    | API CSS para state-driven, worklets para gestos, roda na UI thread      |
+| State client   | **Zustand**                                                          | Simples, sem boilerplate                                                |
+| State servidor | **TanStack Query**                                                   | Cache, retries, optimistic updates                                      |
+| Storage        | **MMKV**                                                             | KV nativo rápido, offline-first                                         |
+| Forms          | **React Hook Form + Zod**                                            | Validação com schema tipado                                             |
+| Build/Release  | **EAS Build + Submit + Update**                                      | Builds na nuvem, OTA para mudanças JS                                   |
+| Lint/Format    | ESLint + Prettier + TS strict                                        | Padrão                                                                  |
 
 ### Por que NativeWind + Gluestack (e não Tamagui)
 
@@ -35,9 +35,9 @@ App de musculação/bodybuilding inspirado no mFit Personal.
 
 ## Agents especialistas configurados em `agents/`
 
-1. **bodybuilding-coach** — Educação Física, programação de treinos, periodização, hipertrofia, nutrição. Decide *o quê* o app deve oferecer do ponto de vista do treinador.
-2. **mobile-dev-expert** — RN/Expo (primário), iOS nativo, Android nativo, Flutter (comparativo). Decide *como* implementar.
-3. **mobile-ui-ux-designer** — Design mobile com background em startups unicórnio. Decide *como o usuário vê e sente* o app.
+1. **bodybuilding-coach** — Educação Física, programação de treinos, periodização, hipertrofia, nutrição. Decide _o quê_ o app deve oferecer do ponto de vista do treinador.
+2. **mobile-dev-expert** — RN/Expo (primário), iOS nativo, Android nativo, Flutter (comparativo). Decide _como_ implementar.
+3. **mobile-ui-ux-designer** — Design mobile com background em startups unicórnio. Decide _como o usuário vê e sente_ o app.
 
 ## Documentos do projeto
 

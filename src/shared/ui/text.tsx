@@ -1,17 +1,10 @@
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 import { cssInterop } from "nativewind";
+import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
 cssInterop(RNText, { className: "style" });
 
 type Variant =
-  | "display"
-  | "title"
-  | "heading"
-  | "body"
-  | "bodySmall"
-  | "caption"
-  | "metric"
-  | "label";
+  "display" | "title" | "heading" | "body" | "bodySmall" | "caption" | "metric" | "label";
 
 const variantClasses: Record<Variant, string> = {
   display: "font-display text-4xl font-black text-text-primary tracking-tight leading-none",

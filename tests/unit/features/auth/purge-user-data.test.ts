@@ -1,17 +1,17 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuthStore, validateSession } from "@features/auth/store";
+import { useLoadHistoryStore } from "@entities/load-history/store";
+import type { SessionWithSets } from "@entities/session";
 import { fetchMe } from "@features/auth/api";
-import { useActiveSessionStore } from "@features/workout/store";
+import { useAuthStore, validateSession } from "@features/auth/store";
 import {
   persistLastFinishedSession,
   updateLastFinishedSessionNotes,
 } from "@features/workout/hooks/use-last-finished-session";
-import { useLoadHistoryStore } from "@entities/load-history/store";
+import { useActiveSessionStore } from "@features/workout/store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ApiError } from "@shared/lib/api/client";
 import { queryClient } from "@shared/lib/query/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { onUserDataPurge, purgeUserData } from "@shared/lib/storage/user-data";
-import type { SessionWithSets } from "@entities/session";
 import type { User } from "@/types/domain";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -192,7 +192,17 @@ describe("user data purge", () => {
         state: {
           user: STUDENT_A,
           role: "athlete",
-          athleteProfile: { userId: "student-a", coachId: null, goal: "hypertrophy", experienceLevel: "intermediate", unitSystem: "kg", bodyweightKg: 82.5, restrictions: [], videoPerformerPref: "any", onboardingCompleted: true },
+          athleteProfile: {
+            userId: "student-a",
+            coachId: null,
+            goal: "hypertrophy",
+            experienceLevel: "intermediate",
+            unitSystem: "kg",
+            bodyweightKg: 82.5,
+            restrictions: [],
+            videoPerformerPref: "any",
+            onboardingCompleted: true,
+          },
           isAuthenticated: false,
           hasCompletedOnboarding: true,
           dataOwnerId: "student-a",
@@ -202,7 +212,10 @@ describe("user data purge", () => {
     );
     await AsyncStorage.setItem(
       STORAGE_KEYS.activeSession,
-      JSON.stringify({ state: { session: SESSION, planDay: null, currentExerciseIndex: 0 }, version: 0 }),
+      JSON.stringify({
+        state: { session: SESSION, planDay: null, currentExerciseIndex: 0 },
+        version: 0,
+      }),
     );
 
     await useAuthStore.persist.rehydrate();
@@ -215,8 +228,14 @@ describe("user data purge", () => {
 
   it("rewriting session history strips legacy body weight from older entries", async () => {
     const legacyEntry = { ...SESSION, id: "session-0", startedAt: "2026-11-30T10:00:00.000Z" };
-    await AsyncStorage.setItem(STORAGE_KEYS.sessionHistory, JSON.stringify({ "2026-11-30": legacyEntry }));
-    await AsyncStorage.setItem(`${STORAGE_KEYS.activeSession}:last-finished`, JSON.stringify(SESSION));
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.sessionHistory,
+      JSON.stringify({ "2026-11-30": legacyEntry }),
+    );
+    await AsyncStorage.setItem(
+      `${STORAGE_KEYS.activeSession}:last-finished`,
+      JSON.stringify(SESSION),
+    );
 
     await updateLastFinishedSessionNotes("good one");
 

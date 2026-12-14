@@ -1,5 +1,5 @@
-import { http, HttpResponse } from "msw";
 import { API_BASE_URL } from "@shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 
 interface MeasurementRow {
   id: string;
@@ -122,9 +122,12 @@ export const athleteHandlers = [
 
   http.get(`${API_BASE_URL}/athletes/me/coach-payment`, () => {
     if (!coachPayment) {
-      return HttpResponse.json(errorBody("COACH_NOT_FOUND", "No active coach found for this athlete."), {
-        status: 404,
-      });
+      return HttpResponse.json(
+        errorBody("COACH_NOT_FOUND", "No active coach found for this athlete."),
+        {
+          status: 404,
+        },
+      );
     }
     return HttpResponse.json(coachPayment);
   }),

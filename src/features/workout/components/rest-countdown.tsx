@@ -1,6 +1,6 @@
-import { Text } from "@ui/index";
 import { formatDuration } from "@lib/utils/format";
-import { useRestTimerStore, getRemainingSeconds } from "../store-rest-timer";
+import { Text } from "@ui/index";
+import { getRemainingSeconds, useRestTimerStore } from "../store-rest-timer";
 
 /** Único assinante do tique de 1Hz do descanso — isola o re-render do resto do modal. */
 export function RestCountdown() {

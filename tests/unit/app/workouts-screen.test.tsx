@@ -1,25 +1,36 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router } from "expo-router";
-import type { AssignedPlan, PlanDay } from "@entities/plan";
+import WorkoutsScreen from "@app/(app)/workouts";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
+import type { AssignedPlan, PlanDay } from "@entities/plan";
 import { useAuthStore } from "@features/auth/store";
-import WorkoutsScreen from "@app/(app)/workouts";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
-const mockAssignments: { data: AssignedPlan[] | undefined; isLoading: boolean; isError: boolean; refetch: jest.Mock } = {
+const mockAssignments: {
+  data: AssignedPlan[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: jest.Mock;
+} = {
   data: undefined,
   isLoading: false,
   isError: false,
   refetch: jest.fn(),
 };
-const mockExercises: { data: Exercise[] | undefined; isLoading: boolean } = { data: undefined, isLoading: false };
+const mockExercises: { data: Exercise[] | undefined; isLoading: boolean } = {
+  data: undefined,
+  isLoading: false,
+};
 
 jest.mock("@entities/plan", () => ({
   ...jest.requireActual("@entities/plan"),
@@ -122,7 +133,10 @@ describe("WorkoutsScreen", () => {
     expect(text).toContain("1 exercícios · 4 séries");
 
     await press(renderer, "Treino Livre, 1 exercícios");
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/(workout)/preview", params: { dayId: "day-b" } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(workout)/preview",
+      params: { dayId: "day-b" },
+    });
   });
 
   it("lists the days without a muscle summary while the catalog is missing", async () => {
@@ -135,7 +149,13 @@ describe("WorkoutsScreen", () => {
 
   it("opens the profile from the avatar", async () => {
     useAuthStore.setState({
-      user: { id: "user-1", email: "ana@example.com", displayName: "Ana", avatarUrl: "https://example.com/a.png", createdAt: "2026-12-01T00:00:00.000Z" },
+      user: {
+        id: "user-1",
+        email: "ana@example.com",
+        displayName: "Ana",
+        avatarUrl: "https://example.com/a.png",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
     });
     const renderer = await renderWorkouts();
     await press(renderer, "Abrir perfil");
