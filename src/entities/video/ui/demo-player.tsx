@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { InteractionManager, Linking, Pressable, View, useWindowDimensions } from "react-native";
+import { Alert, InteractionManager, Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import YoutubePlayerIframe from "react-native-youtube-iframe";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -7,6 +7,7 @@ import { cssInterop } from "nativewind";
 import { Ionicons } from "@expo/vector-icons";
 import { Text, VStack } from "@ui/index";
 import { colors } from "@theme/colors";
+import { OPEN_URL_ERROR, openExternalUrl } from "@shared/lib/open-external-url";
 import type { Playback } from "../schema";
 
 cssInterop(View, { className: "style" });
@@ -83,7 +84,9 @@ function YoutubePlayer({
               Este vídeo não abre aqui.
             </Text>
             <Pressable
-              onPress={() => Linking.openURL(watchUrl)}
+              onPress={async () => {
+                if ((await openExternalUrl(watchUrl)) === "blocked") Alert.alert(OPEN_URL_ERROR);
+              }}
               accessibilityRole="link"
               accessibilityLabel="Assistir no YouTube, abre outro aplicativo"
               className="min-h-11 px-4 items-center justify-center flex-row gap-2"

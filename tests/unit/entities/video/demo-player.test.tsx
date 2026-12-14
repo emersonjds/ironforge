@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { InteractionManager, Linking } from "react-native";
+import { Alert, InteractionManager, Linking } from "react-native";
 import { DemoPlayer } from "@entities/video/ui/demo-player";
 import type { Playback } from "@entities/video";
 import { press, screenText } from "../../../support/screen";
@@ -57,6 +57,18 @@ describe("DemoPlayer", () => {
     expect(screenText(renderer)).toContain("Este vídeo não abre aqui.");
     await press(renderer, "Assistir no YouTube, abre outro aplicativo");
     expect(openSpy).toHaveBeenCalledWith("https://youtube.com/watch?v=abc");
+  });
+
+  it("refuses a watch link outside YouTube and says so", async () => {
+    const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const renderer = await renderPlayer(
+      <DemoPlayer playback={{ ...YOUTUBE, watchUrl: "https://youtube.com.evil.io/watch" }} width={320} />,
+    );
+    await act(async () => lastIframeProps().onError());
+    await press(renderer, "Assistir no YouTube, abre outro aplicativo");
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith("Não foi possível abrir este link.");
   });
 
   it("shows the poster until the entering transition ends", async () => {
