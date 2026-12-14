@@ -1,8 +1,8 @@
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { cssInterop } from "nativewind";
 import { VStack, HStack, Text } from "@ui/index";
-import { SEED_MESOCYCLE } from "@features/plans/data/seed-plan";
-import { getExercise } from "@features/exercises/data/catalog";
+import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
+import { ExerciseName } from "@features/workout/components/exercise-name";
 import { sessionTotalVolume, sessionDurationSeconds } from "@features/workout/lib/session-stats";
 import { formatDuration } from "@lib/utils/format";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
@@ -19,21 +19,11 @@ interface DaySessionSheetProps {
 }
 
 export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySessionSheetProps) {
+  const { planDay, rows } = useSessionExercises(session);
   if (!visible) return null;
-
-  const planDay = session
-    ? SEED_MESOCYCLE.days.find((d) => d.id === session.planDayId)
-    : null;
 
   const totalVolume = session ? sessionTotalVolume(session) : 0;
   const durationS = session ? sessionDurationSeconds(session) : 0;
-
-  // agrupa sets por exercício
-  const exerciseGroups = planDay?.exercises.map((pe) => {
-    const exercise = getExercise(pe.exerciseId);
-    const sets = session?.sets.filter((s) => s.planExerciseId === pe.id) ?? [];
-    return { pe, exercise, sets };
-  }) ?? [];
 
   return (
     <Modal transparent animationType="slide" visible={visible} onRequestClose={onClose}>
@@ -86,16 +76,14 @@ export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySes
                 <Text className="text-text-tertiary text-sm">Nenhum treino registrado neste dia.</Text>
               </View>
             ) : (
-              exerciseGroups.map(({ pe, exercise, sets }) => (
+              rows.map(({ id, exerciseId, sets }) => (
                 <View
-                  key={pe.id}
+                  key={id}
                   className="bg-bg rounded-xl border border-border-subtle overflow-hidden"
                 >
                   {/* Nome do exercício */}
                   <View className="px-4 py-3 border-b border-border-subtle">
-                    <Text className="text-sm font-semibold text-text-primary">
-                      {exercise?.name ?? pe.exerciseId}
-                    </Text>
+                    <ExerciseName exerciseId={exerciseId} className="text-sm font-semibold text-text-primary" />
                   </View>
 
                   {/* Sets */}
