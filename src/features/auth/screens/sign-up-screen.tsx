@@ -4,25 +4,44 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { cssInterop } from "nativewind";
 import { Screen, VStack, HStack, Text, Button, Input, Logo } from "@ui/index";
 import { PasswordStrengthBar } from "../components/password-strength-bar";
+import { inviteErrorMessage, useInvitePreview } from "@entities/invite";
 import { useAuthStore } from "../store";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
 
 export function SignUpScreen() {
+  const { role: roleParam, inviteToken } = useLocalSearchParams<{ role?: string; inviteToken?: string }>();
+  const invitedEmail = useInvitePreview(inviteToken).data?.athleteEmail;
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [typedEmail, setEmail] = useState("");
+  const email = invitedEmail ?? typedEmail;
+  const trimmedName = name.trim();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const signIn = useAuthStore((s) => s.signIn);
-  const { role: roleParam } = useLocalSearchParams<{ role?: string }>();
+  const signUpWithInvite = useAuthStore((s) => s.signUpWithInvite);
   const role = roleParam === "coach" ? "coach" : "athlete";
 
-  const canSubmit = __DEV__ && !!name && !!email && password.length >= 8 && !loading;
+  const canSignUp = __DEV__ || !!inviteToken;
+  const canSubmit = canSignUp && trimmedName.length >= 2 && !!email && password.length >= 10 && !loading;
   const submitLabel = loading ? "Criando conta..." : "CRIAR CONTA";
 
   async function handleSignUp() {
+    if (inviteToken) {
+      setLoading(true);
+      setError(null);
+      try {
+        await signUpWithInvite({ email, password, displayName: trimmedName, inviteToken });
+        router.replace("/");
+      } catch (signUpError) {
+        setError(inviteErrorMessage(signUpError));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     if (!__DEV__) return;
     setLoading(true);
     setError(null);
@@ -104,6 +123,7 @@ export function SignUpScreen() {
               textContentType="emailAddress"
               returnKeyType="next"
               value={email}
+              editable={!invitedEmail}
               onChangeText={setEmail}
             />
             <VStack space={2}>
@@ -114,7 +134,7 @@ export function SignUpScreen() {
                 autoComplete="new-password"
                 textContentType="newPassword"
                 returnKeyType="done"
-                hint={password.length === 0 ? "mínimo 8 caracteres" : undefined}
+                hint={password.length === 0 ? "mínimo 10 caracteres" : undefined}
                 value={password}
                 onChangeText={setPassword}
               />
@@ -132,7 +152,7 @@ export function SignUpScreen() {
           ) : null}
 
           <Button
-            label={__DEV__ ? submitLabel : "EM BREVE"}
+            label={canSignUp ? submitLabel : "EM BREVE"}
             variant="solid"
             size="xl"
             fullWidth
