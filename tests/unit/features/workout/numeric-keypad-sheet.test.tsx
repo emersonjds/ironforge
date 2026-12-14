@@ -89,4 +89,19 @@ describe("NumericKeypadSheet", () => {
 
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("offers Excluir série only when editing a logged set", async () => {
+    const { renderer } = await renderKeypad();
+    expect(screenText(renderer)).not.toContain("Excluir série");
+
+    const onDelete = jest.fn();
+    await act(async () => {
+      renderer.update(
+        <NumericKeypadSheet visible initial={INITIAL} previous={null} onClose={jest.fn()} onConfirm={jest.fn()} onDelete={onDelete} />,
+      );
+    });
+    await press(renderer, "Excluir série");
+
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
 });
