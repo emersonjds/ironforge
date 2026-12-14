@@ -405,7 +405,7 @@ describe("WorkoutLoggerScreen", () => {
           [
             {
               ...ASSIGNED_PLAN,
-              startDate: new Date().toISOString().slice(0, 10),
+              startDate: new Date().toLocaleDateString("sv-SE"),
               days: [TWO_EXERCISES],
               weekConfigs: [{ weekNumber: 1, volumeMultiplier, rir: null, intensityNote: null }],
             },
