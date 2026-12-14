@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuthStore } from "@features/auth/store";
+import { AlreadySignedInError, useAuthStore } from "@features/auth/store";
 import * as SecureStore from "expo-secure-store";
 import { getApiAuthToken, whenTokensRestored } from "@shared/lib/api/auth-token";
-import { login, fetchMe } from "@features/auth/api";
+import { getPurgeEpoch } from "@shared/lib/storage/user-data";
+import { login, fetchMe, registerWithInvite } from "@features/auth/api";
 import { ApiError, apiRequest } from "@shared/lib/api/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import type { User } from "@/types/domain";
@@ -16,6 +17,7 @@ jest.mock("@features/auth/api", () => ({
   login: jest.fn(),
   fetchMe: jest.fn(),
   logout: jest.fn().mockResolvedValue(undefined),
+  registerWithInvite: jest.fn(),
 }));
 
 const loginMock = login as jest.MockedFunction<typeof login>;
@@ -94,6 +96,50 @@ describe("useAuthStore", () => {
       expect(getApiAuthToken()).toBeNull();
       expect(state.isAuthenticated).toBe(false);
       expect(getApiAuthToken()).toBeNull();
+    });
+  });
+
+  describe("signUpWithInvite", () => {
+    const REGISTRATION = {
+      email: "novo@ironforge.test",
+      password: "senha-forte-2026",
+      displayName: "Novo",
+      inviteToken: "invite-1",
+    };
+
+    it("purges the previous owner's data and keeps the new tokens in SecureStore", async () => {
+      jest.mocked(registerWithInvite).mockResolvedValue({
+        accessToken: "invite-access",
+        refreshToken: "invite-refresh",
+        user: {
+          id: "user-B",
+          email: "novo@ironforge.test",
+          displayName: "Novo",
+          avatarUrl: null,
+          coachId: "coach-1",
+          athleteId: "athlete-B",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      });
+      useAuthStore.setState({ dataOwnerId: "A" });
+      const purgesBefore = getPurgeEpoch();
+
+      await useAuthStore.getState().signUpWithInvite(REGISTRATION);
+
+      expect(getPurgeEpoch()).toBe(purgesBefore + 1);
+      expect(useAuthStore.getState().dataOwnerId).toBe("user-B");
+      expect(await SecureStore.getItemAsync("ironforge.access-token")).toBe("invite-access");
+      expect(await SecureStore.getItemAsync("ironforge.refresh-token")).toBe("invite-refresh");
+    });
+
+    it("refuses to register while a session is open", async () => {
+      jest.mocked(registerWithInvite).mockClear();
+      useAuthStore.setState({ isAuthenticated: true });
+
+      await expect(useAuthStore.getState().signUpWithInvite(REGISTRATION)).rejects.toBeInstanceOf(
+        AlreadySignedInError,
+      );
+      expect(registerWithInvite).not.toHaveBeenCalled();
     });
   });
 

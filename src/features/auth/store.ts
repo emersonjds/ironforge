@@ -65,6 +65,13 @@ function toDomainUser(user: AuthUser): User {
   };
 }
 
+export class AlreadySignedInError extends Error {
+  constructor() {
+    super("Sign out before accepting an invite.");
+    this.name = "AlreadySignedInError";
+  }
+}
+
 const DEFAULT_ATHLETE_PROFILE: Omit<AthleteProfile, "userId" | "coachId"> = {
   goal: "hypertrophy",
   experienceLevel: "intermediate",
@@ -139,6 +146,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       signUpWithInvite: async (registration) => {
+        if (get().isAuthenticated) throw new AlreadySignedInError();
         const { accessToken, refreshToken, user } = await registerWithInvite(registration);
         await get().signIn(
           toDomainUser(user),
