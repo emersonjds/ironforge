@@ -9,7 +9,9 @@ import { useLoadHistoryStore, type LoadHistoryEntry } from "@entities/load-histo
 import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { WorkoutSummaryScreen } from "@features/workout/screens/workout-summary-screen";
+import type { AssignedPlan } from "@entities/plan";
 import { press, screenText, typeText } from "../../../support/screen";
+import { ASSIGNED_PLAN, UNKNOWN_ID, findApiExercise } from "../../../support/assigned-plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -21,12 +23,23 @@ jest.mock("@entities/load-history/api", () => ({
   ...jest.requireActual("@entities/load-history/api"),
   fetchLoadHistory: jest.fn(),
 }));
+jest.mock("@entities/plan", () => ({
+  ...jest.requireActual("@entities/plan"),
+  useAssignments: () => mockAssignments,
+}));
+jest.mock("@entities/exercise", () => ({
+  ...jest.requireActual("@entities/exercise"),
+  useExercise: (exerciseId: string | null) => mockFindExercise(exerciseId),
+}));
+
+const mockAssignments: { data: AssignedPlan[] | undefined } = { data: [ASSIGNED_PLAN] };
+const mockFindExercise = findApiExercise;
 
 const set = (overrides: Partial<SetLog>): SetLog => ({
   id: "set-1",
   sessionId: "session-1",
-  exerciseId: "ex-bench-barbell",
-  planExerciseId: "pe-1",
+  exerciseId: "a1b2c3d4-0000-4000-8000-00000000be01",
+  planExerciseId: "a1b2c3d4-0000-4000-8000-0000000000e1",
   assignedPlanId: null,
   setIndex: 1,
   type: "working",
@@ -47,14 +60,14 @@ const SESSION: StoredSession = {
   id: "session-1",
   athleteId: "student-a",
   assignedPlanId: null,
-  planDayId: "day-push-a",
+  planDayId: "a1b2c3d4-0000-4000-8000-0000000000d1",
   startedAt: "2026-12-01T10:00:00.000Z",
   endedAt: "2026-12-01T10:45:00.000Z",
   bodyweightKg: null,
   perceivedFatigue: null,
   notes: "Ombro bem",
   syncedAt: null,
-  sets: [set({}), set({ id: "set-2", exerciseId: "ex-incline-db", planExerciseId: "pe-2", weight: 0, reps: 12 })],
+  sets: [set({}), set({ id: "set-2", exerciseId: "a1b2c3d4-0000-4000-8000-00000000c102", planExerciseId: "a1b2c3d4-0000-4000-8000-0000000000e2", weight: 0, reps: 12 })],
 };
 
 const storeSession = (session: StoredSession) =>
@@ -85,6 +98,7 @@ describe("WorkoutSummaryScreen", () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
     jest.mocked(fetchLoadHistory).mockRejectedValue(new Error("offline"));
+    mockAssignments.data = [ASSIGNED_PLAN];
   });
   afterEach(() => {
     act(() => mounted?.unmount());
@@ -105,6 +119,9 @@ describe("WorkoutSummaryScreen", () => {
     const renderer = await renderSummary();
     const text = screenText(renderer);
 
+    expect(text).toContain("Peito e tríceps");
+    expect(text).toContain("Supino reto com barra");
+    expect(text).toContain("Supino inclinado com halteres");
     expect(text).toContain("2 séries");
     expect(text).toContain("0.8t");
     expect(text).toContain("100kg× 8");
@@ -127,16 +144,36 @@ describe("WorkoutSummaryScreen", () => {
 
     expect(text).toContain("Treino");
     expect(text).toContain("1 série");
+    expect(text).toContain("Supino reto com barra");
     expect(text).not.toContain("não executado");
   });
 
+  it("builds the rows from the logged sets when the plan is not in cache", async () => {
+    mockAssignments.data = [];
+    await storeSession(SESSION);
+    const text = screenText(await renderSummary());
+
+    expect(text).toContain("Treino");
+    expect(text).toContain("Supino reto com barra");
+    expect(text).toContain("Supino inclinado com halteres");
+    expect(text).toContain("100kg× 8");
+    expect(text).toContain("× 12");
+    expect(text).not.toContain("não executado");
+  });
+
+  it("labels an exercise missing from the catalog", async () => {
+    await storeSession({ ...SESSION, planDayId: null, sets: [set({ exerciseId: UNKNOWN_ID })] });
+
+    expect(screenText(await renderSummary())).toContain("Exercício");
+  });
+
   describe("comparison with the previous session", () => {
-    const BENCH_KEY = `${STORAGE_KEYS.loadHistoryPrefix}:student-a:ex-bench-barbell`;
+    const BENCH_KEY = `${STORAGE_KEYS.loadHistoryPrefix}:student-a:a1b2c3d4-0000-4000-8000-00000000be01`;
 
     const history = (overrides: Partial<LoadHistoryEntry>): LoadHistoryEntry => ({
       id: "lh-1",
       athleteId: "student-a",
-      exerciseId: "ex-bench-barbell",
+      exerciseId: "a1b2c3d4-0000-4000-8000-00000000be01",
       weight: 100,
       reps: 8,
       rir: 2,
@@ -239,7 +276,7 @@ describe("WorkoutSummaryScreen", () => {
     const benchRemote = (rows: RemoteLoadHistoryEntry[]) =>
       jest
         .mocked(fetchLoadHistory)
-        .mockImplementation(async (exerciseId) => (exerciseId === "ex-bench-barbell" ? rows : []));
+        .mockImplementation(async (exerciseId) => (exerciseId === "a1b2c3d4-0000-4000-8000-00000000be01" ? rows : []));
 
     const freshSummary = async () => {
       await storeSession({ ...SESSION, id: CURRENT_SESSION_ID });
@@ -269,12 +306,12 @@ describe("WorkoutSummaryScreen", () => {
 
     it("never asks the API when the phone has the history", async () => {
       await AsyncStorage.setItem(
-        `${STORAGE_KEYS.loadHistoryPrefix}:student-a:ex-bench-barbell`,
+        `${STORAGE_KEYS.loadHistoryPrefix}:student-a:a1b2c3d4-0000-4000-8000-00000000be01`,
         JSON.stringify([
           {
             id: "lh-1",
             athleteId: "student-a",
-            exerciseId: "ex-bench-barbell",
+            exerciseId: "a1b2c3d4-0000-4000-8000-00000000be01",
             weight: 95,
             reps: 8,
             rir: 2,
@@ -289,7 +326,7 @@ describe("WorkoutSummaryScreen", () => {
       benchRemote([remoteRow({ weight: 110 })]);
 
       expect(await freshSummary()).toContain("+5kg ▲");
-      expect(fetchLoadHistory).not.toHaveBeenCalledWith("ex-bench-barbell");
+      expect(fetchLoadHistory).not.toHaveBeenCalledWith("a1b2c3d4-0000-4000-8000-00000000be01");
     });
 
     it("shows no badge when the API cannot be reached", async () => {
