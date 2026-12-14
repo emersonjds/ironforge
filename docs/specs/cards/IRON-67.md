@@ -55,6 +55,9 @@ shows a spinner and is disabled.
   (`assignedPlanId`, `planDayId`, `startedAt`) and stores the returned id; then sets, then finish.
 - **Set marking.** A set confirmed by the API is marked synced (and `createdOnServer`) both in the
   active session and inside any pending finish with the same set id.
+- **Edit during a request (IRON-159).** When the POST or PATCH answers, `createdOnServer` turns
+  true, but `syncedAt` is set only if `editedAt` still matches the value sent; otherwise the set
+  stays unsynced and the current values go out as a PATCH right away.
 - **409.** `SET_ALREADY_EXISTS` on POST counts as synced; if the set was edited, the edit is sent
   with PATCH right after.
 - **POST vs PATCH.** Each set tracks `createdOnServer` (false when logged locally, true when the
