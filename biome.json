@@ -1,0 +1,166 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/.expo",
+      "!!**/android",
+      "!!**/ios",
+      "!!**/dist",
+      "!!**/coverage",
+      "!!**/.lagune",
+      "!!**/.claude",
+      "!**/expo-env.d.ts",
+      "!**/nativewind-env.d.ts"
+    ]
+  },
+  "formatter": { "enabled": true, "useEditorconfig": true, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "linter": {
+    "enabled": true,
+    "domains": { "react": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "complexity": { "useArrowFunction": "off", "useOptionalChain": "off" },
+      "correctness": {
+        "noComponentHookFactories": "off",
+        "noUnusedVariables": "off",
+        "useExhaustiveDependencies": "off"
+      },
+      "style": { "noNonNullAssertion": "off" },
+      "suspicious": {
+        "noArrayIndexKey": "off",
+        "noExplicitAny": "warn",
+        "noGlobalIsNan": "off",
+        "noImplicitAnyLet": "off",
+        "noThenProperty": "off",
+        "noUnknownAtRules": "off",
+        "useIterableCallbackReturn": "off"
+      }
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": { "source": { "organizeImports": "on" } }
+  },
+  "overrides": [
+    {
+      "includes": ["src/widgets/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@app", "@app/**", "../**/app/**"],
+                    "message": "FSD-lite: widgets import only features, entities, shared and types."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@app",
+                      "@app/**",
+                      "@widgets",
+                      "@widgets/**",
+                      "@/widgets/**",
+                      "../**/app/**",
+                      "../**/widgets/**"
+                    ],
+                    "message": "FSD-lite: features import only entities, shared and types."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/entities/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@app",
+                      "@app/**",
+                      "@widgets",
+                      "@widgets/**",
+                      "@features",
+                      "@features/**",
+                      "@/widgets/**",
+                      "@/features/**",
+                      "../**/app/**",
+                      "../**/widgets/**",
+                      "../**/features/**"
+                    ],
+                    "message": "FSD-lite: entities import only shared and types."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@app",
+                      "@app/**",
+                      "@widgets",
+                      "@widgets/**",
+                      "@features",
+                      "@features/**",
+                      "@entities",
+                      "@entities/**",
+                      "@/widgets/**",
+                      "@/features/**",
+                      "@/entities/**",
+                      "../**/app/**",
+                      "../**/widgets/**",
+                      "../**/features/**",
+                      "../**/entities/**"
+                    ],
+                    "message": "FSD-lite: shared imports only types."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

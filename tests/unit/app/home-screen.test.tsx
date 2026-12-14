@@ -1,26 +1,37 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { router } from "expo-router";
-import type { AssignedPlan, PlanDay } from "@entities/plan";
+import DashboardScreen from "@app/(app)/index";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
+import type { AssignedPlan, PlanDay } from "@entities/plan";
 import { useAuthStore } from "@features/auth/store";
-import DashboardScreen from "@app/(app)/index";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
-const mockAssignments: { data: AssignedPlan[] | undefined; isLoading: boolean; isError: boolean; refetch: jest.Mock } = {
+const mockAssignments: {
+  data: AssignedPlan[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: jest.Mock;
+} = {
   data: undefined,
   isLoading: false,
   isError: false,
   refetch: jest.fn(),
 };
-const mockExercises: { data: Exercise[] | undefined; isLoading: boolean } = { data: undefined, isLoading: false };
+const mockExercises: { data: Exercise[] | undefined; isLoading: boolean } = {
+  data: undefined,
+  isLoading: false,
+};
 
 jest.mock("@entities/plan", () => ({
   ...jest.requireActual("@entities/plan"),
@@ -60,7 +71,17 @@ const PLAN: AssignedPlan = {
   weeks: 8,
   startDate: "2026-12-01",
   status: "active",
-  days: [DAY, { ...DAY, id: "day-b", slotLabel: "B", slotIndex: 1, name: "Costas e bíceps", targetDaysOfWeek: [] }],
+  days: [
+    DAY,
+    {
+      ...DAY,
+      id: "day-b",
+      slotLabel: "B",
+      slotIndex: 1,
+      name: "Costas e bíceps",
+      targetDaysOfWeek: [],
+    },
+  ],
   weekConfigs: [],
   weekVisibility: "all",
   coachNotes: null,
@@ -119,17 +140,29 @@ describe("DashboardScreen", () => {
     expect(screenText(renderer)).toContain("Peito e tríceps");
     expect(screenText(renderer)).toContain("1 exercícios · ~9 min");
     await press(renderer, "INICIAR TREINO");
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/(workout)/preview", params: { dayId: "day-a" } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(workout)/preview",
+      params: { dayId: "day-a" },
+    });
 
     await press(renderer, "Ver treino Costas e bíceps");
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/(workout)/preview", params: { dayId: "day-b" } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(workout)/preview",
+      params: { dayId: "day-b" },
+    });
     await press(renderer, "Ver agenda");
     expect(router.push).toHaveBeenCalledWith("/(app)/workouts");
   });
 
   it("greets the student by first name and opens the profile", async () => {
     useAuthStore.setState({
-      user: { id: "user-1", email: "ana@example.com", displayName: "Ana Souza", avatarUrl: null, createdAt: "2026-12-01T00:00:00.000Z" },
+      user: {
+        id: "user-1",
+        email: "ana@example.com",
+        displayName: "Ana Souza",
+        avatarUrl: null,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
     });
     mockAssignments.data = [];
     const renderer = await renderHome();

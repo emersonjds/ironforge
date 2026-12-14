@@ -1,5 +1,5 @@
-import { toBodyWeightSeries } from "@entities/athlete/lib/body-weight-series";
 import type { Measurement } from "@entities/athlete/api";
+import { toBodyWeightSeries } from "@entities/athlete/lib/body-weight-series";
 
 function measurement(overrides: Partial<Measurement>): Measurement {
   return {

@@ -1,23 +1,26 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { TextInput } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
-import { STORAGE_KEYS } from "@lib/storage/keys";
-import type { SetLog } from "@entities/session";
-import { useLoadHistoryStore, type LoadHistoryEntry } from "@entities/load-history";
+import { type LoadHistoryEntry, useLoadHistoryStore } from "@entities/load-history";
 import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
+import type { AssignedPlan } from "@entities/plan";
+import type { SetLog } from "@entities/session";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { WorkoutSummaryScreen } from "@features/workout/screens/workout-summary-screen";
-import type { AssignedPlan } from "@entities/plan";
+import { STORAGE_KEYS } from "@lib/storage/keys";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { TextInput } from "react-native";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { ASSIGNED_PLAN, findApiExercise, UNKNOWN_ID } from "../../../support/assigned-plan";
 import { press, screenText, typeText } from "../../../support/screen";
-import { ASSIGNED_PLAN, UNKNOWN_ID, findApiExercise } from "../../../support/assigned-plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 jest.mock("@entities/load-history/api", () => ({
   ...jest.requireActual("@entities/load-history/api"),
@@ -67,7 +70,16 @@ const SESSION: StoredSession = {
   perceivedFatigue: null,
   notes: "Ombro bem",
   syncedAt: null,
-  sets: [set({}), set({ id: "set-2", exerciseId: "a1b2c3d4-0000-4000-8000-00000000c102", planExerciseId: "a1b2c3d4-0000-4000-8000-0000000000e2", weight: 0, reps: 12 })],
+  sets: [
+    set({}),
+    set({
+      id: "set-2",
+      exerciseId: "a1b2c3d4-0000-4000-8000-00000000c102",
+      planExerciseId: "a1b2c3d4-0000-4000-8000-0000000000e2",
+      weight: 0,
+      reps: 12,
+    }),
+  ],
 };
 
 const storeSession = (session: StoredSession) =>
@@ -80,7 +92,9 @@ const renderSummary = async (): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <WorkoutSummaryScreen />
       </QueryClientProvider>,
     );
@@ -132,7 +146,9 @@ describe("WorkoutSummaryScreen", () => {
     expect(input.props.value).toBe("Ombro bem");
     await typeText(renderer, "Cansado hoje");
     await press(renderer, "CONCLUIR SESSÃO");
-    const stored = JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.lastFinishedSession)) ?? "null");
+    const stored = JSON.parse(
+      (await AsyncStorage.getItem(STORAGE_KEYS.lastFinishedSession)) ?? "null",
+    );
     expect(stored.notes).toBe("Cansado hoje");
     expect(router.replace).toHaveBeenCalledWith("/(app)");
   });
@@ -228,7 +244,12 @@ describe("WorkoutSummaryScreen", () => {
     it("never compares the just-finished session with itself", async () => {
       await storeBenchHistory([
         history({ id: "lh-old", weight: 95 }),
-        history({ id: "lh-now", sessionId: "session-1", weight: 100, performedAt: "2026-12-01T10:10:00.000Z" }),
+        history({
+          id: "lh-now",
+          sessionId: "session-1",
+          weight: 100,
+          performedAt: "2026-12-01T10:10:00.000Z",
+        }),
       ]);
       expect(await benchSummary()).toContain("+5kg ▲");
     });
@@ -276,7 +297,9 @@ describe("WorkoutSummaryScreen", () => {
     const benchRemote = (rows: RemoteLoadHistoryEntry[]) =>
       jest
         .mocked(fetchLoadHistory)
-        .mockImplementation(async (exerciseId) => (exerciseId === "a1b2c3d4-0000-4000-8000-00000000be01" ? rows : []));
+        .mockImplementation(async (exerciseId) =>
+          exerciseId === "a1b2c3d4-0000-4000-8000-00000000be01" ? rows : [],
+        );
 
     const freshSummary = async () => {
       await storeSession({ ...SESSION, id: CURRENT_SESSION_ID });
@@ -295,9 +318,17 @@ describe("WorkoutSummaryScreen", () => {
 
     it("compares only with the latest API session, never the one just finished", async () => {
       benchRemote([
-        remoteRow({ performedAt: "2026-11-17T10:10:00.000Z", sessionId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e03", weight: 50 }),
+        remoteRow({
+          performedAt: "2026-11-17T10:10:00.000Z",
+          sessionId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e03",
+          weight: 50,
+        }),
         remoteRow({ weight: 110 }),
-        remoteRow({ sessionId: CURRENT_SESSION_ID, weight: 100, performedAt: "2026-12-01T10:10:00.000Z" }),
+        remoteRow({
+          sessionId: CURRENT_SESSION_ID,
+          weight: 100,
+          performedAt: "2026-12-01T10:10:00.000Z",
+        }),
         remoteRow({ setType: "warmup", weight: 40, performedAt: "2026-11-24T10:00:00.000Z" }),
       ]);
 

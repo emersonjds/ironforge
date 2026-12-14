@@ -15,7 +15,7 @@
 
 ## Problema / JTBD
 
-**Aluno, em pé na academia, celular numa mão, descanso correndo.** Lê "Supino inclinado com halteres · 3×8-12 · RIR 2" e não sabe executar. JTBD: *"quero ver como se faz, agora, em cinco segundos, sem perder onde eu estava no registro da série."*
+**Aluno, em pé na academia, celular numa mão, descanso correndo.** Lê "Supino inclinado com halteres · 3×8-12 · RIR 2" e não sabe executar. JTBD: _"quero ver como se faz, agora, em cinco segundos, sem perder onde eu estava no registro da série."_
 
 Restrições físicas que mandam no design (não são detalhe, são o design):
 
@@ -23,9 +23,9 @@ Restrições físicas que mandam no design (não são detalhe, são o design):
 - **Uma mão só, polegar na metade inferior.** Controle no topo da tela é controle que não existe.
 - **Tela suada, dedo escorregando.** Nada de gesto fino, scrub de timeline, duplo-toque ou alvo <44pt.
 - **Academia barulhenta e o aluno está de fone com a própria playlist.** Áudio é inútil, e interromper a música dele é hostil. Vídeo é **mudo, curto e em loop** — ou não serve.
-- **Subsolo, 4G ruim.** O vídeo pode não carregar. A *instrução escrita do personal* precisa aparecer mesmo assim.
+- **Subsolo, 4G ruim.** O vídeo pode não carregar. A _instrução escrita do personal_ precisa aparecer mesmo assim.
 
-**Coach, na academia com o aluno na frente.** JTBD: *"gravar a execução certa agora, com esse aluno olhando, e deixar isso vinculado ao exercício certo sem procurar nada."*
+**Coach, na academia com o aluno na frente.** JTBD: _"gravar a execução certa agora, com esse aluno olhando, e deixar isso vinculado ao exercício certo sem procurar nada."_
 
 ---
 
@@ -56,10 +56,10 @@ Não antes (ler antes de ver bloqueia o que o aluno pediu), não sobreposta ao v
 
 **Duas notas diferentes, nunca fundidas:**
 
-| Origem | Rótulo na UI | Conteúdo |
-|---|---|---|
-| `PlanExercise.coachNote` | `HOJE` | instrução da sessão ("segura 2s embaixo hoje") |
-| `ExerciseDemo.coachNote` | `EXECUÇÃO` | cue permanente do movimento ("cotovelo a 45°, não abre") |
+| Origem                   | Rótulo na UI | Conteúdo                                                 |
+| ------------------------ | ------------ | -------------------------------------------------------- |
+| `PlanExercise.coachNote` | `HOJE`       | instrução da sessão ("segura 2s embaixo hoje")           |
+| `ExerciseDemo.coachNote` | `EXECUÇÃO`   | cue permanente do movimento ("cotovelo a 45°, não abre") |
 
 Se existirem as duas, `HOJE` vem primeiro. Fundir as duas apaga a diferença entre "regra do dia" e "regra do movimento" — e é a segunda que o aluno precisa decorar.
 
@@ -85,7 +85,7 @@ Persistência em `AsyncStorage` (`watched-demos`: `exerciseId → { videoId, wat
 - **Fechar o sheet sozinho quando o timer zera** — roubar o controle no meio de um vídeo é pior que atrasar 5s. Em vez disso, o CTA de registrar sobe para dentro do sheet.
 - **Reordenar as demos no cliente** — a ordem (coach primeiro, catálogo depois) é decisão do backend e é a posição do produto. Cliente renderiza na ordem recebida.
 - **Rótulo de gênero do performer** — o backend expõe `performerGender` como filtro; a UI usa "silhueta A / B / ambas", nunca "vídeo masculino/feminino" (regra da spec de backend).
-- **Upload/biblioteca completa no mobile do coach** — a `coach-mode.md` manda builder e biblioteca para a web. Esta spec abre **uma** exceção justificada: *gravar na hora*. Ver §6.
+- **Upload/biblioteca completa no mobile do coach** — a `coach-mode.md` manda builder e biblioteca para a web. Esta spec abre **uma** exceção justificada: _gravar na hora_. Ver §6.
 - **Download offline de vídeo** — armazenamento, invalidação de URL assinada e custo de banda não pagam na fatia 1. Fase 2.
 
 ---
@@ -122,7 +122,7 @@ export const ExerciseDemoItemSchema = z.object({
   title: z.string(),
   coachNote: z.string().max(280).nullable(),
   isPrimary: z.boolean(),
-  owner: z.enum(["coach", "platform"]),   // deriva de coachId === null
+  owner: z.enum(["coach", "platform"]), // deriva de coachId === null
   coachName: z.string().nullable(),
   coachAvatarUrl: z.string().url().nullable(),
   performerGender: PerformerGenderSchema,
@@ -323,7 +323,7 @@ Mesmo `ExerciseDemoSheet`, sem o bloco de timer e sem o CTA de registrar série.
 
 ## Telas / fluxo — coach (P1)
 
-**Exceção justificada à `coach-mode.md`.** Aquela spec manda "upload de vídeo → web", e está certa para *gerenciar biblioteca*. Mas **gravar** é um job que só existe no celular: o coach está na academia, o aluno está executando na frente dele, o notebook não filma. Mobile ganha **capturar + vincular ao exercício em contexto**. Continuam na web: renomear, trocar primária, deletar, organizar, vincular em massa, buscar no catálogo.
+**Exceção justificada à `coach-mode.md`.** Aquela spec manda "upload de vídeo → web", e está certa para _gerenciar biblioteca_. Mas **gravar** é um job que só existe no celular: o coach está na academia, o aluno está executando na frente dele, o notebook não filma. Mobile ganha **capturar + vincular ao exercício em contexto**. Continuam na web: renomear, trocar primária, deletar, organizar, vincular em massa, buscar no catálogo.
 
 ### 5.1 Entrada contextual — o vínculo já vem resolvido
 
@@ -534,6 +534,7 @@ Regras de upload, em ordem de importância:
 - [ ] `src/features/coach/screens/coach-student-screen.tsx` — CTA "gravar demo" por exercício.
 
 ---
+
 ---
 
 # Adendo v2 — `instructions`, prévia clicável e autoria do coach
@@ -545,11 +546,11 @@ Regras de upload, em ordem de importância:
 
 ## O que mudou desde a v1
 
-| # | Mudança | Impacto no design |
-|---|---|---|
-| 1 | Backend passa a entregar **`instructions`** por exercício: 3 a 5 passos curtos em pt-BR, separados por `\n`, incluindo o erro mais comum quando o movimento é arriscado. | Existe conteúdo textual **sempre disponível e offline**. Isso inverte a briga vídeo↔texto pela dobra (§V2-3). |
-| 2 | O item da **prévia da sessão** passa a ser tocável e abre a explicação + vídeo. | Nasce uma segunda âncora de toque na tela do CTA primário (§V2-1). |
-| 3 | O demo traz `coach: { name, avatarUrl }` (já existe em `ExerciseDemoSchema`). | A autoria vira visível — e precisa de exatamente **um** lugar (§V2-6). |
+| #   | Mudança                                                                                                                                                                  | Impacto no design                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Backend passa a entregar **`instructions`** por exercício: 3 a 5 passos curtos em pt-BR, separados por `\n`, incluindo o erro mais comum quando o movimento é arriscado. | Existe conteúdo textual **sempre disponível e offline**. Isso inverte a briga vídeo↔texto pela dobra (§V2-3). |
+| 2   | O item da **prévia da sessão** passa a ser tocável e abre a explicação + vídeo.                                                                                          | Nasce uma segunda âncora de toque na tela do CTA primário (§V2-1).                                            |
+| 3   | O demo traz `coach: { name, avatarUrl }` (já existe em `ExerciseDemoSchema`).                                                                                            | A autoria vira visível — e precisa de exatamente **um** lugar (§V2-6).                                        |
 
 ---
 
@@ -572,8 +573,11 @@ Parser puro, testável, uma função só:
 
 ```ts
 // src/entities/exercise/lib/parse-instructions.ts
-export interface InstructionBlocks { steps: string[]; warning: string | null }
-export function parseInstructions(raw: string | null): InstructionBlocks
+export interface InstructionBlocks {
+  steps: string[];
+  warning: string | null;
+}
+export function parseInstructions(raw: string | null): InstructionBlocks;
 ```
 
 **O cliente nunca adivinha qual passo é o erro.** Sem prefixo → `warning === null` e todas as linhas viram passos numerados. `riskFlags` **não** é usado para inferir alerta: ele descreve o exercício, não a frase.
@@ -651,14 +655,14 @@ Implementação da linha (o essencial, o resto é o que já está lá):
 
 Ordem, de cima para baixo:
 
-| # | Bloco | Por que aqui |
-|---|---|---|
-| 1 | **Título + prescrição** (`Puxada frontal` / `4×8–10 · RIR 2`) | É a confirmação de que ele abriu o exercício certo, e mid-set é frequentemente a única coisa que ele veio conferir. Custa 2 linhas e resolve uma visita inteira. |
-| 2 | **`HOJE`** (`PlanExercise.coachNote`), quando existe | Regra do dia sobrescreve a regra do movimento. Se ele ler os passos e sair sem ver "hoje segura 2s embaixo", o personal escreveu no vazio. É curto (≤280) e raro — não empurra o resto. |
-| 3 | **`COMO EXECUTAR`** — passos numerados + alerta | O conteúdo do job. §V2-3. |
-| 4 | **Vídeo** | Logo abaixo dos passos, com o topo do player visível sem scroll (peek). |
-| 5 | **`EXECUÇÃO`** (`ExerciseDemo.coachNote`) + byline do coach | Ancorada no vídeo, é o comentário *daquele* vídeo. Fundir com `HOJE` continua proibido (§3). |
-| 6 | **Detalhe do exercício** (músculo primário, secundários, equipamento) | Referência, não instrução. Abaixo da dobra, sem exceção. |
+| #   | Bloco                                                                 | Por que aqui                                                                                                                                                                            |
+| --- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Título + prescrição** (`Puxada frontal` / `4×8–10 · RIR 2`)         | É a confirmação de que ele abriu o exercício certo, e mid-set é frequentemente a única coisa que ele veio conferir. Custa 2 linhas e resolve uma visita inteira.                        |
+| 2   | **`HOJE`** (`PlanExercise.coachNote`), quando existe                  | Regra do dia sobrescreve a regra do movimento. Se ele ler os passos e sair sem ver "hoje segura 2s embaixo", o personal escreveu no vazio. É curto (≤280) e raro — não empurra o resto. |
+| 3   | **`COMO EXECUTAR`** — passos numerados + alerta                       | O conteúdo do job. §V2-3.                                                                                                                                                               |
+| 4   | **Vídeo**                                                             | Logo abaixo dos passos, com o topo do player visível sem scroll (peek).                                                                                                                 |
+| 5   | **`EXECUÇÃO`** (`ExerciseDemo.coachNote`) + byline do coach           | Ancorada no vídeo, é o comentário _daquele_ vídeo. Fundir com `HOJE` continua proibido (§3).                                                                                            |
+| 6   | **Detalhe do exercício** (músculo primário, secundários, equipamento) | Referência, não instrução. Abaixo da dobra, sem exceção.                                                                                                                                |
 
 **Por que a mesma ordem nos dois momentos, contra a tentação de adaptar:**
 
@@ -723,12 +727,12 @@ Esse é o caso **majoritário** (exercício customizado do personal). O sheet se
 
 **Regra:** a autoria aparece **uma vez por sheet**, ancorada no artefato que realmente é do coach, e some quando o conteúdo é do catálogo.
 
-| Situação | Onde aparece | Forma |
-|---|---|---|
-| Demo com `ownedByCoach === true` | **Byline logo abaixo do player**, alinhada à esquerda, colada na nota `EXECUÇÃO` | avatar 20pt + `Marcos · seu personal` em `text-2xs font-semibold text-forest-500` |
-| Demo do catálogo (`ownedByCoach === false`) | Nada | silêncio = genérico. Sem "IronForge", sem "catálogo" em selo |
-| Exercício criado pelo coach (`ownerCoachId !== null`) e **sem** vídeo dele | Uma linha ao **fim dos passos** | mesmo avatar + `Orientação de Marcos, seu personal` |
-| Ambos os casos ao mesmo tempo | **Só a byline do vídeo.** Nunca duas | — |
+| Situação                                                                   | Onde aparece                                                                     | Forma                                                                             |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Demo com `ownedByCoach === true`                                           | **Byline logo abaixo do player**, alinhada à esquerda, colada na nota `EXECUÇÃO` | avatar 20pt + `Marcos · seu personal` em `text-2xs font-semibold text-forest-500` |
+| Demo do catálogo (`ownedByCoach === false`)                                | Nada                                                                             | silêncio = genérico. Sem "IronForge", sem "catálogo" em selo                      |
+| Exercício criado pelo coach (`ownerCoachId !== null`) e **sem** vídeo dele | Uma linha ao **fim dos passos**                                                  | mesmo avatar + `Orientação de Marcos, seu personal`                               |
+| Ambos os casos ao mesmo tempo                                              | **Só a byline do vídeo.** Nunca duas                                             | —                                                                                 |
 
 - **Fora do overlay do vídeo.** A v1 colocava o selo sobre o frame (`bg-black/60`) — cai fora: sobre a imagem ele exige um fundo escuro que só existe para ele, some quando o player está em shimmer/erro, e é justamente no erro que o aluno mais precisa saber de quem é a orientação. Abaixo do player ele vive no tema do app, contrasta sempre e sobrevive a todos os estados da §4.3.
 - **Nunca na prévia, nunca no header do sheet, nunca no logger.** Repetir a cara do personal em toda superfície é selo publicitário; ele vira invisível em três dias e rouba densidade da lista.
@@ -835,7 +839,7 @@ SEM VÍDEO · contexto PRÉVIA (sentado, planejando)
 
 - **Item da prévia:** `accessibilityRole="button"`; label `"Puxada frontal, 4 séries de 8 a 10 repetições. Ver execução."`; com `●` de demo nova, o label termina em `" Nova demonstração do seu personal."`. `accessibilityHint` só na primeira linha da lista (repetir hint em 6 itens é tortura de leitor de tela).
 - **Passos:** o container recebe `accessibilityRole="list"`; cada passo é lido como `"Passo 2 de 4. Pegada pronada..."` — o número precisa estar **no label**, não só no glifo `font-mono`, que o leitor lê como "2" solto.
-- **Alerta:** `accessibilityLabel={\`Erro comum: ${warning}\`}`. Sem `accessibilityRole="alert"` — não é um evento, é conteúdo estático; `alert` faria o TalkBack interromper a leitura em curso.
+- **Alerta:** `accessibilityLabel={\`Erro comum: ${warning}\`}`. Sem `accessibilityRole="alert"`— não é um evento, é conteúdo estático;`alert` faria o TalkBack interromper a leitura em curso.
 - **Byline do coach:** `accessibilityLabel="Demonstração gravada por Marcos, seu personal"`; o avatar é decorativo (`accessibilityElementsHidden`), o nome carrega tudo. Cor `forest-500` nunca é o único portador — o texto diz "seu personal".
 - **Player:** `accessibilityLabel` = título + primeiro passo (o vídeo é mudo; os passos são o equivalente textual).
 - **Font scaling:** com `xxxLarge`, passos e alerta empurram o player para baixo — está certo, o texto tem prioridade. Player fixo em 16:9, não escala. Nenhuma altura de linha fixa em `px` no bloco de passos.
@@ -879,6 +883,7 @@ SEM VÍDEO · contexto PRÉVIA (sentado, planejando)
 3. **PO:** a prescrição no header do sheet mostra `RIR` sempre, ou só quando o plano define? (Hoje o seed sempre define.)
 
 ---
+
 ---
 
 # Adendo v3 — modal de tela cheia (substitui o bottom sheet da v2)
@@ -892,8 +897,8 @@ SEM VÍDEO · contexto PRÉVIA (sentado, planejando)
 
 O PO testou no simulador e decidiu. Razões dele, textuais:
 
-> *"o aluno vai querer ver com calma o vídeo pra entender como fazer o movimento no treino"*
-> *"pode ser um modal, mas que apareça na tela completo e não só em partes… pense em como trazer a melhor experiência pro usuário em UX, UI e performance, e o vídeo tem que aparecer no app, o usuário não tem que sair do app pra ver o vídeo"*
+> _"o aluno vai querer ver com calma o vídeo pra entender como fazer o movimento no treino"_
+> _"pode ser um modal, mas que apareça na tela completo e não só em partes… pense em como trazer a melhor experiência pro usuário em UX, UI e performance, e o vídeo tem que aparecer no app, o usuário não tem que sair do app pra ver o vídeo"_
 
 **A leitura correta do incômodo dele:** o problema do bottom sheet era ocupar **meia tela**, não ser modal. A natureza modal é o que faz a v1 ter razão sobre não perder o contexto do registro — contexto temporário, fecha e volta exatamente para onde estava. Então: **modal continua, meia tela morre.** É um modal de tela cheia, não uma página de navegação comum.
 
@@ -920,17 +925,17 @@ Reversão parcial e explícita do §V2-3. Lá o texto ganhou a dobra porque o pl
 
 **Ordem do modal, de cima para baixo:**
 
-| # | Bloco | Rola? | Por que aqui |
-|---|---|---|---|
-| 1 | **Header:** `✕` fechar + nome do exercício + slot de timer | **fixo** | Confirma que ele abriu o exercício certo e mantém o descanso à vista. Vem do cache, aparece a 0ms. |
-| 2 | **Prescrição** (`4×8–10 · RIR 2`) | rola | 1 linha, `font-mono`, cache local. |
-| 3 | **`HOJE`** (`PlanExercise.coachNote`), quando existe | rola | Regra do dia sobrescreve a regra do movimento (§3). Curta (≤280), offline, garante que o modal **nunca abre vazio**, mesmo antes de o vídeo chegar. É esta linha que herda a garantia de 0ms da v2. |
-| 4 | **Player 16:9** | rola | O motivo do modal existir. Slot de altura fixa: reserva o espaço antes de carregar, então nada pula quando o vídeo chega. |
-| 5 | **Byline do coach** (§V2-6) | rola | Colada no artefato que é dele. |
-| 6 | **`OUTRAS DEMONSTRAÇÕES`** — só se `demos.length > 1` | rola | §V3-5. |
-| 7 | **`EXECUÇÃO`** (`ExerciseDemo.coachNote`) | rola | Comentário daquele vídeo. Nunca fundida com `HOJE` (§3, inegociável). |
-| 8 | **`COMO EXECUTAR`** — passos numerados + alerta | rola | Tratamento visual **idêntico** ao da v2 (§V2-4): índice `font-mono w-5`, alerta `warning` no fim, no máximo um. |
-| 9 | **Detalhe** (músculo primário, secundários, equipamento) | rola | Referência. Sempre abaixo da dobra. |
+| #   | Bloco                                                      | Rola?    | Por que aqui                                                                                                                                                                                        |
+| --- | ---------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Header:** `✕` fechar + nome do exercício + slot de timer | **fixo** | Confirma que ele abriu o exercício certo e mantém o descanso à vista. Vem do cache, aparece a 0ms.                                                                                                  |
+| 2   | **Prescrição** (`4×8–10 · RIR 2`)                          | rola     | 1 linha, `font-mono`, cache local.                                                                                                                                                                  |
+| 3   | **`HOJE`** (`PlanExercise.coachNote`), quando existe       | rola     | Regra do dia sobrescreve a regra do movimento (§3). Curta (≤280), offline, garante que o modal **nunca abre vazio**, mesmo antes de o vídeo chegar. É esta linha que herda a garantia de 0ms da v2. |
+| 4   | **Player 16:9**                                            | rola     | O motivo do modal existir. Slot de altura fixa: reserva o espaço antes de carregar, então nada pula quando o vídeo chega.                                                                           |
+| 5   | **Byline do coach** (§V2-6)                                | rola     | Colada no artefato que é dele.                                                                                                                                                                      |
+| 6   | **`OUTRAS DEMONSTRAÇÕES`** — só se `demos.length > 1`      | rola     | §V3-5.                                                                                                                                                                                              |
+| 7   | **`EXECUÇÃO`** (`ExerciseDemo.coachNote`)                  | rola     | Comentário daquele vídeo. Nunca fundida com `HOJE` (§3, inegociável).                                                                                                                               |
+| 8   | **`COMO EXECUTAR`** — passos numerados + alerta            | rola     | Tratamento visual **idêntico** ao da v2 (§V2-4): índice `font-mono w-5`, alerta `warning` no fim, no máximo um.                                                                                     |
+| 9   | **Detalhe** (músculo primário, secundários, equipamento)   | rola     | Referência. Sempre abaixo da dobra.                                                                                                                                                                 |
 
 **Orçamento vertical no pior caso (iPhone SE, 375×667, fonte padrão):**
 
@@ -977,12 +982,12 @@ Dentro do stack `(workout)` que já existe. `planExerciseId` é a chave certa (e
 
 **Comportamento por sistema:**
 
-| | iOS | Android |
-|---|---|---|
-| Entrada | slide de baixo, nativo | slide de baixo, nativo |
-| Fechar explícito | `✕` no topo **esquerdo** (convenção HIG de modal) | `✕` no topo esquerdo (mesma posição — consistência de marca vale mais que espelhar o `✕` à direita do Material aqui, e a barra é idêntica nos dois) |
-| Fechar por gesto | **swipe-down** (custom, ver abaixo) — `fullScreenModal` não traz o edge-swipe do stack | back de sistema + **gesto preditivo** fazem dismiss, sem interceptação |
-| Barra de status | conteúdo sob a safe area; `StatusBar` clara sobre o header claro | edge-to-edge, insets aplicados |
+|                  | iOS                                                                                    | Android                                                                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entrada          | slide de baixo, nativo                                                                 | slide de baixo, nativo                                                                                                                              |
+| Fechar explícito | `✕` no topo **esquerdo** (convenção HIG de modal)                                      | `✕` no topo esquerdo (mesma posição — consistência de marca vale mais que espelhar o `✕` à direita do Material aqui, e a barra é idêntica nos dois) |
+| Fechar por gesto | **swipe-down** (custom, ver abaixo) — `fullScreenModal` não traz o edge-swipe do stack | back de sistema + **gesto preditivo** fazem dismiss, sem interceptação                                                                              |
+| Barra de status  | conteúdo sob a safe area; `StatusBar` clara sobre o header claro                       | edge-to-edge, insets aplicados                                                                                                                      |
 
 **O `✕` está no topo, e o topo não é alcançável com o polegar.** A v1 tinha razão nisso. Por isso ele **não é a única saída**:
 
@@ -1032,12 +1037,12 @@ Mesma ordem de blocos nos dois contextos, pelo mesmo motivo da §V2-2: o aluno d
 
 O contexto **não vem por parâmetro de rota** (parâmetro mente quando o app é reaberto por deep link). Ele é derivado do store: `useActiveSessionStore.session !== null`. Sem sessão ativa → contexto prévia.
 
-| | aberto da **prévia** | aberto do **logger** |
-|---|---|---|
-| Header, lado direito | nada — só o título ocupa a linha | `DESCANSO 01:31` correndo · `DESCANSO ACABOU` em `warning` no zero |
-| Rodapé | **não existe.** O conteúdo só termina. Sem "Entendi", sem "Fechar", sem botão de consolação | barra com `✓ REGISTRAR SÉRIE N`, só quando descanso ≤ 0 |
-| Label do `✕` | `"Fechar"` | `"Fechar e voltar ao treino"` |
-| Rede esperada | quente — a prévia já fez `prefetchQuery` + `expo-image.prefetch` (regra da v1, sobrevive) | pode estar fria → poster estático enquanto o vídeo chega é o caminho normal, não a exceção |
+|                      | aberto da **prévia**                                                                        | aberto do **logger**                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Header, lado direito | nada — só o título ocupa a linha                                                            | `DESCANSO 01:31` correndo · `DESCANSO ACABOU` em `warning` no zero                         |
+| Rodapé               | **não existe.** O conteúdo só termina. Sem "Entendi", sem "Fechar", sem botão de consolação | barra com `✓ REGISTRAR SÉRIE N`, só quando descanso ≤ 0                                    |
+| Label do `✕`         | `"Fechar"`                                                                                  | `"Fechar e voltar ao treino"`                                                              |
+| Rede esperada        | quente — a prévia já fez `prefetchQuery` + `expo-image.prefetch` (regra da v1, sobrevive)   | pode estar fria → poster estático enquanto o vídeo chega é o caminho normal, não a exceção |
 
 **Nada mais muda.** Sem timer, o header não mostra `00:00`, não mostra placeholder, não reserva o espaço — a linha do título simplesmente usa a largura toda. Meia UI cinza esperando um estado que não vai existir é pior que ausência.
 
@@ -1053,7 +1058,7 @@ O app é `orientation: "portrait"` em `app.json`. A decisão se divide em duas c
 
 - Nova dependência (`expo-screen-orientation`, não instalada) + config plugin + dev build.
 - iOS: liberar landscape no `Info.plist` passa a permitir que **qualquer** tela gire; todas precisam de auditoria de safe area e layout.
-- Android: mudança de orientação é *configuration change*. Com o logger montado por baixo e uma sessão de treino em andamento, o risco é exatamente o que estamos protegendo — remount e perda do rascunho da série.
+- Android: mudança de orientação é _configuration change_. Com o logger montado por baixo e uma sessão de treino em andamento, o risco é exatamente o que estamos protegendo — remount e perda do rascunho da série.
 - Trocar o risco de perder o registro do treino por uma comodidade de visualização é o pior negócio disponível nesta feature.
 
 **E não existe escape hatch fora do app.** A v3 anterior sugeria mandar quem quer paisagem para o app do YouTube; o PO cortou isso (§V3-6). Quem quiser paisagem na fatia 1 gira o pescoço; na Fase 2 a gente gira a tela direito. Fullscreen em retrato já resolve o "ver com calma" que motivou a mudança — paisagem é conforto, não requisito.
@@ -1109,15 +1114,15 @@ Regra do PO, sem exceção de conveniência: **o vídeo toca embutido.** Portant
 
 **Copy por caso, em pt-BR, sem jargão, sem ponto de exclamação:**
 
-| Caso | Texto | Ação |
-|---|---|---|
-| `unavailable/processing` | `O vídeo do seu personal ainda está sendo preparado.` | cai automaticamente para a próxima demo da lista, se houver (regra da v1) |
-| `unavailable/removed \| error \| storage_unavailable` | `Este vídeo não está disponível agora.` | nenhuma |
-| offline | `Sem conexão. O vídeo volta quando a rede voltar.` | `Tentar de novo`, botão `variant="ghost"` |
-| lento (>8s sem 1º frame) | `A rede está lenta.` — sobre o poster, que já está lá | `Tentar de novo`, `ghost` |
-| **embed recusado** (raro: 1 em 37) | `Este vídeo não abre aqui.` | `Assistir no YouTube ↗`, `variant="ghost"`, **dentro do slot**, `text-xs` — nunca fora dele, nunca no caminho feliz |
-| sem demo nenhuma | `Sem vídeo para este exercício.` — 1 linha, `text-xs text-text-tertiary`, sem card, sem ícone | nenhuma (§V2-5, intacta) |
-| URL assinada expirada (403/404) | nada aparece na primeira vez | invalida a query e refaz **uma** vez antes de mostrar erro (regra da v1) |
+| Caso                                                  | Texto                                                                                         | Ação                                                                                                                |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `unavailable/processing`                              | `O vídeo do seu personal ainda está sendo preparado.`                                         | cai automaticamente para a próxima demo da lista, se houver (regra da v1)                                           |
+| `unavailable/removed \| error \| storage_unavailable` | `Este vídeo não está disponível agora.`                                                       | nenhuma                                                                                                             |
+| offline                                               | `Sem conexão. O vídeo volta quando a rede voltar.`                                            | `Tentar de novo`, botão `variant="ghost"`                                                                           |
+| lento (>8s sem 1º frame)                              | `A rede está lenta.` — sobre o poster, que já está lá                                         | `Tentar de novo`, `ghost`                                                                                           |
+| **embed recusado** (raro: 1 em 37)                    | `Este vídeo não abre aqui.`                                                                   | `Assistir no YouTube ↗`, `variant="ghost"`, **dentro do slot**, `text-xs` — nunca fora dele, nunca no caminho feliz |
+| sem demo nenhuma                                      | `Sem vídeo para este exercício.` — 1 linha, `text-xs text-text-tertiary`, sem card, sem ícone | nenhuma (§V2-5, intacta)                                                                                            |
+| URL assinada expirada (403/404)                       | nada aparece na primeira vez                                                                  | invalida a query e refaz **uma** vez antes de mostrar erro (regra da v1)                                            |
 
 **Detecção do embed recusado:** `react-native-webview` não dispara `onError`/`onHttpError` para bloqueio dentro do iframe. Sem sinal confiável, o proxy é o mesmo timeout de 8s do caso "rede lenta" — **um código só cobre os dois**, e a diferença fica na copy secundária: se há conexão e o timeout estourou em `kind === "youtube"`, mostra `Tentar de novo` **e**, só depois de o retry também falhar, o `Assistir no YouTube ↗`. Escalonar assim garante que o botão de sair do app só apareça quando realmente não há alternativa.
 

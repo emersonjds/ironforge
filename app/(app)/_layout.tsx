@@ -1,9 +1,9 @@
-import { Redirect, Tabs } from "expo-router";
 import { useAuthStore } from "@features/auth/store";
 import { useAuthHydrated } from "@features/auth/use-auth-hydrated";
 import { usePendingWorkSync } from "@features/workout/hooks/use-pending-work-sync";
 import { TabBar } from "@shared/tab-bar";
 import { colors } from "@theme/colors";
+import { Redirect, Tabs } from "expo-router";
 
 export default function AppLayout() {
   const hasHydrated = useAuthHydrated();

@@ -11,5 +11,7 @@ export function useWeekVolumeMultiplier(planDayId: string | undefined): number {
   const [year = 0, month = 1, day = 1] = assignment.startDate.slice(0, 10).split("-").map(Number);
   const localStart = new Date(year, month - 1, day).getTime();
   const weekNumber = Math.floor((Date.now() - localStart) / MS_PER_WEEK) + 1;
-  return assignment.weekConfigs.find((config) => config.weekNumber === weekNumber)?.volumeMultiplier ?? 1;
+  return (
+    assignment.weekConfigs.find((config) => config.weekNumber === weekNumber)?.volumeMultiplier ?? 1
+  );
 }

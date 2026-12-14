@@ -1,5 +1,10 @@
-import { apiRequest, ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
 import { clearTokens, saveTokens, setApiAuthToken } from "@shared/lib/api/auth-token";
+import {
+  ApiError,
+  apiRequest,
+  setRefreshHandler,
+  setUnauthorizedHandler,
+} from "@shared/lib/api/client";
 
 describe("apiRequest - renewal on 401", () => {
   const originalFetch = global.fetch;
@@ -42,7 +47,9 @@ describe("apiRequest - renewal on 401", () => {
 
     expect(refreshHandler).not.toHaveBeenCalled();
     const [, retryInit] = fetchMock.mock.calls[1] as [string, RequestInit];
-    expect((retryInit.headers as Record<string, string>).Authorization).toBe("Bearer renewed-access-token");
+    expect((retryInit.headers as Record<string, string>).Authorization).toBe(
+      "Bearer renewed-access-token",
+    );
   });
 
   it("fails without retrying when another session replaced the tokens", async () => {
@@ -50,7 +57,10 @@ describe("apiRequest - renewal on 401", () => {
     setUnauthorizedHandler(unauthorizedHandler);
     const fetchMock = jest.spyOn(global, "fetch").mockImplementationOnce(async () => {
       await clearTokens();
-      await saveTokens({ accessToken: "other-user-access-token", refreshToken: "other-user-refresh-token" });
+      await saveTokens({
+        accessToken: "other-user-access-token",
+        refreshToken: "other-user-refresh-token",
+      });
       return new Response("{}", { status: 401 });
     });
 

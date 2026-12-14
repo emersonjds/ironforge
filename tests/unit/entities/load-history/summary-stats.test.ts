@@ -1,5 +1,5 @@
-import { activeWeeksCount, averageWeeklyVolume } from "@entities/load-history/lib/summary-stats";
 import type { WeekSummary } from "@entities/load-history/api";
+import { activeWeeksCount, averageWeeklyVolume } from "@entities/load-history/lib/summary-stats";
 
 function week(totalVolume: number): WeekSummary {
   return { weekStart: "2026-08-03T00:00:00.000Z", totalVolume, maxWeight: 100 };

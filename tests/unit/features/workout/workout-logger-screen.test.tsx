@@ -1,26 +1,32 @@
-import type { ReactElement } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ActivityIndicator, Alert, type AlertButton } from "react-native";
-import { router } from "expo-router";
 import { useExercise } from "@entities/exercise";
 import { getExercise } from "@entities/exercise/catalog";
-import type { AssignedPlan, PlanDay, PlanExercise } from "@entities/plan";
-import { useActiveSessionStore } from "@features/workout/store";
 import { useLoadHistoryStore } from "@entities/load-history";
 import { fetchLoadHistory, type RemoteLoadHistoryEntry } from "@entities/load-history/api";
+import type { AssignedPlan, PlanDay, PlanExercise } from "@entities/plan";
+import {
+  PENDING_SETS_NOTICE_DELAY_MS,
+  WorkoutLoggerScreen,
+} from "@features/workout/screens/workout-logger-screen";
+import { useActiveSessionStore } from "@features/workout/store";
 import { useRestTimerStore } from "@features/workout/store-rest-timer";
 import { haptics } from "@lib/haptics";
-import { PENDING_SETS_NOTICE_DELAY_MS, WorkoutLoggerScreen } from "@features/workout/screens/workout-logger-screen";
-import { press, screenText } from "../../../support/screen";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { router } from "expo-router";
+import type { ReactElement } from "react";
+import { ActivityIndicator, Alert, type AlertButton } from "react-native";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { ASSIGNED_PLAN } from "../../../support/assigned-plan";
+import { press, screenText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual<typeof import("react")>("react");
   return {
@@ -65,7 +71,13 @@ const planDayWith = (exercises: PlanExercise[]): PlanDay => ({
 
 const TWO_EXERCISES = planDayWith([
   planExercise({}),
-  planExercise({ id: "pe-2", exerciseId: "ex-incline-db", order: 1, targetSets: 1, coachNote: null }),
+  planExercise({
+    id: "pe-2",
+    exerciseId: "ex-incline-db",
+    order: 1,
+    targetSets: 1,
+    coachNote: null,
+  }),
 ]);
 
 const startWith = (planDay: PlanDay | null, sessionId = "session-1"): void => {
@@ -137,7 +149,11 @@ const pressLabelStart = async (
   await act(async () => target[handler]?.());
 };
 
-const logSet = async (renderer: ReactTestRenderer, setNumber: number, kgKeys: string[]): Promise<void> => {
+const logSet = async (
+  renderer: ReactTestRenderer,
+  setNumber: number,
+  kgKeys: string[],
+): Promise<void> => {
   await pressLabelStart(renderer, `Série ${setNumber}, prevista`);
   await press(renderer, "⌫");
   for (const key of kgKeys) await press(renderer, key);
@@ -207,7 +223,10 @@ describe("WorkoutLoggerScreen", () => {
       const session = useActiveSessionStore.getState().session;
       if (!session) throw new Error("no session");
       useActiveSessionStore.setState({
-        session: { ...session, sets: session.sets.map((setLog) => ({ ...setLog, syncedAt: "2026-08-27T10:06:00.000Z" })) },
+        session: {
+          ...session,
+          sets: session.sets.map((setLog) => ({ ...setLog, syncedAt: "2026-08-27T10:06:00.000Z" })),
+        },
       });
     });
     expect(screenText(renderer)).not.toContain("aguardando conexão");
@@ -271,13 +290,19 @@ describe("WorkoutLoggerScreen", () => {
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/(workout)/exercise/[planExerciseId]",
-      params: expect.objectContaining({ planExerciseId: "pe-1", coachNote: "Desça controlado", targetSets: "2" }),
+      params: expect.objectContaining({
+        planExerciseId: "pe-1",
+        coachNote: "Desça controlado",
+        targetSets: "2",
+      }),
     });
   });
 
   it("opens the keypad straight away when the details screen asked to log a set", async () => {
     startWith(TWO_EXERCISES);
-    useActiveSessionStore.setState({ pendingAction: { type: "openKeypad", planExerciseId: "pe-1", setIndex: 1 } });
+    useActiveSessionStore.setState({
+      pendingAction: { type: "openKeypad", planExerciseId: "pe-1", setIndex: 1 },
+    });
     const renderer = await renderLogger();
 
     expect(screenText(renderer)).toContain("próximo →");
@@ -288,7 +313,13 @@ describe("WorkoutLoggerScreen", () => {
     startWith(
       planDayWith([
         planExercise({ isSupersetWith: "pe-2", targetSets: 1 }),
-        planExercise({ id: "pe-2", exerciseId: "ex-incline-db", order: 1, isSupersetWith: "pe-1", targetSets: 1 }),
+        planExercise({
+          id: "pe-2",
+          exerciseId: "ex-incline-db",
+          order: 1,
+          isSupersetWith: "pe-1",
+          targetSets: 1,
+        }),
       ]),
     );
     const renderer = await renderLogger();
@@ -346,7 +377,9 @@ describe("WorkoutLoggerScreen", () => {
     };
 
     const loggedWeights = (): number[] =>
-      (useActiveSessionStore.getState().session?.sets ?? []).filter((set) => !set.deletedAt).map((set) => set.weight);
+      (useActiveSessionStore.getState().session?.sets ?? [])
+        .filter((set) => !set.deletedAt)
+        .map((set) => set.weight);
 
     it("shows the last load of the same exercise as anterior and prefills it", async () => {
       seedHistory("ex-bench-barbell");
@@ -374,14 +407,18 @@ describe("WorkoutLoggerScreen", () => {
 
       const button = findByLabelStart(renderer, "Registrar série 1");
       expect(button.accessibilityLabel).toBe("Registrar série 1: 80 quilos, 8 repetições");
-      expect(button.accessibilityHint).toBe("Toque duas vezes para registrar. Mantenha pressionado para editar.");
+      expect(button.accessibilityHint).toBe(
+        "Toque duas vezes para registrar. Mantenha pressionado para editar.",
+      );
       await act(async () => {
         button.onPress?.();
         button.onPress?.();
       });
 
       const sets = useActiveSessionStore.getState().session?.sets ?? [];
-      expect(sets.map((set) => [set.weight, set.reps, set.rir, set.type])).toEqual([[80, 8, null, "working"]]);
+      expect(sets.map((set) => [set.weight, set.reps, set.rir, set.type])).toEqual([
+        [80, 8, null, "working"],
+      ]);
       expect(screenText(renderer)).not.toContain("próximo →");
       expect(screenText(renderer)).toContain("pular");
       expect(setLogged).toHaveBeenCalledTimes(1);
@@ -422,9 +459,12 @@ describe("WorkoutLoggerScreen", () => {
 
         await pressLabelStart(renderer, "Registrar série 1");
 
-        expect((useActiveSessionStore.getState().session?.sets ?? []).map((set) => [set.weight, set.reps])).toEqual([
-          [80, 7],
-        ]);
+        expect(
+          (useActiveSessionStore.getState().session?.sets ?? []).map((set) => [
+            set.weight,
+            set.reps,
+          ]),
+        ).toEqual([[80, 7]]);
       });
 
       it("keeps the normal progression on a regular week", async () => {
@@ -488,7 +528,9 @@ describe("WorkoutLoggerScreen", () => {
         "Editar carga e reps",
       ]);
 
-      await act(async () => activeRow.onAccessibilityAction?.({ nativeEvent: { actionName: "log" } }));
+      await act(async () =>
+        activeRow.onAccessibilityAction?.({ nativeEvent: { actionName: "log" } }),
+      );
       expect(loggedWeights()).toEqual([80]);
 
       const doneRow = findByLabelStart(renderer, "Série 1 registrada");
@@ -496,9 +538,13 @@ describe("WorkoutLoggerScreen", () => {
         "Editar",
         "Excluir",
       ]);
-      await act(async () => doneRow.onAccessibilityAction?.({ nativeEvent: { actionName: "edit" } }));
+      await act(async () =>
+        doneRow.onAccessibilityAction?.({ nativeEvent: { actionName: "edit" } }),
+      );
       expect(screenText(renderer)).toContain("Excluir série");
-      await act(async () => doneRow.onAccessibilityAction?.({ nativeEvent: { actionName: "delete" } }));
+      await act(async () =>
+        doneRow.onAccessibilityAction?.({ nativeEvent: { actionName: "delete" } }),
+      );
       expect(jest.mocked(Alert.alert).mock.calls.at(-1)?.[0]).toBe("Excluir a série 1?");
     });
 
@@ -559,7 +605,10 @@ describe("WorkoutLoggerScreen", () => {
       await pressLabelStart(renderer, "Registrar série 2");
 
       const sets = useActiveSessionStore.getState().session?.sets ?? [];
-      expect(sets.map((set) => [set.weight, set.reps])).toEqual([[80, 8], [80, 8]]);
+      expect(sets.map((set) => [set.weight, set.reps])).toEqual([
+        [80, 8],
+        [80, 8],
+      ]);
     });
 
     it("numbers a set after a deleted one past the highest logged index", async () => {
@@ -609,10 +658,14 @@ describe("WorkoutLoggerScreen", () => {
     };
 
     const loggedWeights = (): number[] =>
-      (useActiveSessionStore.getState().session?.sets ?? []).filter((set) => !set.deletedAt).map((set) => set.weight);
+      (useActiveSessionStore.getState().session?.sets ?? [])
+        .filter((set) => !set.deletedAt)
+        .map((set) => set.weight);
 
     it("shows the API load as anterior and prefills it", async () => {
-      jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
+      jest
+        .mocked(fetchLoadHistory)
+        .mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
       const renderer = await renderFresh();
 
       expect(fetchLoadHistory).toHaveBeenCalledWith("ex-bench-barbell");
@@ -641,7 +694,9 @@ describe("WorkoutLoggerScreen", () => {
           ],
         },
       });
-      jest.mocked(fetchLoadHistory).mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
+      jest
+        .mocked(fetchLoadHistory)
+        .mockResolvedValue(remoteRows("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e02"));
       const renderer = await renderFresh();
 
       expect(fetchLoadHistory).not.toHaveBeenCalled();

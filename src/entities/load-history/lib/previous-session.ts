@@ -1,4 +1,6 @@
-export const pickPreviousSession = <Entry extends { setType: string; sessionId: string; performedAt: string }>(
+export const pickPreviousSession = <
+  Entry extends { setType: string; sessionId: string; performedAt: string },
+>(
   entries: Entry[],
   excludeSessionId: string,
 ): Entry[] => {

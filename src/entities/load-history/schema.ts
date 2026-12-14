@@ -26,14 +26,12 @@ export const AdaptationLogSchema = z.object({
   coachId: z.string(),
   adaptedAt: z.string().datetime(),
   reason: z.string(),
-  changes: z
-    .array(z.object({ field: z.string(), from: z.unknown(), to: z.unknown() }))
-    .default([]),
+  changes: z.array(z.object({ field: z.string(), from: z.unknown(), to: z.unknown() })).default([]),
 });
 export type AdaptationLog = z.infer<typeof AdaptationLogSchema>;
 
-export function withoutDeleted<T extends { deletedAt?: string | null; invalidatedAt?: string | null }>(
-  rows: T[],
-): T[] {
+export function withoutDeleted<
+  T extends { deletedAt?: string | null; invalidatedAt?: string | null },
+>(rows: T[]): T[] {
   return rows.filter((r) => !r.deletedAt && !r.invalidatedAt);
 }

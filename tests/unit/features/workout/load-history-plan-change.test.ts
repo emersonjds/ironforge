@@ -1,7 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { reconcileActiveSession, useActiveSessionStore } from "@features/workout/store";
 import { useLoadHistoryStore } from "@entities/load-history";
 import type { PlanDay, PlanExercise } from "@entities/plan";
+import { reconcileActiveSession, useActiveSessionStore } from "@features/workout/store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -59,7 +59,12 @@ describe("load history across a plan change", () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     useLoadHistoryStore.setState({ entries: {} });
-    useActiveSessionStore.setState({ session: null, planDay: null, currentExerciseIndex: 0, pendingAction: null });
+    useActiveSessionStore.setState({
+      session: null,
+      planDay: null,
+      currentExerciseIndex: 0,
+      pendingAction: null,
+    });
     useActiveSessionStore.getState().startSession(OLD_PLAN_DAY, "athlete-1", "assignment-old");
   });
 

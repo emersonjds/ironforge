@@ -1,27 +1,34 @@
-import { useMemo } from "react";
-import { View, Alert, ScrollView, Pressable, ActivityIndicator, Share } from "react-native";
-import { Image } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
-import { cssInterop } from "nativewind";
-import { router } from "expo-router";
-import { Screen, VStack, HStack, Text, Card, Button, Divider, AppHeader, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
-import { formatCurrencyBRL } from "@lib/utils/format";
-import { useAuthStore } from "@features/auth/store";
-import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
+import { type CoachPayment, useCoachPayment } from "@entities/athlete";
+import { useExercises } from "@entities/exercise";
 import {
-  useCoachPayment,
-  type CoachPayment,
-} from "@entities/athlete";
-import {
-  usePersonalRecords,
-  useLoadHistorySummary,
-  pickHeaviestRecord,
   activeWeeksCount,
   averageWeeklyVolume,
+  pickHeaviestRecord,
+  useLoadHistorySummary,
+  usePersonalRecords,
 } from "@entities/load-history";
 import { useSessionsCount } from "@entities/session";
-import { useExercises } from "@entities/exercise";
+import { Ionicons } from "@expo/vector-icons";
+import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
+import { useAuthStore } from "@features/auth/store";
+import { formatCurrencyBRL } from "@lib/utils/format";
+import { colors } from "@theme/colors";
+import {
+  AppHeader,
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  HStack,
+  Screen,
+  Text,
+  VStack,
+} from "@ui/index";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
+import { useMemo } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, View } from "react-native";
 
 cssInterop(View, { className: "style" });
 cssInterop(ScrollView, { className: "style" });
@@ -97,7 +104,9 @@ export default function ProfileScreen() {
                       <Text className="text-lg font-bold text-text-primary">
                         {authUser.displayName}
                       </Text>
-                      <Text variant="bodySmall">Membro desde {memberSince(authUser.createdAt)}</Text>
+                      <Text variant="bodySmall">
+                        Membro desde {memberSince(authUser.createdAt)}
+                      </Text>
                     </VStack>
                   </HStack>
                   <Button
@@ -121,7 +130,9 @@ export default function ProfileScreen() {
 
             <Card variant="raised" padding="none">
               <View className="px-5 pt-5 pb-3">
-                <Text variant="label" className="mb-3">Treino</Text>
+                <Text variant="label" className="mb-3">
+                  Treino
+                </Text>
                 <Row label="Objetivo" value={GOAL_LABEL[athleteProfile?.goal ?? ""] ?? "—"} />
                 <Divider className="my-2" />
                 <Row
@@ -135,7 +146,9 @@ export default function ProfileScreen() {
 
             <Card variant="raised" padding="none">
               <View className="px-5 pt-5 pb-3">
-                <Text variant="label" className="mb-3">App</Text>
+                <Text variant="label" className="mb-3">
+                  App
+                </Text>
                 <Row label="Notificações" value="em breve" disabled />
                 <Divider className="my-2" />
                 <Row label="Sobre" value="IronForge v0.1" />
@@ -225,7 +238,9 @@ function StatCard({ stat }: { stat: StatItem }) {
       <VStack space={2}>
         <Ionicons name={stat.icon} size={20} color={colors.forest[500]} />
         <Text className="font-display text-2xl font-black text-text-primary">{stat.value}</Text>
-        <Text variant="caption" className="normal-case tracking-normal">{stat.label}</Text>
+        <Text variant="caption" className="normal-case tracking-normal">
+          {stat.label}
+        </Text>
       </VStack>
     </Card>
   );
@@ -300,7 +315,9 @@ function CoachCard() {
         </View>
         <VStack space={1} className="flex-1">
           <Text className="text-sm font-bold text-text-primary">{payment.coachDisplayName}</Text>
-          <Text variant="caption" className="normal-case tracking-normal">Sua treinadora</Text>
+          <Text variant="caption" className="normal-case tracking-normal">
+            Sua treinadora
+          </Text>
         </VStack>
         <Button
           label="Falar"

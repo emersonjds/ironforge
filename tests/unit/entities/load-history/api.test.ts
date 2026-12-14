@@ -1,4 +1,8 @@
-import { fetchLoadHistory, fetchLoadHistorySummary, fetchPersonalRecords } from "@entities/load-history/api";
+import {
+  fetchLoadHistory,
+  fetchLoadHistorySummary,
+  fetchPersonalRecords,
+} from "@entities/load-history/api";
 
 function mockFetchOk(payload: unknown, status = 200) {
   global.fetch = jest.fn().mockResolvedValue({

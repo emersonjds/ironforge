@@ -1,5 +1,5 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { fetchSessions } from "../api";
 import { weeksRangeEndingNow } from "../lib/weeks-range";
 

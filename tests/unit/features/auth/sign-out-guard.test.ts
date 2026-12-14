@@ -1,10 +1,15 @@
-import { Alert } from "react-native";
-import { finishSessionRequest, logSetRequest, type SessionWithSets, type SetLog } from "@entities/session";
-import { useAuthStore } from "@features/auth/store";
-import { createElement } from "react";
-import { act, create } from "react-test-renderer";
+import {
+  finishSessionRequest,
+  logSetRequest,
+  type SessionWithSets,
+  type SetLog,
+} from "@entities/session";
 import { signOutWithSyncGuard, useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
+import { useAuthStore } from "@features/auth/store";
 import { useActiveSessionStore } from "@features/workout/store";
+import { createElement } from "react";
+import { Alert } from "react-native";
+import { act, create } from "react-test-renderer";
 import type { User } from "@/types/domain";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -18,7 +23,9 @@ jest.mock("@features/auth/api", () => ({
 
 jest.mock("@entities/session", () => ({
   ...jest.requireActual("@entities/session"),
-  logSetRequest: jest.fn((_sessionId: string, setLog: { id: string }) => Promise.resolve({ id: setLog.id })),
+  logSetRequest: jest.fn((_sessionId: string, setLog: { id: string }) =>
+    Promise.resolve({ id: setLog.id }),
+  ),
   finishSessionRequest: jest.fn(() => Promise.resolve({})),
   startSessionRequest: jest.fn(() => Promise.reject(new Error("offline"))),
 }));
@@ -75,7 +82,9 @@ describe("sign-out sync guard", () => {
     onSignedOut.mockClear();
     alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     useActiveSessionStore.setState({ session: null, pendingFinishes: [] });
-    await useAuthStore.getState().signIn(STUDENT, { accessToken: "access", refreshToken: "refresh" });
+    await useAuthStore
+      .getState()
+      .signIn(STUDENT, { accessToken: "access", refreshToken: "refresh" });
   });
 
   afterEach(() => alertSpy.mockRestore());
@@ -102,7 +111,9 @@ describe("sign-out sync guard", () => {
 
   it("retries a finished workout whose upload failed before signing out", async () => {
     jest.mocked(finishSessionRequest).mockRejectedValueOnce(new Error("offline"));
-    useActiveSessionStore.setState({ session: { ...SESSION, sets: [{ ...UNSYNCED_SET, syncedAt: SESSION.syncedAt }] } });
+    useActiveSessionStore.setState({
+      session: { ...SESSION, sets: [{ ...UNSYNCED_SET, syncedAt: SESSION.syncedAt }] },
+    });
     useActiveSessionStore.getState().endSession();
     await flush();
     expect(useActiveSessionStore.getState().pendingFinishes).toHaveLength(1);
@@ -156,7 +167,9 @@ describe("useSignOutWithSyncGuard", () => {
     const onSignedOut = jest.fn();
     const realSync = useActiveSessionStore.getState().syncPendingWork;
     let finishSync: (synced: boolean) => void = () => undefined;
-    useActiveSessionStore.setState({ syncPendingWork: () => new Promise((resolve) => (finishSync = resolve)) });
+    useActiveSessionStore.setState({
+      syncPendingWork: () => new Promise((resolve) => (finishSync = resolve)),
+    });
     let guard: ReturnType<typeof useSignOutWithSyncGuard> | undefined;
     const Probe = () => {
       guard = useSignOutWithSyncGuard(onSignedOut);

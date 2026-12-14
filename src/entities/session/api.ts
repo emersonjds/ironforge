@@ -1,5 +1,5 @@
-import { z } from "zod";
 import { apiRequest } from "@shared/lib/api/client";
+import { z } from "zod";
 import { SetTypeSchema } from "@/types/enums";
 import type { Session, SetLog } from "./schema";
 

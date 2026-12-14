@@ -1,12 +1,12 @@
-import { ActivityIndicator, Alert, View } from "react-native";
-import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { cssInterop } from "nativewind";
-import { Screen, VStack, Text, Button, Logo } from "@ui/index";
-import { colors } from "@theme/colors";
 import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
 import { WEB_PANEL_URL } from "@shared/config/web-panel";
 import { OPEN_URL_ERROR, openExternalUrl } from "@shared/lib/open-external-url";
+import { colors } from "@theme/colors";
+import { Button, Logo, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
+import { ActivityIndicator, Alert, View } from "react-native";
 
 cssInterop(View, { className: "style" });
 
@@ -42,8 +42,8 @@ export default function CoachGuidanceScreen() {
               Acompanhamento no painel web
             </Text>
             <Text variant="bodySmall" className="text-center text-text-secondary">
-              O IronForge para personal trainers é feito pelo painel web. Lá você acompanha
-              seus alunos, ajusta planos e gerencia a assinatura.
+              O IronForge para personal trainers é feito pelo painel web. Lá você acompanha seus
+              alunos, ajusta planos e gerencia a assinatura.
             </Text>
             {panelUrl ? (
               <Text

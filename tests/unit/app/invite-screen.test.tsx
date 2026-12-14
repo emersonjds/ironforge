@@ -1,16 +1,19 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { http, HttpResponse } from "msw";
-import { router, useLocalSearchParams } from "expo-router";
+import InviteScreen from "@app/(auth)/invite/[token]";
+import { useAuthStore } from "@features/auth/store";
 import { API_BASE_URL } from "@shared/lib/api/client";
 import { syncUserData } from "@shared/lib/storage/user-data";
-import { useAuthStore } from "@features/auth/store";
-import InviteScreen from "@app/(auth)/invite/[token]";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { HttpResponse, http } from "msw";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { server } from "../../msw/server";
 import { press, screenText } from "../../support/screen";
 
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 jest.mock("expo-image", () => ({ Image: () => null }));
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -70,7 +73,9 @@ describe("InviteScreen", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("shows loading while the preview is on its way", async () => {
-    server.use(http.get(`${API_BASE_URL}/invites/:token`, () => new Promise<never>(() => undefined)));
+    server.use(
+      http.get(`${API_BASE_URL}/invites/:token`, () => new Promise<never>(() => undefined)),
+    );
     const renderer = await renderScreen("pending-token");
     expect(screenText(renderer)).toContain("Carregando convite");
   });
@@ -127,7 +132,16 @@ describe("InviteScreen", () => {
   });
 
   it("leaves the email open when the invite has none", async () => {
-    server.use(http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.json({ ...PREVIEW, athleteEmail: null, coachBio: null, coachAvatarUrl: "https://cdn.test/a.png" })));
+    server.use(
+      http.get(`${API_BASE_URL}/invites/:token`, () =>
+        HttpResponse.json({
+          ...PREVIEW,
+          athleteEmail: null,
+          coachBio: null,
+          coachAvatarUrl: "https://cdn.test/a.png",
+        }),
+      ),
+    );
     const renderer = await renderScreen("open-token");
     await press(renderer, "CRIAR MINHA CONTA");
     expect(router.push).toHaveBeenCalledWith({
@@ -152,14 +166,20 @@ describe("InviteScreen", () => {
   });
 
   it("shows a generic message when the API fails without an error code", async () => {
-    server.use(http.get(`${API_BASE_URL}/invites/:token`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.get(`${API_BASE_URL}/invites/:token`, () => new HttpResponse(null, { status: 500 })),
+    );
     const renderer = await renderScreen("broken-token");
-    expect(screenText(renderer)).toContain("Não foi possível concluir agora. Tente de novo em instantes.");
+    expect(screenText(renderer)).toContain(
+      "Não foi possível concluir agora. Tente de novo em instantes.",
+    );
   });
 
   it("offers a retry when the network fails and loads the invite on retry", async () => {
     server.use(http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.json(PREVIEW)));
-    server.use(http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.error(), { once: true }));
+    server.use(
+      http.get(`${API_BASE_URL}/invites/:token`, () => HttpResponse.error(), { once: true }),
+    );
     const renderer = await renderScreen("flaky-token");
     expect(screenText(renderer)).toContain("Sem conexão. Verifique a internet e tente de novo.");
 
@@ -175,6 +195,8 @@ describe("InviteScreen", () => {
     const renderer = await renderScreen(undefined);
     server.events.removeAllListeners();
     expect(requests).toEqual([]);
-    expect(screenText(renderer)).toContain("Este convite não é válido. Peça um novo link ao seu personal.");
+    expect(screenText(renderer)).toContain(
+      "Este convite não é válido. Peça um novo link ao seu personal.",
+    );
   });
 });

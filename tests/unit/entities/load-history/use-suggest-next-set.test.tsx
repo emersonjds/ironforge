@@ -1,9 +1,12 @@
+import {
+  type SetSuggestionWithNote,
+  useSuggestNextSet,
+} from "@entities/load-history/hooks/use-suggest-next-set";
+import type { LoadHistoryEntry } from "@entities/load-history/schema";
+import { useLoadHistoryStore } from "@entities/load-history/store";
+import type { PlanExercise } from "@entities/plan";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { useSuggestNextSet, type SetSuggestionWithNote } from "@entities/load-history/hooks/use-suggest-next-set";
-import { useLoadHistoryStore } from "@entities/load-history/store";
-import type { LoadHistoryEntry } from "@entities/load-history/schema";
-import type { PlanExercise } from "@entities/plan";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -82,7 +85,12 @@ describe("useSuggestNextSet", () => {
   });
 
   it("hydrates the exercise and suggests a first-time set when there is no history", async () => {
-    expect(await suggestionFor()).toEqual({ weight: 0, reps: 8, reason: "first_time", note: "Primeira vez: ache sua carga" });
+    expect(await suggestionFor()).toEqual({
+      weight: 0,
+      reps: 8,
+      reason: "first_time",
+      note: "Primeira vez: ache sua carga",
+    });
   });
 
   it("ignores warmup sets when looking for history", async () => {
@@ -90,7 +98,9 @@ describe("useSuggestNextSet", () => {
   });
 
   it("keeps the progression at exactly 14 days away", async () => {
-    expect((await suggestionFor([entry({ performedAt: daysAgo(14) })]))?.reason).toBe("increase_reps");
+    expect((await suggestionFor([entry({ performedAt: daysAgo(14) })]))?.reason).toBe(
+      "increase_reps",
+    );
   });
 
   it.each([
@@ -117,7 +127,9 @@ describe("useSuggestNextSet", () => {
   });
 
   it("raises the weight when every recent set hit the top of the range at target RIR", async () => {
-    expect((await suggestionFor([entry({ reps: 12, rir: 2 })]))?.note).toBe("+2,5 kg: você fechou a faixa");
+    expect((await suggestionFor([entry({ reps: 12, rir: 2 })]))?.note).toBe(
+      "+2,5 kg: você fechou a faixa",
+    );
   });
 
   it("asks for one more rep while the last set is below the range top with reps in reserve", async () => {
@@ -132,7 +144,9 @@ describe("useSuggestNextSet", () => {
   });
 
   it("holds the load when the last set left nothing in reserve", async () => {
-    expect((await suggestionFor([entry({ reps: 10, rir: 0 })]))?.note).toBe("Mantenha: ainda está pesado");
+    expect((await suggestionFor([entry({ reps: 10, rir: 0 })]))?.note).toBe(
+      "Mantenha: ainda está pesado",
+    );
   });
 
   it("ignores a missing RIR and raises the load at the top of the range", async () => {
@@ -140,15 +154,24 @@ describe("useSuggestNextSet", () => {
   });
 
   it("holds the load in a deload week", async () => {
-    expect((await suggestionFor([entry({ reps: 12 })], 0.6))?.note).toBe("Semana leve: mantenha a carga");
+    expect((await suggestionFor([entry({ reps: 12 })], 0.6))?.note).toBe(
+      "Semana leve: mantenha a carga",
+    );
   });
 
   it("never feeds the sets of the session in progress into the rule", async () => {
-    const today = entry({ id: "today", reps: 6, rir: 0, sessionId: "session-now", performedAt: daysAgo(0) });
+    const today = entry({
+      id: "today",
+      reps: 6,
+      rir: 0,
+      sessionId: "session-now",
+      performedAt: daysAgo(0),
+    });
 
-    expect((await suggestionFor([entry({ reps: 12 }), today], undefined, { sessionId: "session-now" }))?.reason).toBe(
-      "increase_weight",
-    );
+    expect(
+      (await suggestionFor([entry({ reps: 12 }), today], undefined, { sessionId: "session-now" }))
+        ?.reason,
+    ).toBe("increase_weight");
   });
 
   it("waits while the API history loads and the phone has none", async () => {
@@ -156,6 +179,8 @@ describe("useSuggestNextSet", () => {
   });
 
   it("uses the phone history even while the API loads", async () => {
-    expect((await suggestionFor([entry()], undefined, { fallbackLoading: true }))?.reason).toBe("increase_reps");
+    expect((await suggestionFor([entry()], undefined, { fallbackLoading: true }))?.reason).toBe(
+      "increase_reps",
+    );
   });
 });

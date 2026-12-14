@@ -1,5 +1,5 @@
-import { Linking } from "react-native";
 import { WEB_PANEL_URL } from "@shared/config/web-panel";
+import { Linking } from "react-native";
 
 export const OPEN_URL_ERROR = "Não foi possível abrir este link.";
 

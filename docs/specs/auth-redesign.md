@@ -19,6 +19,7 @@ A tela de Welcome atual não tem identidade visual — é texto plano sem logo. 
 **Fazer:** Redesenhar Welcome, Sign-in e Sign-up com o logo (hexágono + halter) como âncora visual de marca, usando exclusivamente os tokens Forest Minimalist já especificados. O logo é renderizado com primitivas RN (`View` + `react-native-svg`) — sem assets externos.
 
 **Não fazer:**
+
 - Imagem de fundo ou hero foto de academia (clichê do segmento, aumenta bundle, não alinha ao minimalismo da marca).
 - Login com Apple/Google no MVP (complexidade de infra OAuth ainda não resolvida — ver §Perguntas abertas). Botões reservados mas desabilitados/ocultos.
 - Animação de splash separada — logo já na Welcome serve de reveal de marca sem custo extra de tela.
@@ -138,16 +139,16 @@ Variante "inline claro" (Sign-in / Sign-up):
 
 **Componentes @ui**
 
-| Elemento | Primitiva | NativeWind classes |
-|---|---|---|
-| Container | `Screen` | `edges={['top','bottom']}` `padded={true}` |
-| Logo | `<Logo size={96} />` | `self-center mb-4` |
-| Wordmark | `Text variant="display"` | `text-center text-text-primary` |
-| Tagline | `Text variant="bodySmall"` | `text-center text-text-secondary mt-2` |
-| Spacer | `View className="flex-1"` | — |
-| CTA primário | `Button variant="solid" size="xl" fullWidth` | — |
-| CTA secundário | `Button variant="outline" size="xl" fullWidth` | — |
-| Legal | `Text variant="caption"` | `text-center mt-4 px-4` |
+| Elemento       | Primitiva                                      | NativeWind classes                         |
+| -------------- | ---------------------------------------------- | ------------------------------------------ |
+| Container      | `Screen`                                       | `edges={['top','bottom']}` `padded={true}` |
+| Logo           | `<Logo size={96} />`                           | `self-center mb-4`                         |
+| Wordmark       | `Text variant="display"`                       | `text-center text-text-primary`            |
+| Tagline        | `Text variant="bodySmall"`                     | `text-center text-text-secondary mt-2`     |
+| Spacer         | `View className="flex-1"`                      | —                                          |
+| CTA primário   | `Button variant="solid" size="xl" fullWidth`   | —                                          |
+| CTA secundário | `Button variant="outline" size="xl" fullWidth` | —                                          |
+| Legal          | `Text variant="caption"`                       | `text-center mt-4 px-4`                    |
 
 **Tokens exatos**
 
@@ -164,31 +165,31 @@ Variante "inline claro" (Sign-in / Sign-up):
 
 **Copy (pt-BR)**
 
-| Elemento | Texto |
-|---|---|
-| Wordmark | `IRONFORGE` |
-| Tagline | `Sua evolução, sua responsabilidade.` |
-| CTA primário | `CRIAR CONTA` |
-| CTA secundário | `JÁ TENHO CONTA` |
-| Legal | `Ao continuar, você concorda com os Termos de Uso e Política de Privacidade.` |
+| Elemento       | Texto                                                                         |
+| -------------- | ----------------------------------------------------------------------------- |
+| Wordmark       | `IRONFORGE`                                                                   |
+| Tagline        | `Sua evolução, sua responsabilidade.`                                         |
+| CTA primário   | `CRIAR CONTA`                                                                 |
+| CTA secundário | `JÁ TENHO CONTA`                                                              |
+| Legal          | `Ao continuar, você concorda com os Termos de Uso e Política de Privacidade.` |
 
 **Estados**
 
-| Estado | Comportamento |
-|---|---|
-| default | Logo + CTAs visíveis. Tagline aparece. |
+| Estado                      | Comportamento                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| default                     | Logo + CTAs visíveis. Tagline aparece.                                         |
 | loading (sessão restaurada) | CTAs `disabled opacity-40`, spinner pequeno abaixo do logo (12dp, forest-500). |
-| offline | Sem mudança visual — auth não depende de rede neste estado. |
+| offline                     | Sem mudança visual — auth não depende de rede neste estado.                    |
 
 **Motion (entrada da tela)**
 
-| Elemento | Propriedade animada | Duração | Easing | Haptic |
-|---|---|---|---|---|
-| Logo | `opacity 0→1 + scale 0.85→1` | 480ms | spring (damping 14, stiffness 180) | — |
-| Wordmark | `opacity 0→1 + translateY 12→0` | 360ms delay 120ms | anvil | — |
-| Tagline | `opacity 0→1` | 240ms delay 240ms | iron | — |
-| CTAs | `opacity 0→1 + translateY 16→0` stagger 80ms | 320ms delay 360ms | anvil | — |
-| Tap CTA | `scale 1→0.97→1` | 160ms | iron | selection |
+| Elemento | Propriedade animada                          | Duração           | Easing                             | Haptic    |
+| -------- | -------------------------------------------- | ----------------- | ---------------------------------- | --------- |
+| Logo     | `opacity 0→1 + scale 0.85→1`                 | 480ms             | spring (damping 14, stiffness 180) | —         |
+| Wordmark | `opacity 0→1 + translateY 12→0`              | 360ms delay 120ms | anvil                              | —         |
+| Tagline  | `opacity 0→1`                                | 240ms delay 240ms | iron                               | —         |
+| CTAs     | `opacity 0→1 + translateY 16→0` stagger 80ms | 320ms delay 360ms | anvil                              | —         |
+| Tap CTA  | `scale 1→0.97→1`                             | 160ms             | iron                               | selection |
 
 Tudo via `useSharedValue` + `withDelay` + `withTiming`. **Reduce motion:** desativar translateY e scale; manter opacity com duração 80ms.
 
@@ -246,18 +247,18 @@ Tudo via `useSharedValue` + `withDelay` + `withTiming`. **Reduce motion:** desat
 
 **Componentes @ui**
 
-| Elemento | Primitiva | NativeWind classes |
-|---|---|---|
-| Container | `Screen` | `padded={true}` |
-| Back | `Pressable` | `self-start h-11 px-1 justify-center` |
-| Logo + wordmark | `HStack space={3}` + `<Logo size={56} />` + `Text` | `items-center mt-6` |
-| Heading | `Text variant="title"` | `mt-8` |
-| Subtítulo | `Text variant="bodySmall"` | `mt-1 text-text-secondary` |
-| Inputs | `Input` (email + senha) | `w-full` |
-| Esqueci senha | `Pressable` | `self-start mt-2` |
-| Banner erro | `View` condicional | `bg-error-muted border-l-2 border-error rounded-xs px-4 py-3` |
-| CTA | `Button solid xl fullWidth` | `mt-6` |
-| Link criar conta | `Text variant="bodySmall"` + `Pressable` inline | `text-center mt-4` |
+| Elemento         | Primitiva                                          | NativeWind classes                                            |
+| ---------------- | -------------------------------------------------- | ------------------------------------------------------------- |
+| Container        | `Screen`                                           | `padded={true}`                                               |
+| Back             | `Pressable`                                        | `self-start h-11 px-1 justify-center`                         |
+| Logo + wordmark  | `HStack space={3}` + `<Logo size={56} />` + `Text` | `items-center mt-6`                                           |
+| Heading          | `Text variant="title"`                             | `mt-8`                                                        |
+| Subtítulo        | `Text variant="bodySmall"`                         | `mt-1 text-text-secondary`                                    |
+| Inputs           | `Input` (email + senha)                            | `w-full`                                                      |
+| Esqueci senha    | `Pressable`                                        | `self-start mt-2`                                             |
+| Banner erro      | `View` condicional                                 | `bg-error-muted border-l-2 border-error rounded-xs px-4 py-3` |
+| CTA              | `Button solid xl fullWidth`                        | `mt-6`                                                        |
+| Link criar conta | `Text variant="bodySmall"` + `Pressable` inline    | `text-center mt-4`                                            |
 
 **Tokens exatos**
 
@@ -272,42 +273,42 @@ Tudo via `useSharedValue` + `withDelay` + `withTiming`. **Reduce motion:** desat
 
 **Copy (pt-BR)**
 
-| Elemento | Texto |
-|---|---|
-| Wordmark | `IRONFORGE` |
-| Heading | `Bem-vindo de volta.` |
-| Subtítulo | `Entre para continuar sua evolução.` |
-| Label email | `Email` |
-| Placeholder email | `voce@exemplo.com` |
-| Label senha | `Senha` |
-| Placeholder senha | `••••••••` |
-| Link esqueci | `Esqueci minha senha` |
-| CTA default | `ENTRAR` |
-| CTA loading | `Entrando...` |
+| Elemento                   | Texto                                                     |
+| -------------------------- | --------------------------------------------------------- |
+| Wordmark                   | `IRONFORGE`                                               |
+| Heading                    | `Bem-vindo de volta.`                                     |
+| Subtítulo                  | `Entre para continuar sua evolução.`                      |
+| Label email                | `Email`                                                   |
+| Placeholder email          | `voce@exemplo.com`                                        |
+| Label senha                | `Senha`                                                   |
+| Placeholder senha          | `••••••••`                                                |
+| Link esqueci               | `Esqueci minha senha`                                     |
+| CTA default                | `ENTRAR`                                                  |
+| CTA loading                | `Entrando...`                                             |
 | Erro email/senha inválidos | `Email ou senha incorretos. Verifique e tente novamente.` |
-| Erro sem rede | `Sem conexão. Verifique sua internet e tente novamente.` |
-| Link criar conta | `Não tem conta? Criar conta` |
+| Erro sem rede              | `Sem conexão. Verifique sua internet e tente novamente.`  |
+| Link criar conta           | `Não tem conta? Criar conta`                              |
 
 **Estados**
 
-| Estado | Comportamento visual |
-|---|---|
-| default | Campos vazios. CTA `disabled opacity-40`. |
-| preenchido válido | CTA ativo (`bg-forest-500`). |
-| loading | CTA `disabled`, label "Entrando...", `ActivityIndicator` 16dp branco no leading do Button. |
-| erro credencial | Banner `bg-error-muted` aparece acima do CTA com `withTiming opacity 0→1 + translateY -8→0` 240ms. Campo Senha ganha `border-error`. |
-| erro rede | Banner com mensagem de rede. |
-| success | CTA some (`opacity 0` 160ms), `router.replace('/(app)')`. |
+| Estado            | Comportamento visual                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| default           | Campos vazios. CTA `disabled opacity-40`.                                                                                            |
+| preenchido válido | CTA ativo (`bg-forest-500`).                                                                                                         |
+| loading           | CTA `disabled`, label "Entrando...", `ActivityIndicator` 16dp branco no leading do Button.                                           |
+| erro credencial   | Banner `bg-error-muted` aparece acima do CTA com `withTiming opacity 0→1 + translateY -8→0` 240ms. Campo Senha ganha `border-error`. |
+| erro rede         | Banner com mensagem de rede.                                                                                                         |
+| success           | CTA some (`opacity 0` 160ms), `router.replace('/(app)')`.                                                                            |
 
 **Motion**
 
-| Elemento | Propriedade | Duração | Easing | Haptic |
-|---|---|---|---|---|
-| Logo + header entrada | `opacity 0→1 + translateY 8→0` | 360ms | anvil | — |
-| Inputs entrada | stagger 60ms, `opacity 0→1 + translateY 8→0` | 240ms each | iron | — |
-| Banner erro | `opacity 0→1 + translateY -8→0` | 240ms | iron | notificationError |
-| Tap CTA | `scale 1→0.97→1` (via Button) | 160ms | iron | selection |
-| Reduce motion | sem translateY, opacity 80ms | — | — | — |
+| Elemento              | Propriedade                                  | Duração    | Easing | Haptic            |
+| --------------------- | -------------------------------------------- | ---------- | ------ | ----------------- |
+| Logo + header entrada | `opacity 0→1 + translateY 8→0`               | 360ms      | anvil  | —                 |
+| Inputs entrada        | stagger 60ms, `opacity 0→1 + translateY 8→0` | 240ms each | iron   | —                 |
+| Banner erro           | `opacity 0→1 + translateY -8→0`              | 240ms      | iron   | notificationError |
+| Tap CTA               | `scale 1→0.97→1` (via Button)                | 160ms      | iron   | selection         |
+| Reduce motion         | sem translateY, opacity 80ms                 | —          | —      | —                 |
 
 **A11y**
 
@@ -391,47 +392,47 @@ Motion: cada dot ganha fill com `withTiming opacity 0→1` 160ms stagger 40ms
 
 Igual ao Sign-in, acrescido de:
 
-| Elemento | Primitiva | NativeWind |
-|---|---|---|
-| Input Nome | `Input` | `label="Como quer ser chamado"` |
-| Barra força senha | `PasswordStrengthBar` | `mt-2` |
+| Elemento          | Primitiva             | NativeWind                      |
+| ----------------- | --------------------- | ------------------------------- |
+| Input Nome        | `Input`               | `label="Como quer ser chamado"` |
+| Barra força senha | `PasswordStrengthBar` | `mt-2`                          |
 
 **Tokens exatos** — idênticos ao Sign-in.
 
 **Copy (pt-BR)**
 
-| Elemento | Texto |
-|---|---|
-| Heading | `Crie sua conta.` |
-| Subtítulo | `Leva 2 minutos. Sem cartão.` |
-| Label nome | `Como quer ser chamado` |
-| Placeholder nome | `Seu primeiro nome` |
-| Label email | `Email` |
-| Label senha | `Senha` |
-| Hint senha (abaixo do campo) | `mínimo 8 caracteres` |
-| CTA default | `CRIAR CONTA` |
-| CTA loading | `Criando conta...` |
-| Erro email já usado | `Esse email já tem uma conta. Quer entrar em vez disso?` (com link "Entrar" inline) |
-| Erro rede | `Sem conexão. Verifique sua internet e tente novamente.` |
-| Link já tem conta | `Já tem conta? Entrar` |
+| Elemento                     | Texto                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| Heading                      | `Crie sua conta.`                                                                   |
+| Subtítulo                    | `Leva 2 minutos. Sem cartão.`                                                       |
+| Label nome                   | `Como quer ser chamado`                                                             |
+| Placeholder nome             | `Seu primeiro nome`                                                                 |
+| Label email                  | `Email`                                                                             |
+| Label senha                  | `Senha`                                                                             |
+| Hint senha (abaixo do campo) | `mínimo 8 caracteres`                                                               |
+| CTA default                  | `CRIAR CONTA`                                                                       |
+| CTA loading                  | `Criando conta...`                                                                  |
+| Erro email já usado          | `Esse email já tem uma conta. Quer entrar em vez disso?` (com link "Entrar" inline) |
+| Erro rede                    | `Sem conexão. Verifique sua internet e tente novamente.`                            |
+| Link já tem conta            | `Já tem conta? Entrar`                                                              |
 
 **Estados**
 
-| Estado | Comportamento |
-|---|---|
-| default | Campos vazios. CTA disabled. Barra de força invisível. |
-| nome + email + senha válidos | CTA ativo. |
-| loading | CTA `disabled`, label "Criando conta...", spinner branco. |
-| erro email duplicado | Banner + link inline "Entrar" → Sign-in. |
-| erro rede | Banner de rede. |
-| sucesso | `router.replace('/(onboarding)/goal')`. |
+| Estado                       | Comportamento                                             |
+| ---------------------------- | --------------------------------------------------------- |
+| default                      | Campos vazios. CTA disabled. Barra de força invisível.    |
+| nome + email + senha válidos | CTA ativo.                                                |
+| loading                      | CTA `disabled`, label "Criando conta...", spinner branco. |
+| erro email duplicado         | Banner + link inline "Entrar" → Sign-in.                  |
+| erro rede                    | Banner de rede.                                           |
+| sucesso                      | `router.replace('/(onboarding)/goal')`.                   |
 
 **Motion** — igual ao Sign-in, com adição:
 
-| Elemento | Propriedade | Duração | Easing |
-|---|---|---|---|
-| Barra força (dots) | stagger fill por nível | 160ms stagger 40ms | iron |
-| Banner erro | `opacity + translateY` | 240ms | iron |
+| Elemento           | Propriedade            | Duração            | Easing |
+| ------------------ | ---------------------- | ------------------ | ------ |
+| Barra força (dots) | stagger fill por nível | 160ms stagger 40ms | iron   |
+| Banner erro        | `opacity + translateY` | 240ms              | iron   |
 
 **A11y**
 
@@ -469,17 +470,17 @@ Igual ao Sign-in, acrescido de:
 
 **Deltas / componentes necessários:**
 
-| Delta | Prioridade | Componente/Card |
-|---|---|---|
-| Header: substituir texto saudação + ícone configs por `HStack` com `<Logo size={24} />` + wordmark + ícone sino | P0 | `AppHeader` (novo shared widget) |
-| Hero card: adicionar imagem de fundo com overlay escurecido (ImageBackground + `rgba(0,0,0,0.45)` overlay). Texto e CTA sobre a imagem em branco. | P1 | `TodayHeroCard` (refator) |
-| Hero chip "Treino de Hoje": `View bg-forest-500/80 rounded-pill px-3 py-1` + `Text variant="label" text-white` acima do título | P0 | inline no TodayHeroCard |
-| Hero: aumentar border-radius para `rounded-xl` (16dp) — atual usa `rounded-xl` do Card, confirmar visualmente | P0 | — |
-| Seção Hidratação: novo card com valor destacado (`Text variant="metric"`), barra de progresso, meta configurável | P2 | `HydrationCard` (nova feature) |
-| Seção Suplementação: lista de itens com checkbox (Pressable toggle) | P2 | `SupplementCard` (nova feature) |
-| Frequência Semanal: week strip atual já existe — delta é visual (dots maiores, label "Concluído" com chip verde no canto direito) | P1 | `WeeklyFrequencyStrip` (refator) |
-| Próximos treinos: adicionar chip colorido com abreviação do dia (`SEX`, `SAB`) + layout com chevron direito | P1 | `UpcomingSessionRow` (novo) |
-| Bottom tab: ícones e labels alinhados à referência — confirmar labels ("Dashboard" não "Today") | P0 | tab layout em `app/(app)/_layout.tsx` |
+| Delta                                                                                                                                             | Prioridade | Componente/Card                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- |
+| Header: substituir texto saudação + ícone configs por `HStack` com `<Logo size={24} />` + wordmark + ícone sino                                   | P0         | `AppHeader` (novo shared widget)      |
+| Hero card: adicionar imagem de fundo com overlay escurecido (ImageBackground + `rgba(0,0,0,0.45)` overlay). Texto e CTA sobre a imagem em branco. | P1         | `TodayHeroCard` (refator)             |
+| Hero chip "Treino de Hoje": `View bg-forest-500/80 rounded-pill px-3 py-1` + `Text variant="label" text-white` acima do título                    | P0         | inline no TodayHeroCard               |
+| Hero: aumentar border-radius para `rounded-xl` (16dp) — atual usa `rounded-xl` do Card, confirmar visualmente                                     | P0         | —                                     |
+| Seção Hidratação: novo card com valor destacado (`Text variant="metric"`), barra de progresso, meta configurável                                  | P2         | `HydrationCard` (nova feature)        |
+| Seção Suplementação: lista de itens com checkbox (Pressable toggle)                                                                               | P2         | `SupplementCard` (nova feature)       |
+| Frequência Semanal: week strip atual já existe — delta é visual (dots maiores, label "Concluído" com chip verde no canto direito)                 | P1         | `WeeklyFrequencyStrip` (refator)      |
+| Próximos treinos: adicionar chip colorido com abreviação do dia (`SEX`, `SAB`) + layout com chevron direito                                       | P1         | `UpcomingSessionRow` (novo)           |
+| Bottom tab: ícones e labels alinhados à referência — confirmar labels ("Dashboard" não "Today")                                                   | P0         | tab layout em `app/(app)/_layout.tsx` |
 
 ---
 
@@ -501,16 +502,16 @@ Igual ao Sign-in, acrescido de:
 
 **Deltas / componentes necessários:**
 
-| Delta | Prioridade | Componente/Card |
-|---|---|---|
-| `ProfileHeroCard`: avatar circular (`Image borderRadius={40}`), nome, subtítulo membro + plano, botão "Editar Perfil" (`Button outline sm`) | P0 | `ProfileHeroCard` |
-| `StatsGrid`: grid 2×2 com `Card variant="sunken"` por stat, valor em `Text variant="metric"` (menor — 28px), label em `Text variant="label"` | P0 | `StatsGrid` |
-| Seção "Evolução Corporal": gráfico de linha peso (react-native-skia), chip data atual, range selector [7d/30d/90d] | P1 | `BodyWeightChart` |
-| Seção "Antes e Depois": grid 2×2 `Image` com label data sobreposto, botão "Novo Registro" (`Button outline sm`) à direita do header | P2 | `ProgressPhotosGrid` |
-| Card "Equipe e Suporte" (plataforma B2C2B): avatar coach, nome, CTA `Falar com Suporte` → deep link WhatsApp/chat | P1 | `CoachSupportCard` |
-| "Recorde Pessoal" destacado: `Text variant="display"` para o número, nome do exercício em bodySmall, link "Ver histórico" | P0 | `PersonalRecordHero` |
-| Remover tela atual e rebuildar com `ScrollView` + `VStack space={6}` | P0 | estrutura da tela |
-| Avatar no header (`AppHeader` com prop `avatarUrl`) | P1 | `AppHeader` |
+| Delta                                                                                                                                        | Prioridade | Componente/Card      |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------- |
+| `ProfileHeroCard`: avatar circular (`Image borderRadius={40}`), nome, subtítulo membro + plano, botão "Editar Perfil" (`Button outline sm`)  | P0         | `ProfileHeroCard`    |
+| `StatsGrid`: grid 2×2 com `Card variant="sunken"` por stat, valor em `Text variant="metric"` (menor — 28px), label em `Text variant="label"` | P0         | `StatsGrid`          |
+| Seção "Evolução Corporal": gráfico de linha peso (react-native-skia), chip data atual, range selector [7d/30d/90d]                           | P1         | `BodyWeightChart`    |
+| Seção "Antes e Depois": grid 2×2 `Image` com label data sobreposto, botão "Novo Registro" (`Button outline sm`) à direita do header          | P2         | `ProgressPhotosGrid` |
+| Card "Equipe e Suporte" (plataforma B2C2B): avatar coach, nome, CTA `Falar com Suporte` → deep link WhatsApp/chat                            | P1         | `CoachSupportCard`   |
+| "Recorde Pessoal" destacado: `Text variant="display"` para o número, nome do exercício em bodySmall, link "Ver histórico"                    | P0         | `PersonalRecordHero` |
+| Remover tela atual e rebuildar com `ScrollView` + `VStack space={6}`                                                                         | P0         | estrutura da tela    |
+| Avatar no header (`AppHeader` com prop `avatarUrl`)                                                                                          | P1         | `AppHeader`          |
 
 ---
 
@@ -533,17 +534,17 @@ Igual ao Sign-in, acrescido de:
 
 **Deltas / componentes necessários:**
 
-| Delta | Prioridade | Componente/Card |
-|---|---|---|
-| Hero de exercício: `ImageBackground` fullwidth ~200dp com overlay escuro + ícone play centrado (`Pressable` → `ExerciseInfoSheet` com vídeo) | P1 | inline no ExerciseHeader |
-| Chips de categoria/grupo muscular: `HStack` de chips `View bg-forest-100 rounded-pill px-3 py-1` + `Text text-forest-500 text-xs font-semibold` | P0 | `ExerciseCategoryChips` |
-| Título em `Text variant="heading"` (24px bold) — atual já usa heading, confirmar tamanho | P0 | — |
-| Seção "Instruções Técnicas": `VStack` de rows com número em circle (`View w-6 h-6 rounded-full bg-forest-500` + `Text text-white text-xs`) + texto instrução | P1 | `ExerciseInstructions` (novo) |
-| Tabela de sets: redesign para colunas Série | Reps | Peso | Ação conforme referência. Série completa: checkmark `forest-500`. Série futura: ícone cadeado (locked). | P0 | `SetTable` (refator) |
-| Botão `+ Adicionar Série`: `Pressable` com `border border-dashed border-border rounded-sm` fullwidth, `Text text-text-secondary text-sm` centralizado | P0 | inline no SetTable |
-| CTA sticky: renomear "COMPLETAR SÉRIE" → `FINALIZAR EXERCÍCIO ►` apenas ao finalizar TODAS as séries do exercício (fluxo de navegação para próximo exercício) | P1 | lógica no logger |
-| Dica contextual fixa abaixo do CTA: `View bg-forest-50 px-4 py-3` + `Text variant="bodySmall" text-text-secondary` (texto dinâmico por exercício — campo `tip` no catálogo) | P2 | `ExerciseTip` |
-| Header na referência usa `Logo 24dp` — unificar com `AppHeader` mas no contexto de modal fullscreen do logger | P1 | `WorkoutHeader` (adaptado) |
+| Delta                                                                                                                                                                       | Prioridade | Componente/Card               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------- |
+| Hero de exercício: `ImageBackground` fullwidth ~200dp com overlay escuro + ícone play centrado (`Pressable` → `ExerciseInfoSheet` com vídeo)                                | P1         | inline no ExerciseHeader      |
+| Chips de categoria/grupo muscular: `HStack` de chips `View bg-forest-100 rounded-pill px-3 py-1` + `Text text-forest-500 text-xs font-semibold`                             | P0         | `ExerciseCategoryChips`       |
+| Título em `Text variant="heading"` (24px bold) — atual já usa heading, confirmar tamanho                                                                                    | P0         | —                             |
+| Seção "Instruções Técnicas": `VStack` de rows com número em circle (`View w-6 h-6 rounded-full bg-forest-500` + `Text text-white text-xs`) + texto instrução                | P1         | `ExerciseInstructions` (novo) |
+| Tabela de sets: redesign para colunas Série                                                                                                                                 | Reps       | Peso                          | Ação conforme referência. Série completa: checkmark `forest-500`. Série futura: ícone cadeado (locked). | P0  | `SetTable` (refator) |
+| Botão `+ Adicionar Série`: `Pressable` com `border border-dashed border-border rounded-sm` fullwidth, `Text text-text-secondary text-sm` centralizado                       | P0         | inline no SetTable            |
+| CTA sticky: renomear "COMPLETAR SÉRIE" → `FINALIZAR EXERCÍCIO ►` apenas ao finalizar TODAS as séries do exercício (fluxo de navegação para próximo exercício)               | P1         | lógica no logger              |
+| Dica contextual fixa abaixo do CTA: `View bg-forest-50 px-4 py-3` + `Text variant="bodySmall" text-text-secondary` (texto dinâmico por exercício — campo `tip` no catálogo) | P2         | `ExerciseTip`                 |
+| Header na referência usa `Logo 24dp` — unificar com `AppHeader` mas no contexto de modal fullscreen do logger                                                               | P1         | `WorkoutHeader` (adaptado)    |
 
 ---
 
@@ -583,6 +584,7 @@ Igual ao Sign-in, acrescido de:
 ## Plano (arquivos / tarefas)
 
 ### Auth — telas (esta spec)
+
 - [ ] `src/shared/ui/logo.tsx` — componente `<Logo size>` com SVG hexágono + halter
 - [ ] `src/features/auth/screens/welcome-screen.tsx` — novo (ou refatorar existente em `app/(auth)/`)
 - [ ] `src/features/auth/screens/sign-in-screen.tsx` — adicionar Logo + copywrite + banner de erro + link criar conta
@@ -590,6 +592,7 @@ Igual ao Sign-in, acrescido de:
 - [ ] `src/features/auth/components/password-strength-bar.tsx` — novo componente
 
 ### Backlog gerado (não entra nesta branch)
+
 - [ ] `src/features/home/components/app-header.tsx` — header unificado com Logo + sino + avatar
 - [ ] `src/features/home/components/today-hero-card.tsx` — refator com ImageBackground
 - [ ] `src/features/home/components/upcoming-session-row.tsx` — row com chip de dia

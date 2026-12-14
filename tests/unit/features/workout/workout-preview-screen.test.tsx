@@ -1,19 +1,22 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
-import { STORAGE_KEYS } from "@lib/storage/keys";
-import type { AssignedPlan, PlanExercise } from "@entities/plan";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
-import { useActiveSessionStore } from "@features/workout/store";
+import type { AssignedPlan, PlanExercise } from "@entities/plan";
 import { WorkoutPreviewScreen } from "@features/workout/screens/workout-preview-screen";
+import { useActiveSessionStore } from "@features/workout/store";
+import { STORAGE_KEYS } from "@lib/storage/keys";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router } from "expo-router";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 
 const mockParams: { dayId?: string } = {};
 jest.mock("expo-router", () => ({
@@ -21,13 +24,23 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
-const mockAssignments: { data: AssignedPlan[] | undefined; isLoading: boolean; isError: boolean; refetch: jest.Mock } = {
+const mockAssignments: {
+  data: AssignedPlan[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: jest.Mock;
+} = {
   data: undefined,
   isLoading: false,
   isError: false,
   refetch: jest.fn(),
 };
-const mockExercises: { data: Exercise[] | undefined; isLoading: boolean; isError: boolean; refetch: jest.Mock } = {
+const mockExercises: {
+  data: Exercise[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: jest.Mock;
+} = {
   data: undefined,
   isLoading: false,
   isError: false,
@@ -152,12 +165,18 @@ describe("WorkoutPreviewScreen", () => {
     expect(router.push).not.toHaveBeenCalled();
 
     const bench = renderer.root.findAll(
-      (node) => typeof node.type !== "string" && String(node.props.accessibilityLabel ?? "").endsWith("Ver execução."),
+      (node) =>
+        typeof node.type !== "string" &&
+        String(node.props.accessibilityLabel ?? "").endsWith("Ver execução."),
     )[0];
     await act(async () => bench?.props.onPress?.());
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/(workout)/exercise/[planExerciseId]",
-      params: expect.objectContaining({ planExerciseId: "pe-1", coachNote: "Desça devagar", targetSets: "3" }),
+      params: expect.objectContaining({
+        planExerciseId: "pe-1",
+        coachNote: "Desça devagar",
+        targetSets: "3",
+      }),
     });
     expect(screenText(renderer)).not.toContain("TOQUE NO EXERCÍCIO");
     expect(await AsyncStorage.getItem(STORAGE_KEYS.hasOpenedExerciseSheet)).toBe("1");

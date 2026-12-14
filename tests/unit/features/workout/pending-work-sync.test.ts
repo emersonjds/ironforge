@@ -1,8 +1,8 @@
+import { usePendingWorkSync } from "@features/workout/hooks/use-pending-work-sync";
+import { useActiveSessionStore } from "@features/workout/store";
 import { createElement } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import { act, create } from "react-test-renderer";
-import { useActiveSessionStore } from "@features/workout/store";
-import { usePendingWorkSync } from "@features/workout/hooks/use-pending-work-sync";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -44,10 +44,12 @@ describe("usePendingWorkSync", () => {
   it("waits for hydration before the boot sync", async () => {
     let finishHydration: () => void = () => undefined;
     jest.spyOn(useActiveSessionStore.persist, "hasHydrated").mockReturnValue(false);
-    jest.spyOn(useActiveSessionStore.persist, "onFinishHydration").mockImplementation((listener) => {
-      finishHydration = () => listener(useActiveSessionStore.getState());
-      return () => undefined;
-    });
+    jest
+      .spyOn(useActiveSessionStore.persist, "onFinishHydration")
+      .mockImplementation((listener) => {
+        finishHydration = () => listener(useActiveSessionStore.getState());
+        return () => undefined;
+      });
     await act(async () => {
       create(createElement(Probe));
     });

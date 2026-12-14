@@ -5,66 +5,64 @@
  * enquanto a migração incremental de imports ocorre.
  */
 
-// Enums compartilhados
-export {
-  MuscleSchema,
-  EquipmentSchema,
-  MovementPatternSchema,
-  SetTypeSchema,
-  MuscleEmphasisSchema,
-  ExperienceSchema,
-  GoalSchema,
-  UnitSystemSchema,
-  PerformerGenderSchema,
-} from "./enums";
-export type {
-  Muscle,
-  Equipment,
-  MovementPattern,
-  SetType,
-  MuscleEmphasis,
-  Experience,
-  Goal,
-  UnitSystem,
-  PerformerGender,
-} from "./enums";
-
-// Identidade
-export { UserSchema } from "./user";
-export type { User } from "./user";
-
+export type { AthleteProfile } from "@/entities/athlete/schema";
 // Perfis
 export { AthleteProfileSchema } from "@/entities/athlete/schema";
-export type { AthleteProfile } from "@/entities/athlete/schema";
-export { CoachProfileSchema, CoachAthleteRelationSchema } from "@/entities/coach/schema";
-export type { CoachProfile, CoachAthleteRelation } from "@/entities/coach/schema";
-
+export type { CoachAthleteRelation, CoachProfile } from "@/entities/coach/schema";
+export { CoachAthleteRelationSchema, CoachProfileSchema } from "@/entities/coach/schema";
+export type { Exercise } from "@/entities/exercise/schema";
 // Exercício e vídeo
 export { ExerciseSchema } from "@/entities/exercise/schema";
-export type { Exercise } from "@/entities/exercise/schema";
-export { ExerciseDemoSchema, PlaybackSchema } from "@/entities/video/schema";
-export type { ExerciseDemo, Playback } from "@/entities/video/schema";
-
-// Planos
+export type { AdaptationLog, LoadHistoryEntry } from "@/entities/load-history/schema";
+// Histórico de carga
 export {
-  PlanExerciseSchema,
-  PlanDaySchema,
-  PlanTemplateSchema,
-  WeekConfigSchema,
-  AssignedPlanSchema,
-} from "@/entities/plan/schema";
+  AdaptationLogSchema,
+  LoadHistoryEntrySchema,
+  withoutDeleted,
+} from "@/entities/load-history/schema";
 export type {
-  PlanExercise,
+  AssignedPlan,
   PlanDay,
+  PlanExercise,
   PlanTemplate,
   WeekConfig,
-  AssignedPlan,
 } from "@/entities/plan/schema";
-
+// Planos
+export {
+  AssignedPlanSchema,
+  PlanDaySchema,
+  PlanExerciseSchema,
+  PlanTemplateSchema,
+  WeekConfigSchema,
+} from "@/entities/plan/schema";
+export type { Session, SetLog } from "@/entities/session/schema";
 // Sessão e sets
 export { SessionSchema, SetLogSchema } from "@/entities/session/schema";
-export type { Session, SetLog } from "@/entities/session/schema";
-
-// Histórico de carga
-export { LoadHistoryEntrySchema, AdaptationLogSchema, withoutDeleted } from "@/entities/load-history/schema";
-export type { LoadHistoryEntry, AdaptationLog } from "@/entities/load-history/schema";
+export type { ExerciseDemo, Playback } from "@/entities/video/schema";
+export { ExerciseDemoSchema, PlaybackSchema } from "@/entities/video/schema";
+export type {
+  Equipment,
+  Experience,
+  Goal,
+  MovementPattern,
+  Muscle,
+  MuscleEmphasis,
+  PerformerGender,
+  SetType,
+  UnitSystem,
+} from "./enums";
+// Enums compartilhados
+export {
+  EquipmentSchema,
+  ExperienceSchema,
+  GoalSchema,
+  MovementPatternSchema,
+  MuscleEmphasisSchema,
+  MuscleSchema,
+  PerformerGenderSchema,
+  SetTypeSchema,
+  UnitSystemSchema,
+} from "./enums";
+export type { User } from "./user";
+// Identidade
+export { UserSchema } from "./user";

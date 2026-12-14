@@ -1,5 +1,5 @@
-import { View, type ViewProps } from "react-native";
 import { cssInterop } from "nativewind";
+import { View, type ViewProps } from "react-native";
 
 cssInterop(View, { className: "style" });
 

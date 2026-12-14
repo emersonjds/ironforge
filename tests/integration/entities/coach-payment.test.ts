@@ -1,8 +1,8 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE_URL } from "@shared/lib/api/client";
 import { fetchCoachPayment } from "@entities/athlete/api";
-import { server } from "../../msw/server";
+import { API_BASE_URL } from "@shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import { resetAthleteHandlerState, setCoachPayment } from "../../msw/athlete-handlers";
+import { server } from "../../msw/server";
 
 beforeEach(() => {
   resetAthleteHandlerState();

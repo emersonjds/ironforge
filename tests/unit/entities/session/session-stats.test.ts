@@ -1,8 +1,8 @@
 import {
-  sessionTotalVolume,
+  deltaVsPrevious,
   sessionDurationSeconds,
   sessionTopSetPerExercise,
-  deltaVsPrevious,
+  sessionTotalVolume,
 } from "@entities/session/lib/session-stats";
 import type { SetLog } from "@entities/session/schema";
 
@@ -35,10 +35,7 @@ describe("sessionTotalVolume", () => {
   });
 
   it("soma peso × reps de todos os sets", () => {
-    const sets = [
-      makeSet({ weight: 100, reps: 5 }),
-      makeSet({ weight: 80, reps: 8 }),
-    ];
+    const sets = [makeSet({ weight: 100, reps: 5 }), makeSet({ weight: 80, reps: 8 })];
     expect(sessionTotalVolume(sets)).toBe(100 * 5 + 80 * 8);
   });
 });

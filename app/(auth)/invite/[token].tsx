@@ -1,18 +1,18 @@
-import { View, Pressable } from "react-native";
-import { Image } from "expo-image";
-import { cssInterop } from "nativewind";
-import { router, useLocalSearchParams } from "expo-router";
-import { Screen, VStack, Text, Button, Card } from "@ui/index";
-import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@theme/colors";
 import {
   INVALID_INVITE_MESSAGE,
-  NO_CONNECTION_MESSAGE,
   inviteErrorMessage,
+  NO_CONNECTION_MESSAGE,
   useInvitePreview,
 } from "@entities/invite";
-import { useAuthStore } from "@features/auth/store";
+import { Ionicons } from "@expo/vector-icons";
 import { useSignOutWithSyncGuard } from "@features/auth/sign-out-guard";
+import { useAuthStore } from "@features/auth/store";
+import { colors } from "@theme/colors";
+import { Button, Card, Screen, Text, VStack } from "@ui/index";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { cssInterop } from "nativewind";
+import { Pressable, View } from "react-native";
 
 cssInterop(View, { className: "style" });
 cssInterop(Pressable, { className: "style" });
@@ -31,7 +31,9 @@ export default function InviteScreen() {
         <VStack space={6} className="flex-1 pt-8">
           <Card variant="raised" padding="lg">
             <VStack space={2} className="items-center">
-              <Text className="text-xl font-bold text-text-primary text-center">Você já está conectado</Text>
+              <Text className="text-xl font-bold text-text-primary text-center">
+                Você já está conectado
+              </Text>
               <Text className="text-sm text-text-secondary text-center">
                 Para aceitar este convite, saia da conta atual.
               </Text>
@@ -46,7 +48,13 @@ export default function InviteScreen() {
               disabled={syncing}
               onPress={signOut}
             />
-            <Button label="Voltar" variant="outline" size="lg" fullWidth onPress={() => router.replace("/")} />
+            <Button
+              label="Voltar"
+              variant="outline"
+              size="lg"
+              fullWidth
+              onPress={() => router.replace("/")}
+            />
           </VStack>
         </VStack>
       </Screen>
@@ -76,15 +84,30 @@ export default function InviteScreen() {
               <View className="w-16 h-16 rounded-full bg-surface-300 items-center justify-center">
                 <Ionicons name="link-outline" size={28} color={colors.text.tertiary} />
               </View>
-              <Text accessibilityLiveRegion="polite" className="text-sm text-text-secondary text-center">
+              <Text
+                accessibilityLiveRegion="polite"
+                className="text-sm text-text-secondary text-center"
+              >
                 {message}
               </Text>
             </VStack>
           </Card>
           {message === NO_CONNECTION_MESSAGE ? (
-            <Button label="Tentar de novo" variant="solid" size="lg" fullWidth onPress={() => preview.refetch()} />
+            <Button
+              label="Tentar de novo"
+              variant="solid"
+              size="lg"
+              fullWidth
+              onPress={() => preview.refetch()}
+            />
           ) : null}
-          <Button label="Ir para o início" variant="outline" size="lg" fullWidth onPress={goToWelcome} />
+          <Button
+            label="Ir para o início"
+            variant="outline"
+            size="lg"
+            fullWidth
+            onPress={goToWelcome}
+          />
         </VStack>
       </Screen>
     );
@@ -118,27 +141,38 @@ export default function InviteScreen() {
             )}
 
             <VStack space={1} className="items-center">
-              <Text className="text-xl font-bold text-text-primary text-center">{invite.coachName}</Text>
+              <Text className="text-xl font-bold text-text-primary text-center">
+                {invite.coachName}
+              </Text>
               <Text className="text-sm text-text-secondary text-center">Personal Trainer</Text>
             </VStack>
 
             {invite.coachBio ? (
               <>
                 <View className="w-full h-px bg-border-subtle" />
-                <Text className="text-sm text-text-secondary text-center leading-relaxed">{invite.coachBio}</Text>
+                <Text className="text-sm text-text-secondary text-center leading-relaxed">
+                  {invite.coachBio}
+                </Text>
               </>
             ) : null}
 
             <View className="w-full h-px bg-border-subtle" />
 
             <Text className="text-sm text-text-secondary text-center leading-relaxed">
-              Você receberá treinos personalizados, acompanhamento de evolução e suporte direto deste profissional.
+              Você receberá treinos personalizados, acompanhamento de evolução e suporte direto
+              deste profissional.
             </Text>
           </VStack>
         </Card>
 
         <VStack space={3} className="mt-auto">
-          <Button label="CRIAR MINHA CONTA" variant="solid" size="lg" fullWidth onPress={handleAccept} />
+          <Button
+            label="CRIAR MINHA CONTA"
+            variant="solid"
+            size="lg"
+            fullWidth
+            onPress={handleAccept}
+          />
           <Pressable
             onPress={goToWelcome}
             accessibilityRole="button"
@@ -147,8 +181,8 @@ export default function InviteScreen() {
             <Text className="text-sm text-text-tertiary">Recusar convite</Text>
           </Pressable>
           <Text className="text-2xs text-text-disabled text-center px-4">
-            Ao aceitar, seu progresso e treinos ficam visíveis ao personal.
-            Você pode encerrar o vínculo a qualquer momento em Perfil.
+            Ao aceitar, seu progresso e treinos ficam visíveis ao personal. Você pode encerrar o
+            vínculo a qualquer momento em Perfil.
           </Text>
         </VStack>
       </VStack>

@@ -10,30 +10,30 @@
 
 ### 1.1 Quem lidera em qual dimensão
 
-| Dimensão | Líder | Runner-up | Observação |
-|---|---|---|---|
-| Simplicidade / velocidade de log | **Strong** | Hevy | Strong é o padrão ouro histórico; Hevy o igualou com melhor visual |
-| Profundidade de dados / analytics | **Alpha Progression** | Hevy Pro | Alpha tem RIR nativo + progressão automática; Hevy é mais superficial |
-| Programação / mesociclo | **RP Hypertrophy** | Alpha Progression | RP é o mais robusto em teoria, mas é webapp pago e sem mobile nativo |
-| Programas prontos / coach content | **Boostcamp** | Liftin' | Boostcamp tem 200+ programas de coaches reais (Israetel, Helms, Nippard) |
-| Social / comunidade | **Hevy** | Nenhum relevante | Hevy construiu o único efeito de rede real no segmento |
-| UX visual / design polish | **Hevy** | Liftin' | Hevy é o benchmark de UI em 2025/26; Liftin' é o mais "Apple" |
-| Custo-benefício | **Hevy** | Boostcamp | Hevy free tier é o mais generoso do mercado |
-| Tracking de volume/hipertrofia | **Alpha Progression** | RP Hypertrophy | Únicos que tratam hard sets + RIR como cidadão de primeira classe |
+| Dimensão                          | Líder                 | Runner-up         | Observação                                                               |
+| --------------------------------- | --------------------- | ----------------- | ------------------------------------------------------------------------ |
+| Simplicidade / velocidade de log  | **Strong**            | Hevy              | Strong é o padrão ouro histórico; Hevy o igualou com melhor visual       |
+| Profundidade de dados / analytics | **Alpha Progression** | Hevy Pro          | Alpha tem RIR nativo + progressão automática; Hevy é mais superficial    |
+| Programação / mesociclo           | **RP Hypertrophy**    | Alpha Progression | RP é o mais robusto em teoria, mas é webapp pago e sem mobile nativo     |
+| Programas prontos / coach content | **Boostcamp**         | Liftin'           | Boostcamp tem 200+ programas de coaches reais (Israetel, Helms, Nippard) |
+| Social / comunidade               | **Hevy**              | Nenhum relevante  | Hevy construiu o único efeito de rede real no segmento                   |
+| UX visual / design polish         | **Hevy**              | Liftin'           | Hevy é o benchmark de UI em 2025/26; Liftin' é o mais "Apple"            |
+| Custo-benefício                   | **Hevy**              | Boostcamp         | Hevy free tier é o mais generoso do mercado                              |
+| Tracking de volume/hipertrofia    | **Alpha Progression** | RP Hypertrophy    | Únicos que tratam hard sets + RIR como cidadão de primeira classe        |
 
 ### 1.2 Preços e modelos de monetização
 
-| App | Modelo | Free tier | Preço pago | Lifetime | Receita estimada |
-|---|---|---|---|---|---|
-| **Hevy** | Freemium | Generoso — log ilimitado, biblioteca, histórico 3 meses | $2.99/mês ou $23.99/ano | $74.99 | ~$600k/mês (fev/2026, Sensor Tower) |
-| **Strong** | Freemium + one-time | 3 rotinas customizadas, log ilimitado | $4.99/mês ou $29.99/ano | $99.99 | Não público — 3M+ usuários |
-| **Fitbod** | Paywall agressivo | 3 treinos ou 7 dias | $15.99/mês ou $95.99/ano | ~$359.99 (ocasional) | Não público |
-| **Liftin'** | Freemium leve | 5 treinos/mês | $2.99/mês ou $24.99/ano | $99.99 | Não público — 701 ratings (nicho) |
-| **Boostcamp** | Freemium | Programas básicos e log | ~$9.99/mês | Não disponível | 1M+ usuários, 300M treinos logados |
-| **Alpha Progression** | Freemium | Trial limitado | ~$5/mês (varia por região) | Disponível | "Melhor app de musculação 2025" — não público |
-| **JEFIT** | Freemium + ads | Com anúncios | $12.99/mês ou $69.99/ano | Não disponível | Não público |
-| **RP Hypertrophy** | Subscription puro | Nenhum | $34.99/mês ou $299.99/ano | Não disponível | Não público — Trustpilot 2.8/5 |
-| **Caliber** | Coaching premium | Free tracking básico | $200–$467/mês (coaching humano) | Não aplicável | Não público — App Store 4.8/5 |
+| App                   | Modelo              | Free tier                                               | Preço pago                      | Lifetime             | Receita estimada                              |
+| --------------------- | ------------------- | ------------------------------------------------------- | ------------------------------- | -------------------- | --------------------------------------------- |
+| **Hevy**              | Freemium            | Generoso — log ilimitado, biblioteca, histórico 3 meses | $2.99/mês ou $23.99/ano         | $74.99               | ~$600k/mês (fev/2026, Sensor Tower)           |
+| **Strong**            | Freemium + one-time | 3 rotinas customizadas, log ilimitado                   | $4.99/mês ou $29.99/ano         | $99.99               | Não público — 3M+ usuários                    |
+| **Fitbod**            | Paywall agressivo   | 3 treinos ou 7 dias                                     | $15.99/mês ou $95.99/ano        | ~$359.99 (ocasional) | Não público                                   |
+| **Liftin'**           | Freemium leve       | 5 treinos/mês                                           | $2.99/mês ou $24.99/ano         | $99.99               | Não público — 701 ratings (nicho)             |
+| **Boostcamp**         | Freemium            | Programas básicos e log                                 | ~$9.99/mês                      | Não disponível       | 1M+ usuários, 300M treinos logados            |
+| **Alpha Progression** | Freemium            | Trial limitado                                          | ~$5/mês (varia por região)      | Disponível           | "Melhor app de musculação 2025" — não público |
+| **JEFIT**             | Freemium + ads      | Com anúncios                                            | $12.99/mês ou $69.99/ano        | Não disponível       | Não público                                   |
+| **RP Hypertrophy**    | Subscription puro   | Nenhum                                                  | $34.99/mês ou $299.99/ano       | Não disponível       | Não público — Trustpilot 2.8/5                |
+| **Caliber**           | Coaching premium    | Free tracking básico                                    | $200–$467/mês (coaching humano) | Não aplicável        | Não público — App Store 4.8/5                 |
 
 **Leitura estratégica:** O mercado está polarizando entre (a) freemium com free tier generoso e monetização em analytics/premium (Hevy, Alpha, Boostcamp) e (b) paywall alto com proposta de coaching/programação especializada (RP, Caliber, Fitbod). O modelo intermediário legacy (Strong, JEFIT) está sofrendo por não se decidir. O IronForge entra num mercado onde $3–$10/mês é o piso esperado para funcionalidades sérias, e onde o free tier precisa ser genuinamente útil para gerar descoberta orgânica.
 
@@ -199,65 +199,65 @@ Cruzamento com o §2 do `01-product-scope.md`. Cada feature derivada do que os a
 
 ### Logger Core
 
-| Feature | Todos têm? | IronForge | Prioridade |
-|---|---|---|---|
-| Log de peso × reps por série | Sim — 100% | ✅ SetLog.weight/reps | Sprint 1 |
-| Coluna "Anterior" visível no logger (sem sair da tela) | Hevy, Strong, Alpha | ✅ ghost text na spec | Sprint 1 |
-| Rest timer automático pós-série | Hevy, Strong, Boostcamp, Liftin' | ✅ §2.7 + §5.2 spec | Sprint 1 |
-| Adicionar/remover sets inline durante sessão | Hevy, Strong | ✅ "+ Adicionar série" na spec | Sprint 1 |
-| Warmup sets (flag separado) | Hevy, Strong, Alpha | ✅ SetType.warmup | Sprint 1 |
-| Supersets | Hevy, Strong, Liftin' | ⚠️ **Ausente no escopo atual** | Sprint 2 |
-| Dropsets | Hevy, Strong, Alpha | ⚠️ **Ausente no escopo atual** | Sprint 2 |
-| Notas por série/exercício | Hevy, Strong | ✅ SetLog.notes | Sprint 1 |
-| RIR tracking nativo | Alpha Progression, RP, MacroFactor | ✅ SetLog.rir obrigatório em working sets | Sprint 1 |
-| RPE como alternativa ao RIR | Hevy (opt-in), Boostcamp | ⚠️ Não especificado — considerar toggle | Sprint 2 |
-| Swap de exercício mid-session mantendo histórico do slot | Hevy | ✅ ExerciseSwap na spec | Sprint 1 |
-| Plate calculator inline | Strong, Liftin', Hevy, Boostcamp | ✅ PlateCalculatorSheet na spec | Sprint 1 |
-| Keypad numérico customizado (não teclado do sistema) | Apenas IronForge (spec) | ✅ §6.1 da design spec | Sprint 1 |
+| Feature                                                  | Todos têm?                         | IronForge                                 | Prioridade |
+| -------------------------------------------------------- | ---------------------------------- | ----------------------------------------- | ---------- |
+| Log de peso × reps por série                             | Sim — 100%                         | ✅ SetLog.weight/reps                     | Sprint 1   |
+| Coluna "Anterior" visível no logger (sem sair da tela)   | Hevy, Strong, Alpha                | ✅ ghost text na spec                     | Sprint 1   |
+| Rest timer automático pós-série                          | Hevy, Strong, Boostcamp, Liftin'   | ✅ §2.7 + §5.2 spec                       | Sprint 1   |
+| Adicionar/remover sets inline durante sessão             | Hevy, Strong                       | ✅ "+ Adicionar série" na spec            | Sprint 1   |
+| Warmup sets (flag separado)                              | Hevy, Strong, Alpha                | ✅ SetType.warmup                         | Sprint 1   |
+| Supersets                                                | Hevy, Strong, Liftin'              | ⚠️ **Ausente no escopo atual**            | Sprint 2   |
+| Dropsets                                                 | Hevy, Strong, Alpha                | ⚠️ **Ausente no escopo atual**            | Sprint 2   |
+| Notas por série/exercício                                | Hevy, Strong                       | ✅ SetLog.notes                           | Sprint 1   |
+| RIR tracking nativo                                      | Alpha Progression, RP, MacroFactor | ✅ SetLog.rir obrigatório em working sets | Sprint 1   |
+| RPE como alternativa ao RIR                              | Hevy (opt-in), Boostcamp           | ⚠️ Não especificado — considerar toggle   | Sprint 2   |
+| Swap de exercício mid-session mantendo histórico do slot | Hevy                               | ✅ ExerciseSwap na spec                   | Sprint 1   |
+| Plate calculator inline                                  | Strong, Liftin', Hevy, Boostcamp   | ✅ PlateCalculatorSheet na spec           | Sprint 1   |
+| Keypad numérico customizado (não teclado do sistema)     | Apenas IronForge (spec)            | ✅ §6.1 da design spec                    | Sprint 1   |
 
 ### Programação / Plano
 
-| Feature | Todos têm? | IronForge | Prioridade |
-|---|---|---|---|
-| Rotinas salvas com exercícios pré-definidos | Sim — 100% | ✅ PlanDay/PlanExercise | Sprint 1 |
-| Mesociclo como primitivo (bloco temporal com progressão) | RP, Alpha Progression | ✅ Mesocycle na spec | Sprint 1 |
-| Rep range-alvo por exercício no plano | Alpha, RP | ✅ rep_range_min/max | Sprint 1 |
-| RIR-alvo no plano (não só no log) | Alpha, RP | ✅ PlanExercise.target_rir | Sprint 1 |
-| Sugestão de carga via double progression | Alpha Progression (automático), IronForge (manual com sugestão) | ✅ use-set-suggestion hook | Sprint 1 |
-| Templates de programas prontos | Boostcamp (200+), Liftin' | ⚠️ OnbPlanPick tem 3 templates — quantidade insuficiente | Sprint 2 |
-| Criação de rotina por drag-and-drop | Hevy, Strong | ✅ PlanEditor na spec | Sprint 2 |
-| Deload automático sugerido por acúmulo de fadiga | RP Hypertrophy | 🔮 Nice-to-have v2 (§3 scope) | v2 |
-| Multiple gym profiles (equipamento por localização) | Alpha Progression (2025) | ❌ Fora do escopo, persona não viaja com esse granularidade | Descartar |
-| Importar programa por planilha / CSV | Alguns | 🔮 v2 (§3 scope) | v2 |
+| Feature                                                  | Todos têm?                                                      | IronForge                                                   | Prioridade |
+| -------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------- | ---------- |
+| Rotinas salvas com exercícios pré-definidos              | Sim — 100%                                                      | ✅ PlanDay/PlanExercise                                     | Sprint 1   |
+| Mesociclo como primitivo (bloco temporal com progressão) | RP, Alpha Progression                                           | ✅ Mesocycle na spec                                        | Sprint 1   |
+| Rep range-alvo por exercício no plano                    | Alpha, RP                                                       | ✅ rep_range_min/max                                        | Sprint 1   |
+| RIR-alvo no plano (não só no log)                        | Alpha, RP                                                       | ✅ PlanExercise.target_rir                                  | Sprint 1   |
+| Sugestão de carga via double progression                 | Alpha Progression (automático), IronForge (manual com sugestão) | ✅ use-set-suggestion hook                                  | Sprint 1   |
+| Templates de programas prontos                           | Boostcamp (200+), Liftin'                                       | ⚠️ OnbPlanPick tem 3 templates — quantidade insuficiente    | Sprint 2   |
+| Criação de rotina por drag-and-drop                      | Hevy, Strong                                                    | ✅ PlanEditor na spec                                       | Sprint 2   |
+| Deload automático sugerido por acúmulo de fadiga         | RP Hypertrophy                                                  | 🔮 Nice-to-have v2 (§3 scope)                               | v2         |
+| Multiple gym profiles (equipamento por localização)      | Alpha Progression (2025)                                        | ❌ Fora do escopo, persona não viaja com esse granularidade | Descartar  |
+| Importar programa por planilha / CSV                     | Alguns                                                          | 🔮 v2 (§3 scope)                                            | v2         |
 
 ### Analytics / Progresso
 
-| Feature | Todos têm? | IronForge | Prioridade |
-|---|---|---|---|
-| Gráfico de e1RM por exercício | Hevy, Strong Pro, Alpha, Liftin' | ✅ ExerciseDetail + e1rm.ts | Sprint 2 |
-| PRs por número de reps (1RM, 3RM, 5RM, 8RM, 10RM) | Hevy, Alpha | ✅ §5.3 da spec | Sprint 2 |
-| Volume semanal por grupo muscular | Alpha, RP, Hevy (Pro) | ✅ §2.6 scope — hard sets com peso 0.5 para secundários | Sprint 2 |
-| Faixas MEV/MAV/MRV como referência visual | RP Hypertrophy | ✅ §2.6 scope | Sprint 2 |
-| Heatmap de recuperação muscular | Fitbod | ⚠️ **Ausente no escopo atual** — alto valor para P1/P2 | Sprint 2 |
-| Histórico de sessões com detalhe de sets | Hevy, Strong, todos | ✅ HistoryScreen | Sprint 2 |
-| Workout summary pós-sessão com PRs batidos | Hevy | ✅ WorkoutSummary spec | Sprint 1 |
-| Comparação de sessões (esta semana vs. semana anterior) | Alpha, Hevy Pro | 🔮 v2 | v2 |
-| Year in review / monthly reports | Hevy | 🔮 v2 | v2 |
-| "Strength Level" vs. base de usuários (benchmarking) | Hevy | ❌ Requer base de dados suficiente — sem sentido no MVP | Descartar no MVP |
+| Feature                                                 | Todos têm?                       | IronForge                                               | Prioridade       |
+| ------------------------------------------------------- | -------------------------------- | ------------------------------------------------------- | ---------------- |
+| Gráfico de e1RM por exercício                           | Hevy, Strong Pro, Alpha, Liftin' | ✅ ExerciseDetail + e1rm.ts                             | Sprint 2         |
+| PRs por número de reps (1RM, 3RM, 5RM, 8RM, 10RM)       | Hevy, Alpha                      | ✅ §5.3 da spec                                         | Sprint 2         |
+| Volume semanal por grupo muscular                       | Alpha, RP, Hevy (Pro)            | ✅ §2.6 scope — hard sets com peso 0.5 para secundários | Sprint 2         |
+| Faixas MEV/MAV/MRV como referência visual               | RP Hypertrophy                   | ✅ §2.6 scope                                           | Sprint 2         |
+| Heatmap de recuperação muscular                         | Fitbod                           | ⚠️ **Ausente no escopo atual** — alto valor para P1/P2  | Sprint 2         |
+| Histórico de sessões com detalhe de sets                | Hevy, Strong, todos              | ✅ HistoryScreen                                        | Sprint 2         |
+| Workout summary pós-sessão com PRs batidos              | Hevy                             | ✅ WorkoutSummary spec                                  | Sprint 1         |
+| Comparação de sessões (esta semana vs. semana anterior) | Alpha, Hevy Pro                  | 🔮 v2                                                   | v2               |
+| Year in review / monthly reports                        | Hevy                             | 🔮 v2                                                   | v2               |
+| "Strength Level" vs. base de usuários (benchmarking)    | Hevy                             | ❌ Requer base de dados suficiente — sem sentido no MVP | Descartar no MVP |
 
 ### Auxiliares
 
-| Feature | Todos têm? | IronForge | Prioridade |
-|---|---|---|---|
-| Timer de descanso configurável por exercício | Hevy, Liftin' | ✅ PlanExercise.rest_seconds | Sprint 1 |
-| Haptics em set logado / PR | Especificado apenas pelo IronForge | ✅ motion.haptic | Sprint 1 |
-| Offline-first | Liftin', Boostcamp | ✅ MMKV + optimistic | Sprint 1 |
-| Bodyweight tracking (série temporal) | Hevy, Caliber | ✅ User.bodyweight + BodyMeasurements | Sprint 2 |
-| Fotos de progresso | Hevy, Liftin' | 🔮 v2 (§3 scope) | v2 |
-| Apple Watch / WearOS companion | Liftin', Strong, Fitbod | ⚠️ **Ausente no escopo atual** | v2 (considerar Sprint 2 para Watch) |
-| Social feed / following | Hevy (único com tração) | ❌ Anti-escopo declarado (§4) | Descartar |
-| Vídeos de execução | JEFIT (1400 exercícios), Boostcamp | 🔮 v2 com links externos | v2 |
-| Integração com HealthKit/Health Connect | Liftin', Fitbod, Hevy | ⚠️ OnbPermissions na spec mas não integrado funcionalmente | Sprint 2 |
+| Feature                                      | Todos têm?                         | IronForge                                                  | Prioridade                          |
+| -------------------------------------------- | ---------------------------------- | ---------------------------------------------------------- | ----------------------------------- |
+| Timer de descanso configurável por exercício | Hevy, Liftin'                      | ✅ PlanExercise.rest_seconds                               | Sprint 1                            |
+| Haptics em set logado / PR                   | Especificado apenas pelo IronForge | ✅ motion.haptic                                           | Sprint 1                            |
+| Offline-first                                | Liftin', Boostcamp                 | ✅ MMKV + optimistic                                       | Sprint 1                            |
+| Bodyweight tracking (série temporal)         | Hevy, Caliber                      | ✅ User.bodyweight + BodyMeasurements                      | Sprint 2                            |
+| Fotos de progresso                           | Hevy, Liftin'                      | 🔮 v2 (§3 scope)                                           | v2                                  |
+| Apple Watch / WearOS companion               | Liftin', Strong, Fitbod            | ⚠️ **Ausente no escopo atual**                             | v2 (considerar Sprint 2 para Watch) |
+| Social feed / following                      | Hevy (único com tração)            | ❌ Anti-escopo declarado (§4)                              | Descartar                           |
+| Vídeos de execução                           | JEFIT (1400 exercícios), Boostcamp | 🔮 v2 com links externos                                   | v2                                  |
+| Integração com HealthKit/Health Connect      | Liftin', Fitbod, Hevy              | ⚠️ OnbPermissions na spec mas não integrado funcionalmente | Sprint 2                            |
 
 ### Features ausentes no escopo que precisam de decisão antes do Sprint 1
 
@@ -298,6 +298,7 @@ O mercado em 2026 está num equilíbrio instável: Hevy venceu a guerra do "simp
 O território disponível para o IronForge é: **"ferramenta séria para lifter que pensa, com UX de produto de consumo premium"**. Em outras palavras: a profundidade do Alpha Progression (RIR nativo, mesociclo, hard sets, double progression) com a polish visual do Hevy e o dark-first / industrial de uma marca que entende o território emocional do bodybuilding.
 
 Os designers de referência mais relevantes para o IronForge não são os dos apps de academia acima — são:
+
 - **Telegram / Linear**: interfaces densas mas limpas, dark-first, tipografia como hierarquia
 - **Whoop**: dashboard de dados atléticos com visual premium sem parecer app de médico
 - **Nike Training Club**: motion design como feedback de progresso, não decoração

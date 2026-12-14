@@ -1,11 +1,14 @@
+import { syncUserData } from "@shared/lib/storage/user-data";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { syncUserData } from "@shared/lib/storage/user-data";
 import { useAuthStore } from "./store";
 
 export async function signOutWithSyncGuard(onSignedOut: () => void): Promise<void> {
   const signOut = () => {
-    void useAuthStore.getState().signOut().catch(() => undefined);
+    void useAuthStore
+      .getState()
+      .signOut()
+      .catch(() => undefined);
     onSignedOut();
   };
   if (await syncUserData()) return signOut();

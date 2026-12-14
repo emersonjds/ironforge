@@ -1,12 +1,12 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as SecureStore from "expo-secure-store";
-import { delay, http, HttpResponse } from "msw";
-import { server } from "../../../msw/server";
-import { ATHLETE_ACCOUNT, VALID_PASSWORD } from "../../../msw/auth-handlers";
-import { API_BASE_URL, ApiError, apiRequest } from "@shared/lib/api/client";
-import { getApiAuthToken, whenTokensRestored } from "@shared/lib/api/auth-token";
-import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { useAuthStore } from "@features/auth/store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getApiAuthToken, whenTokensRestored } from "@shared/lib/api/auth-token";
+import { API_BASE_URL, ApiError, apiRequest } from "@shared/lib/api/client";
+import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import * as SecureStore from "expo-secure-store";
+import { delay, HttpResponse, http } from "msw";
+import { ATHLETE_ACCOUNT, VALID_PASSWORD } from "../../../msw/auth-handlers";
+import { server } from "../../../msw/server";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -20,7 +20,9 @@ const ROTATED_TOKENS = {
   refreshToken: "rotated-refresh-token",
 };
 
-const UNAUTHORIZED_BODY = { error: { code: "UNAUTHORIZED", message: "Sessão expirada", details: {} } };
+const UNAUTHORIZED_BODY = {
+  error: { code: "UNAUTHORIZED", message: "Sessão expirada", details: {} },
+};
 
 const protectedRouteThatExpired = (path: string) =>
   http.get(`${API_BASE_URL}${path}`, ({ request }) =>
@@ -58,7 +60,9 @@ afterEach(async () => {
 describe("signed-in session", () => {
   beforeEach(async () => {
     resetStore();
-    await useAuthStore.getState().loginWithPassword(ATHLETE_ACCOUNT.user.email, VALID_PASSWORD, "athlete");
+    await useAuthStore
+      .getState()
+      .loginWithPassword(ATHLETE_ACCOUNT.user.email, VALID_PASSWORD, "athlete");
   });
 
   it("login keeps both tokens in SecureStore and none in AsyncStorage", async () => {
@@ -101,7 +105,9 @@ describe("signed-in session", () => {
   it("signs out and clears the tokens when the refresh is rejected", async () => {
     server.use(
       protectedRouteThatExpired("/plans"),
-      http.post(`${API_BASE_URL}/auth/refresh`, () => HttpResponse.json(UNAUTHORIZED_BODY, { status: 401 })),
+      http.post(`${API_BASE_URL}/auth/refresh`, () =>
+        HttpResponse.json(UNAUTHORIZED_BODY, { status: 401 }),
+      ),
     );
 
     await expect(apiRequest("/plans")).rejects.toBeInstanceOf(ApiError);
@@ -168,25 +174,41 @@ describe("signed-in session", () => {
     await pendingRequest;
     await rotatedRevoked;
 
-    expect(revokedRefreshTokens).toEqual([ATHLETE_ACCOUNT.refreshToken, ROTATED_TOKENS.refreshToken]);
+    expect(revokedRefreshTokens).toEqual([
+      ATHLETE_ACCOUNT.refreshToken,
+      ROTATED_TOKENS.refreshToken,
+    ]);
     expect(getApiAuthToken()).toBeNull();
     expect(await storedTokens()).toEqual({ accessToken: null, refreshToken: null });
   });
 
   it.each([
-    ["a 502", () => HttpResponse.json({ error: { code: "BAD_GATEWAY", message: "Bad gateway" } }, { status: 502 })],
+    [
+      "a 502",
+      () =>
+        HttpResponse.json(
+          { error: { code: "BAD_GATEWAY", message: "Bad gateway" } },
+          { status: 502 },
+        ),
+    ],
     ["a network error", () => HttpResponse.error()],
-  ])("keeps the session and the tokens when the refresh fails with %s", async (_label, refreshResponse) => {
-    server.use(protectedRouteThatExpired("/plans"), http.post(`${API_BASE_URL}/auth/refresh`, refreshResponse));
+  ])(
+    "keeps the session and the tokens when the refresh fails with %s",
+    async (_label, refreshResponse) => {
+      server.use(
+        protectedRouteThatExpired("/plans"),
+        http.post(`${API_BASE_URL}/auth/refresh`, refreshResponse),
+      );
 
-    await expect(apiRequest("/plans")).rejects.toThrow();
+      await expect(apiRequest("/plans")).rejects.toThrow();
 
-    expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(await storedTokens()).toEqual({
-      accessToken: ATHLETE_ACCOUNT.accessToken,
-      refreshToken: ATHLETE_ACCOUNT.refreshToken,
-    });
-  });
+      expect(useAuthStore.getState().isAuthenticated).toBe(true);
+      expect(await storedTokens()).toEqual({
+        accessToken: ATHLETE_ACCOUNT.accessToken,
+        refreshToken: ATHLETE_ACCOUNT.refreshToken,
+      });
+    },
+  );
 
   it("signOut still revokes when a SecureStore delete throws", async () => {
     const revokedRefreshTokens: string[] = [];
@@ -227,9 +249,10 @@ describe("signIn", () => {
         }),
     );
 
-    const signingIn = useAuthStore
-      .getState()
-      .signIn(ATHLETE_ACCOUNT.user, { accessToken: ATHLETE_ACCOUNT.accessToken, refreshToken: ATHLETE_ACCOUNT.refreshToken });
+    const signingIn = useAuthStore.getState().signIn(ATHLETE_ACCOUNT.user, {
+      accessToken: ATHLETE_ACCOUNT.accessToken,
+      refreshToken: ATHLETE_ACCOUNT.refreshToken,
+    });
 
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     finishWrite();

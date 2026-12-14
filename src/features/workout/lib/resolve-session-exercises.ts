@@ -1,5 +1,5 @@
-import type { PlanDay, PlanExercise } from "@entities/plan";
 import type { Exercise } from "@entities/exercise";
+import type { PlanDay, PlanExercise } from "@entities/plan";
 
 export interface SessionExerciseView {
   planExercise: PlanExercise;

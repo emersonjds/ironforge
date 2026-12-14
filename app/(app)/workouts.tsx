@@ -1,12 +1,12 @@
-import { ScrollView, View, Pressable, ActivityIndicator } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { cssInterop } from "nativewind";
-import { router } from "expo-router";
-import { Screen, VStack, HStack, Text, Card, AppHeader, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
-import { useAssignments, pickActiveAssignment } from "@entities/plan";
 import { useExercises } from "@entities/exercise";
+import { pickActiveAssignment, useAssignments } from "@entities/plan";
+import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
+import { colors } from "@theme/colors";
+import { AppHeader, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
+import { router } from "expo-router";
+import { cssInterop } from "nativewind";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import type { Exercise, Muscle, PlanDay } from "@/types/domain";
 
 cssInterop(ScrollView, { className: "style" });
@@ -122,11 +122,7 @@ export default function WorkoutsScreen() {
                               {day.exercises.length} exercícios · {totalSets} séries
                             </Text>
                           </VStack>
-                          <Ionicons
-                            name="chevron-forward"
-                            size={20}
-                            color={colors.text.tertiary}
-                          />
+                          <Ionicons name="chevron-forward" size={20} color={colors.text.tertiary} />
                         </HStack>
                       </Card>
                     </Pressable>

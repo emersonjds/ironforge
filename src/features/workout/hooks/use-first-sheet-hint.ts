@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@lib/storage/keys";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 
 export function useFirstSheetHint(): { showHint: boolean; dismissHint: () => void } {
   const [showHint, setShowHint] = useState(false);

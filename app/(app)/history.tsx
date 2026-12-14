@@ -1,10 +1,10 @@
-import { useMemo } from "react";
-import { View, ScrollView, ActivityIndicator } from "react-native";
-import { cssInterop } from "nativewind";
-import { Screen, VStack, HStack, Text, Card, Button, EmptyState } from "@ui/index";
-import { colors } from "@theme/colors";
-import { useSessionsInfinite, sessionDurationSeconds, type Session } from "@entities/session";
+import { type Session, sessionDurationSeconds, useSessionsInfinite } from "@entities/session";
 import { formatDuration } from "@lib/utils/format";
+import { colors } from "@theme/colors";
+import { Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
+import { cssInterop } from "nativewind";
+import { useMemo } from "react";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
 cssInterop(View, { className: "style" });
 cssInterop(ScrollView, { className: "style" });
@@ -21,7 +21,8 @@ export default function HistoryScreen() {
   const sessions = useSessionsInfinite();
 
   const finished: Session[] = useMemo(
-    () => (sessions.data?.pages.flatMap((page) => page.items) ?? []).filter((s) => s.endedAt !== null),
+    () =>
+      (sessions.data?.pages.flatMap((page) => page.items) ?? []).filter((s) => s.endedAt !== null),
     [sessions.data],
   );
 

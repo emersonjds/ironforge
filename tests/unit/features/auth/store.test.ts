@@ -1,11 +1,11 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { fetchMe, login, registerWithInvite } from "@features/auth/api";
 import { AlreadySignedInError, useAuthStore } from "@features/auth/store";
-import * as SecureStore from "expo-secure-store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiAuthToken, whenTokensRestored } from "@shared/lib/api/auth-token";
-import { getPurgeEpoch } from "@shared/lib/storage/user-data";
-import { login, fetchMe, registerWithInvite } from "@features/auth/api";
 import { ApiError, apiRequest } from "@shared/lib/api/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
+import { getPurgeEpoch } from "@shared/lib/storage/user-data";
+import * as SecureStore from "expo-secure-store";
 import type { User } from "@/types/domain";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -194,7 +194,9 @@ describe("useAuthStore", () => {
         },
       });
 
-      await useAuthStore.getState().loginWithPassword("aluno@ironforge.test", "senha-123", "athlete");
+      await useAuthStore
+        .getState()
+        .loginWithPassword("aluno@ironforge.test", "senha-123", "athlete");
 
       const state = useAuthStore.getState();
       expect(state.isAuthenticated).toBe(true);
@@ -218,7 +220,9 @@ describe("useAuthStore", () => {
         },
       });
 
-      await useAuthStore.getState().loginWithPassword("personal@ironforge.test", "senha-123", "coach");
+      await useAuthStore
+        .getState()
+        .loginWithPassword("personal@ironforge.test", "senha-123", "coach");
 
       const state = useAuthStore.getState();
       expect(state.role).toBe("coach");

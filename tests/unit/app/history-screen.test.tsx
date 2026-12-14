@@ -1,9 +1,12 @@
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import type { Session } from "@entities/session";
 import HistoryScreen from "@app/(app)/history";
+import type { Session } from "@entities/session";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { isDisabled, press, screenText } from "../../support/screen";
 
-jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+jest.mock(
+  "react-native-safe-area-context",
+  () => require("react-native-safe-area-context/jest/mock").default,
+);
 
 const mockSessions: {
   data: { pages: { items: Session[] }[] } | undefined;
@@ -52,7 +55,13 @@ const renderHistory = async (): Promise<ReactTestRenderer> => {
 
 describe("HistoryScreen", () => {
   beforeEach(() => {
-    Object.assign(mockSessions, { data: undefined, isLoading: false, isError: false, hasNextPage: false, isFetchingNextPage: false });
+    Object.assign(mockSessions, {
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+    });
     jest.clearAllMocks();
   });
 

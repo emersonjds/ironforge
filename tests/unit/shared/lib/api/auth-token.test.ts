@@ -1,4 +1,3 @@
-import * as SecureStore from "expo-secure-store";
 import {
   clearTokens,
   getApiAuthToken,
@@ -6,10 +5,14 @@ import {
   getTokenGeneration,
   saveTokens,
 } from "@shared/lib/api/auth-token";
+import * as SecureStore from "expo-secure-store";
 
 const ACCESS_TOKEN_KEY = "ironforge.access-token";
 const REFRESH_TOKEN_KEY = "ironforge.refresh-token";
-const ROTATED_TOKENS = { accessToken: "rotated-access-token", refreshToken: "rotated-refresh-token" };
+const ROTATED_TOKENS = {
+  accessToken: "rotated-access-token",
+  refreshToken: "rotated-refresh-token",
+};
 
 afterEach(async () => {
   await clearTokens();
@@ -46,18 +49,21 @@ describe("saveTokens racing a sign-out", () => {
   it.each([
     ["refresh", 0],
     ["access", 1],
-  ])("deletes both keys when the tokens are cleared while the %s token is written", async (_key, writeIndex) => {
-    let writes = 0;
-    jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
-      if (writes++ === writeIndex) await clearTokens();
-      await write?.(key, value);
-    });
+  ])(
+    "deletes both keys when the tokens are cleared while the %s token is written",
+    async (_key, writeIndex) => {
+      let writes = 0;
+      jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
+        if (writes++ === writeIndex) await clearTokens();
+        await write?.(key, value);
+      });
 
-    await saveTokens(ROTATED_TOKENS);
+      await saveTokens(ROTATED_TOKENS);
 
-    expect(await SecureStore.getItemAsync(REFRESH_TOKEN_KEY)).toBeNull();
-    expect(await SecureStore.getItemAsync(ACCESS_TOKEN_KEY)).toBeNull();
-  });
+      expect(await SecureStore.getItemAsync(REFRESH_TOKEN_KEY)).toBeNull();
+      expect(await SecureStore.getItemAsync(ACCESS_TOKEN_KEY)).toBeNull();
+    },
+  );
 });
 
 describe("clearTokens", () => {
