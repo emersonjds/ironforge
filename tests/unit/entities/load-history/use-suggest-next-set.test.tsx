@@ -45,6 +45,7 @@ const daysAgo = (days: number): string => new Date(NOW.getTime() - days * DAY_MS
 const suggestionFor = async (
   entries?: LoadHistoryEntry[],
   volumeMultiplier?: number,
+  extra: { sessionId?: string; fallbackLoading?: boolean } = {},
 ): Promise<SetSuggestionWithNote | null> => {
   if (entries) useLoadHistoryStore.setState({ entries: { "athlete-1:bench": entries } });
   let result: SetSuggestionWithNote | null = null;
@@ -56,6 +57,7 @@ const suggestionFor = async (
       movementPattern: "push_h",
       equipment: "barbell",
       volumeMultiplier,
+      ...extra,
     });
     return null;
   };
@@ -87,7 +89,12 @@ describe("useSuggestNextSet", () => {
     expect((await suggestionFor([entry({ setType: "warmup" })]))?.reason).toBe("first_time");
   });
 
+  it("keeps the progression at exactly 14 days away", async () => {
+    expect((await suggestionFor([entry({ performedAt: daysAgo(14) })]))?.reason).toBe("increase_reps");
+  });
+
   it.each([
+    [15, 90, "Retorno (leve redução)"],
     [25, 90, "Retorno (leve redução)"],
     [30, 85, "Retorno (redução moderada)"],
     [50, 80, "Retorno após pausa longa"],
@@ -134,5 +141,21 @@ describe("useSuggestNextSet", () => {
 
   it("holds the load in a deload week", async () => {
     expect((await suggestionFor([entry({ reps: 12 })], 0.6))?.note).toBe("Semana leve: mantenha a carga");
+  });
+
+  it("never feeds the sets of the session in progress into the rule", async () => {
+    const today = entry({ id: "today", reps: 6, rir: 0, sessionId: "session-now", performedAt: daysAgo(0) });
+
+    expect((await suggestionFor([entry({ reps: 12 }), today], undefined, { sessionId: "session-now" }))?.reason).toBe(
+      "increase_weight",
+    );
+  });
+
+  it("waits while the API history loads and the phone has none", async () => {
+    expect(await suggestionFor([], undefined, { fallbackLoading: true })).toBeNull();
+  });
+
+  it("uses the phone history even while the API loads", async () => {
+    expect((await suggestionFor([entry()], undefined, { fallbackLoading: true }))?.reason).toBe("increase_reps");
   });
 });

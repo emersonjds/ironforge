@@ -53,7 +53,7 @@ export function WorkoutSummaryScreen() {
         historyEntries[`${session.athleteId}:${exerciseId}`] !== undefined &&
         !getPreviousSessionEntries(session.athleteId, exerciseId, session.id).length,
     );
-  const remotePreviousSets = useRemoteLoadHistory(exerciseIdsWithoutLocalHistory, session?.id ?? "");
+  const { previousSets: remotePreviousSets } = useRemoteLoadHistory(exerciseIdsWithoutLocalHistory, session?.id ?? "");
 
   const deltas = useMemo<{ exerciseId: string; hasSets: boolean; delta: ExerciseDelta }[]>(() => {
     if (!session) return [];

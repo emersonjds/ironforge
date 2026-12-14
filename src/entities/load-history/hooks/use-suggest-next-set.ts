@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { PlanExercise } from "@entities/plan";
 import type { Equipment, MovementPattern } from "@/types/enums";
 import { loadStep, progressionHint, suggestNextSet } from "../lib/progression";
+import { pickPreviousSession } from "../lib/previous-session";
 import type { ProgressionSuggestion } from "../lib/progression";
 import { useLoadHistoryStore } from "../store";
 import type { LoadHistoryEntry } from "../schema";
@@ -22,7 +23,7 @@ function daysSince(isoDate: string): number {
 }
 
 function stalenessMultiplier(days: number): number | null {
-  if (days < 21) return null;
+  if (days <= 14) return null;
   if (days < 28) return 0.9;
   if (days < 42) return 0.85;
   return 0.8;
@@ -36,6 +37,8 @@ interface Options {
   equipment: Equipment;
   volumeMultiplier?: number;
   fallbackEntries?: LoadHistoryEntry[];
+  fallbackLoading?: boolean;
+  sessionId?: string;
 }
 
 export function useSuggestNextSet({
@@ -46,6 +49,8 @@ export function useSuggestNextSet({
   equipment,
   volumeMultiplier,
   fallbackEntries = [],
+  fallbackLoading = false,
+  sessionId = "",
 }: Options): SetSuggestionWithNote | null {
   const hydrateForExercise = useLoadHistoryStore((s) => s.hydrateForExercise);
   const getEntriesFor = useLoadHistoryStore((s) => s.getEntriesFor);
@@ -57,10 +62,11 @@ export function useSuggestNextSet({
 
   if (entries === undefined) return null; // hydrating
 
-  const localWorking = getEntriesFor(athleteId, exerciseId).filter((e) => e.setType === "working");
-  const validEntries = (localWorking.length ? localWorking : [...fallbackEntries])
-    .sort((a, b) => b.performedAt.localeCompare(a.performedAt));
-  const last = validEntries[0];
+  const localPrevious = pickPreviousSession(getEntriesFor(athleteId, exerciseId), sessionId);
+  if (!localPrevious.length && fallbackLoading) return null;
+  const previousSets = (localPrevious.length ? localPrevious : pickPreviousSession(fallbackEntries, sessionId))
+    .sort((first, second) => first.performedAt.localeCompare(second.performedAt));
+  const last = previousSets.at(-1);
 
   if (last) {
     const ageDays = daysSince(last.performedAt);
@@ -80,7 +86,7 @@ export function useSuggestNextSet({
   }
 
   const suggestion = suggestNextSet({
-    lastSets: validEntries.filter((entry) => entry.sessionId === last?.sessionId).reverse(),
+    lastSets: previousSets,
     repRangeMin: planExercise.repRangeMin,
     repRangeMax: planExercise.repRangeMax,
     targetRir: planExercise.targetRir,
