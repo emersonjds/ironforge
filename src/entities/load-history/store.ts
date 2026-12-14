@@ -23,6 +23,11 @@ interface LoadHistoryState {
   ) => Promise<void>;
   getLastEntry: (athleteId: string, exerciseId: string) => LoadHistoryEntry | null;
   getEntriesFor: (athleteId: string, exerciseId: string) => LoadHistoryEntry[];
+  getPreviousSessionEntries: (
+    athleteId: string,
+    exerciseId: string,
+    excludeSessionId: string,
+  ) => LoadHistoryEntry[];
 }
 
 async function readFromStorage(key: string): Promise<LoadHistoryEntry[]> {
@@ -104,6 +109,17 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
   getEntriesFor: (athleteId, exerciseId) => {
     const cacheKey = `${athleteId}:${exerciseId}`;
     return (get().entries[cacheKey] ?? []).filter((e) => !e.invalidatedAt);
+  },
+
+  getPreviousSessionEntries: (athleteId, exerciseId, excludeSessionId) => {
+    const working = get()
+      .getEntriesFor(athleteId, exerciseId)
+      .filter((entry) => entry.setType === "working" && entry.sessionId !== excludeSessionId);
+    const latest = working.reduce<LoadHistoryEntry | null>(
+      (newest, entry) => (!newest || entry.performedAt > newest.performedAt ? entry : newest),
+      null,
+    );
+    return latest ? working.filter((entry) => entry.sessionId === latest.sessionId) : [];
   },
 }));
 
