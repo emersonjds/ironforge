@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Input } from "@ui/index";
 import { useAuthStore } from "@features/auth/store";
 import { SignUpScreen } from "@features/auth/screens/sign-up-screen";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { API_BASE_URL } from "@shared/lib/api/client";
 import { server } from "../../../msw/server";
@@ -36,11 +37,22 @@ const developmentFlag = __DEV__;
 const renderScreen = async (): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
-    renderer = create(<SignUpScreen />);
+    renderer = create(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}>
+        <SignUpScreen />
+      </QueryClientProvider>,
+    );
   });
   if (!renderer) throw new Error("screen did not render");
+  mountedRenderers.push(renderer);
   return renderer;
 };
+
+const mountedRenderers: ReactTestRenderer[] = [];
+
+afterEach(() => {
+  act(() => mountedRenderers.splice(0).forEach((renderer) => renderer.unmount()));
+});
 
 describe("SignUpScreen in development", () => {
   beforeEach(() => jest.useFakeTimers());
@@ -131,14 +143,18 @@ describe("SignUpScreen in development", () => {
 });
 
 describe("SignUpScreen with an invite", () => {
-  const fillAndSubmit = async (renderer: ReactTestRenderer): Promise<void> => {
+  const typeName = async (renderer: ReactTestRenderer, name: string): Promise<void> => {
     const [nameInput, , passwordInput] = renderer.root.findAllByType(Input);
     await act(async () => {
-      const typeName = nameInput?.props.onChangeText;
-      const typePassword = passwordInput?.props.onChangeText;
-      if (typeof typeName === "function") typeName("Ana");
-      if (typeof typePassword === "function") typePassword("senha-forte-2026");
+      const changeName = nameInput?.props.onChangeText;
+      const changePassword = passwordInput?.props.onChangeText;
+      if (typeof changeName === "function") changeName(name);
+      if (typeof changePassword === "function") changePassword("senha-forte-2026");
     });
+  };
+
+  const fillAndSubmit = async (renderer: ReactTestRenderer, name = "Ana"): Promise<void> => {
+    await typeName(renderer, name);
     const { onPress } = renderer.root.findByType(Button).props;
     if (!onPress) throw new Error("sign-up button has no press handler");
     await act(async () => {
@@ -146,26 +162,61 @@ describe("SignUpScreen with an invite", () => {
     });
   };
 
+  const renderInviteScreen = async (athleteEmail: string | null): Promise<ReactTestRenderer> => {
+    server.use(
+      http.get(`${API_BASE_URL}/invites/:token`, () =>
+        HttpResponse.json({
+          coachName: "Carla Coach",
+          coachAvatarUrl: null,
+          coachBio: null,
+          athleteEmail,
+          expiresAt: "2099-01-01T00:00:00.000Z",
+        }),
+      ),
+    );
+    const renderer = await renderScreen();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return renderer;
+  };
+
   beforeEach(() => {
     jest.mocked(router.replace).mockClear();
     Object.assign(globalThis, { __DEV__: false });
+    useAuthStore.setState({ isAuthenticated: false });
   });
   afterEach(() => {
     Object.assign(globalThis, { __DEV__: developmentFlag });
     jest.mocked(useLocalSearchParams).mockReturnValue({});
   });
 
-  it("prefills and locks the invited email", async () => {
-    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1", email: "aluno@ironforge.test" });
-    const renderer = await renderScreen();
+  it("prefills and locks the email from the server preview", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
+    const renderer = await renderInviteScreen("aluno@ironforge.test");
     const emailInput = renderer.root.findAllByType(Input)[1];
     expect(emailInput?.props.value).toBe("aluno@ironforge.test");
     expect(emailInput?.props.editable).toBe(false);
   });
 
+  it("ignores a forged email in the link", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1", email: "forjado@evil.test" });
+    const renderer = await renderInviteScreen(null);
+    const emailInput = renderer.root.findAllByType(Input)[1];
+    expect(emailInput?.props.value).toBe("");
+    expect(emailInput?.props.editable).toBe(true);
+  });
+
+  it("requires a name with at least two letters besides spaces", async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
+    const renderer = await renderInviteScreen("aluno@ironforge.test");
+    await typeName(renderer, "  A  ");
+    expect(renderer.root.findByType(Button).props.disabled).toBe(true);
+  });
+
   it("keeps the email editable when the invite has none", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
-    const renderer = await renderScreen();
+    const renderer = await renderInviteScreen(null);
     expect(renderer.root.findAllByType(Input)[1]?.props.editable).toBe(true);
   });
 
@@ -194,11 +245,11 @@ describe("SignUpScreen with an invite", () => {
     );
     const signIn = jest.fn().mockResolvedValue(undefined);
     useAuthStore.setState({ signIn });
-    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1", email: "aluno@ironforge.test" });
-    const renderer = await renderScreen();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
+    const renderer = await renderInviteScreen("aluno@ironforge.test");
     expect(renderer.root.findByType(Button).props.label).toBe("CRIAR CONTA");
 
-    await fillAndSubmit(renderer);
+    await fillAndSubmit(renderer, "  Ana  ");
 
     expect(sentBody).toEqual({
       email: "aluno@ironforge.test",
@@ -222,24 +273,36 @@ describe("SignUpScreen with an invite", () => {
     [400, "INVITE_EMAIL_MISMATCH", "Use o e-mail que recebeu o convite."],
     [400, "ATHLETE_LIMIT_REACHED", "Seu personal atingiu o limite de alunos. Fale com ele."],
     [429, "RATE_LIMITED", "Muitas tentativas. Tente de novo em alguns minutos."],
-    [409, "EMAIL_TAKEN", "Não foi possível concluir agora. Tente de novo em instantes."],
+    [404, "INVITE_NOT_FOUND", "Este convite não é válido. Peça um novo link ao seu personal."],
+    [409, "EMAIL_ALREADY_REGISTERED", "Este e-mail já tem conta. Entre com ele."],
   ])("maps register %i %s to its pt-BR message", async (status, code, message) => {
     server.use(
       http.post(`${API_BASE_URL}/auth/register`, () =>
         HttpResponse.json({ error: { code, message: "mensagem crua da API", details: {} } }, { status }),
       ),
     );
-    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1", email: "aluno@ironforge.test" });
-    const renderer = await renderScreen();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
+    const renderer = await renderInviteScreen("aluno@ironforge.test");
     await fillAndSubmit(renderer);
     expect(renderer.root.findByProps({ children: message })).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("refuses to register over an open session with the generic message", async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
+    const renderer = await renderInviteScreen("aluno@ironforge.test");
+    await fillAndSubmit(renderer);
+    expect(
+      renderer.root.findByProps({ children: "Não foi possível concluir agora. Tente de novo em instantes." }),
+    ).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it("says there is no connection when the request never reaches the API", async () => {
     server.use(http.post(`${API_BASE_URL}/auth/register`, () => HttpResponse.error()));
-    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1", email: "aluno@ironforge.test" });
-    const renderer = await renderScreen();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ inviteToken: "invite-1" });
+    const renderer = await renderInviteScreen("aluno@ironforge.test");
     await fillAndSubmit(renderer);
     expect(
       renderer.root.findByProps({ children: "Sem conexão. Verifique a internet e tente de novo." }),
