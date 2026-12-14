@@ -24,9 +24,21 @@ import type { AssignedPlan } from "@entities/plan";
 import { withoutDeleted, useLoadHistoryStore } from "@entities/load-history";
 import type { PlanDay, Session, SetLog } from "@/types/domain";
 
-function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
+const recordLoadHistory = (setLog: SetLog, athleteId: string): void => {
+  useLoadHistoryStore.getState().upsert({
+    id: setLog.id,
+    athleteId,
+    exerciseId: setLog.exerciseId,
+    weight: setLog.weight,
+    reps: setLog.reps,
+    rir: setLog.rir,
+    setType: "working",
+    performedAt: setLog.completedAt,
+    sessionId: setLog.sessionId,
+    invalidatedAt: null,
+    invalidationReason: null,
+  }).catch(() => {});
+};
 
 export interface DraftSetInput {
   planExerciseId: string;
@@ -322,20 +334,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             session: { ...session, sets: [...session.sets, newSet] },
           });
 
-          // Persist load history entry (fire-and-forget, non-blocking)
-          useLoadHistoryStore.getState().upsert({
-            id: makeId("lh"),
-            athleteId: session.athleteId,
-            exerciseId: input.exerciseId,
-            weight: input.weight,
-            reps: input.reps,
-            rir: input.rir,
-            setType: "working",
-            performedAt: newSet.completedAt,
-            sessionId: session.id,
-            invalidatedAt: null,
-            invalidationReason: null,
-          }).catch(() => {});
+          recordLoadHistory(newSet, session.athleteId);
 
           void syncNewSet(newSet).then((synced) => {
             if (synced) void get().syncPendingWork();
@@ -360,12 +359,20 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           const sets = [...session.sets];
           sets[idx] = updated;
           set({ session: { ...session, sets } });
+          recordLoadHistory(updated, session.athleteId);
           void syncSet(updated);
         },
 
         deleteSet: (id) => {
           const { session } = get();
           if (!session) return;
+          const deleted = session.sets.find((s) => s.id === id);
+          if (deleted) {
+            void useLoadHistoryStore
+              .getState()
+              .invalidate(id, session.athleteId, deleted.exerciseId, "manual_override")
+              .catch(() => {});
+          }
           const sets = session.sets.filter((s) => s.id !== id);
           set({ session: { ...session, sets } });
           void deleteSetRequest(id).catch(() => {});
