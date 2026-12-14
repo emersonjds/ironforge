@@ -107,17 +107,27 @@ let pendingSessionCreate: Promise<string> | null = null;
 export const useActiveSessionStore = create<ActiveSessionState>()(
   persist(
     (set, get) => {
-      function markSetSynced(setId: string) {
+      function markSetSynced(sentSet: SetLog): LocalSet | undefined {
         const syncedAt = new Date().toISOString();
-        const markIn = <Owner extends SessionWithSets>(owner: Owner): Owner => ({
-          ...owner,
-          sets: owner.sets.map((setLog) => (setLog.id === setId ? { ...setLog, syncedAt, createdOnServer: true } : setLog)),
-        });
+        let editedSince: LocalSet | undefined;
+        const markOne = (setLog: LocalSet): LocalSet => {
+          if (setLog.id !== sentSet.id) return setLog;
+          if (setLog.editedAt === sentSet.editedAt) return { ...setLog, syncedAt, createdOnServer: true };
+          editedSince = { ...setLog, createdOnServer: true };
+          return editedSince;
+        };
+        const markIn = <Owner extends SessionWithSets>(owner: Owner): Owner => ({ ...owner, sets: owner.sets.map(markOne) });
         set((state) => ({
           session: state.session && markIn(state.session),
           pendingFinishes: state.pendingFinishes.map(markIn),
         }));
+        return editedSince;
       }
+
+      const settleSet = (sentSet: SetLog, knownSessionId?: string): Promise<boolean> => {
+        const editedSince = markSetSynced(sentSet);
+        return editedSince ? syncEditSet(editedSince, knownSessionId) : Promise.resolve(true);
+      };
 
       const updatePendingFinish = (finishedId: string, patch: Partial<PendingFinish>) =>
         set((state) => ({
@@ -147,21 +157,19 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             if (!isApiStatus(error, 409)) throw error;
             if (newSet.editedAt) await patchSet(newSet);
           });
-          markSetSynced(newSet.id);
-          return true;
         } catch {
           return false;
         }
+        return settleSet(newSet, knownSessionId);
       }
 
       async function syncEditSet(setLog: LocalSet, knownSessionId?: string): Promise<boolean> {
         try {
           await patchSet(setLog);
-          markSetSynced(setLog.id);
-          return true;
         } catch (error) {
           return isApiStatus(error, 404) ? syncNewSet(setLog, knownSessionId) : false;
         }
+        return settleSet(setLog, knownSessionId);
       }
 
       const syncSet = (setLog: LocalSet, knownSessionId?: string): Promise<boolean> =>
