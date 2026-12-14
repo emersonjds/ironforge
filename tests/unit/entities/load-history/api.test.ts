@@ -1,4 +1,4 @@
-import { fetchLoadHistorySummary, fetchPersonalRecords } from "@entities/load-history/api";
+import { fetchLoadHistory, fetchLoadHistorySummary, fetchPersonalRecords } from "@entities/load-history/api";
 
 function mockFetchOk(payload: unknown, status = 200) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -68,5 +68,33 @@ describe("fetchPersonalRecords", () => {
     mockFetchOk([]);
 
     await expect(fetchPersonalRecords()).resolves.toEqual([]);
+  });
+});
+
+describe("fetchLoadHistory", () => {
+  it("asks /load-history for one exercise and parses the rows", async () => {
+    const row = {
+      id: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e10",
+      athleteId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e11",
+      exerciseId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12",
+      sessionId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e13",
+      setLogId: "6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e14",
+      weight: 82.5,
+      reps: 8,
+      rir: null,
+      setType: "working",
+      performedAt: "2026-11-24T10:10:00.000Z",
+    };
+    mockFetchOk([row]);
+
+    expect(await fetchLoadHistory("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12")).toEqual([row]);
+    const [url] = (global.fetch as jest.Mock).mock.calls[0] as [string];
+    expect(url).toContain("/load-history?exerciseId=6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12");
+  });
+
+  it("rejects a row outside the contract", async () => {
+    mockFetchOk([{ id: "not-a-uuid" }]);
+
+    await expect(fetchLoadHistory("ex-1")).rejects.toThrow();
   });
 });

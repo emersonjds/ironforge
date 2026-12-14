@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { getPurgeEpoch, onUserDataPurge } from "@shared/lib/storage/user-data";
 import { LoadHistoryEntrySchema } from "./schema";
+import { pickPreviousSession } from "./lib/previous-session";
 import type { LoadHistoryEntry } from "./schema";
 
 function storageKey(athleteId: string, exerciseId: string) {
@@ -111,16 +112,8 @@ export const useLoadHistoryStore = create<LoadHistoryState>()((set, get) => ({
     return (get().entries[cacheKey] ?? []).filter((e) => !e.invalidatedAt);
   },
 
-  getPreviousSessionEntries: (athleteId, exerciseId, excludeSessionId) => {
-    const working = get()
-      .getEntriesFor(athleteId, exerciseId)
-      .filter((entry) => entry.setType === "working" && entry.sessionId !== excludeSessionId);
-    const latest = working.reduce<LoadHistoryEntry | null>(
-      (newest, entry) => (!newest || entry.performedAt > newest.performedAt ? entry : newest),
-      null,
-    );
-    return latest ? working.filter((entry) => entry.sessionId === latest.sessionId) : [];
-  },
+  getPreviousSessionEntries: (athleteId, exerciseId, excludeSessionId) =>
+    pickPreviousSession(get().getEntriesFor(athleteId, exerciseId), excludeSessionId),
 }));
 
 onUserDataPurge(() => useLoadHistoryStore.setState({ entries: {} }));
