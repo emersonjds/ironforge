@@ -21,7 +21,7 @@ import {
 import { z } from "zod";
 import { PlanDaySchema } from "@entities/plan";
 import type { AssignedPlan } from "@entities/plan";
-import { withoutDeleted, useLoadHistoryStore } from "@entities/load-history";
+import { useLoadHistoryStore } from "@entities/load-history";
 import type { PlanDay, Session, SetLog } from "@/types/domain";
 
 const recordLoadHistory = (setLog: SetLog, athleteId: string): void => {
@@ -77,6 +77,9 @@ const PendingFinishSchema = LocalSessionSchema.extend({ serverSessionId: z.strin
 const isApiStatus = (error: unknown, status: number): boolean => error instanceof ApiError && error.status === status;
 
 let inFlightSync: Promise<boolean> | null = null;
+const postsInFlight = new Set<string>();
+
+const visibleSets = <Row extends SetLog>(sets: Row[]): Row[] => sets.filter((setLog) => !setLog.deletedAt);
 
 export interface PendingAction {
   type: "openKeypad";
@@ -124,7 +127,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         let editedSince: LocalSet | undefined;
         const markOne = (setLog: LocalSet): LocalSet => {
           if (setLog.id !== sentSet.id) return setLog;
-          if (setLog.editedAt === sentSet.editedAt) return { ...setLog, syncedAt, createdOnServer: true };
+          if (setLog.editedAt === sentSet.editedAt && !setLog.deletedAt) return { ...setLog, syncedAt, createdOnServer: true };
           editedSince = { ...setLog, createdOnServer: true };
           return editedSince;
         };
@@ -138,8 +141,33 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
 
       const settleSet = (sentSet: SetLog, knownSessionId?: string): Promise<boolean> => {
         const editedSince = markSetSynced(sentSet);
-        return editedSince ? syncEditSet(editedSince, knownSessionId) : Promise.resolve(true);
+        return editedSince ? syncSet(editedSince, knownSessionId) : Promise.resolve(true);
       };
+
+      const removeSet = (removedId: string) => {
+        const withoutRemoved = <Owner extends SessionWithSets>(owner: Owner): Owner => ({
+          ...owner,
+          sets: owner.sets.filter((setLog) => setLog.id !== removedId),
+        });
+        set((state) => ({
+          session: state.session && withoutRemoved(state.session),
+          pendingFinishes: state.pendingFinishes.map(withoutRemoved),
+        }));
+      };
+
+      const isKept = (setId: string): boolean =>
+        [get().session, ...get().pendingFinishes].some((owner) => owner?.sets.some((setLog) => setLog.id === setId));
+
+      async function syncDeleteSet(setLog: LocalSet): Promise<boolean> {
+        if (postsInFlight.has(setLog.id)) return false;
+        try {
+          await deleteSetRequest(setLog.id);
+        } catch (error) {
+          if (!isApiStatus(error, 404)) return false;
+        }
+        removeSet(setLog.id);
+        return true;
+      }
 
       const updatePendingFinish = (finishedId: string, patch: Partial<PendingFinish>) =>
         set((state) => ({
@@ -165,10 +193,14 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       async function syncNewSet(newSet: LocalSet, knownSessionId?: string): Promise<boolean> {
         try {
           const sessionId = knownSessionId ?? (await resolveSessionId(newSet.sessionId));
-          await logSetRequest(sessionId, newSet).catch(async (error: unknown) => {
-            if (!isApiStatus(error, 409)) throw error;
-            if (newSet.editedAt) await patchSet(newSet);
-          });
+          if (!isKept(newSet.id)) return true;
+          postsInFlight.add(newSet.id);
+          await logSetRequest(sessionId, newSet)
+            .catch(async (error: unknown) => {
+              if (!isApiStatus(error, 409)) throw error;
+              if (newSet.editedAt) await patchSet(newSet);
+            })
+            .finally(() => postsInFlight.delete(newSet.id));
         } catch {
           return false;
         }
@@ -185,7 +217,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       }
 
       const syncSet = (setLog: LocalSet, knownSessionId?: string): Promise<boolean> =>
-        setLog.editedAt && setLog.createdOnServer !== false
+        setLog.deletedAt
+          ? syncDeleteSet(setLog)
+          : setLog.editedAt && setLog.createdOnServer !== false
           ? syncEditSet(setLog, knownSessionId)
           : syncNewSet(setLog, knownSessionId);
 
@@ -365,28 +399,24 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
 
         deleteSet: (id) => {
           const { session } = get();
-          if (!session) return;
-          const deleted = session.sets.find((s) => s.id === id);
-          if (deleted) {
-            void useLoadHistoryStore
-              .getState()
-              .invalidate(id, session.athleteId, deleted.exerciseId, "manual_override")
-              .catch(() => {});
+          const deleted = session && visibleSets(session.sets).find((setLog) => setLog.id === id);
+          if (!session || !deleted) return;
+          void useLoadHistoryStore
+            .getState()
+            .invalidate(id, session.athleteId, deleted.exerciseId, "manual_override")
+            .catch(() => {});
+          if (deleted.createdOnServer === false && !postsInFlight.has(id)) {
+            removeSet(id);
+            return;
           }
-          const sets = session.sets.filter((s) => s.id !== id);
-          set({ session: { ...session, sets } });
-          void deleteSetRequest(id).catch(() => {});
+          const tombstone: LocalSet = { ...deleted, deletedAt: new Date().toISOString(), syncedAt: null };
+          set({ session: { ...session, sets: session.sets.map((setLog) => (setLog.id === id ? tombstone : setLog)) } });
+          void syncSet(tombstone);
         },
 
         removeLastSet: (planExerciseId) => {
-          const { session, deleteSet } = get();
-          if (!session) return;
-          for (let i = session.sets.length - 1; i >= 0; i--) {
-            if (session.sets[i]!.planExerciseId === planExerciseId) {
-              deleteSet(session.sets[i]!.id);
-              return;
-            }
-          }
+          const lastSet = get().setsForExercise(planExerciseId).at(-1);
+          if (lastSet) get().deleteSet(lastSet.id);
         },
 
         setExerciseIndex: (index) => set({ currentExerciseIndex: index }),
@@ -448,7 +478,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         setsForExercise: (planExerciseId) => {
           const { session } = get();
           if (!session) return [];
-          return session.sets.filter((s) => s.planExerciseId === planExerciseId);
+          return visibleSets(session.sets).filter((s) => s.planExerciseId === planExerciseId);
         },
       };
     },
@@ -477,7 +507,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         return {
           ...current,
           pendingFinishes,
-          session: { ...sessionResult.data, sets: withoutDeleted(sessionResult.data.sets) },
+          session: sessionResult.data,
           planDay: planDayResult.data,
           currentExerciseIndex:
             typeof p.currentExerciseIndex === "number" ? p.currentExerciseIndex : 0,

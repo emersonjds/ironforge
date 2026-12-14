@@ -11,6 +11,7 @@ import {
 } from "@entities/session";
 import type { PlanDay, AssignedPlan } from "@entities/plan";
 import { ApiError } from "@shared/lib/api/client";
+import { useLoadHistoryStore } from "@entities/load-history";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -229,9 +230,10 @@ describe("useActiveSessionStore — sincronização com a api", () => {
 
       useActiveSessionStore.getState().deleteSet(logged.id);
 
-      expect(useActiveSessionStore.getState().session!.sets).toHaveLength(0);
+      expect(useActiveSessionStore.getState().setsForExercise("pe-1")).toHaveLength(0);
       await flush();
       expect(deleteSetMock).toHaveBeenCalledWith(logged.id);
+      expect(useActiveSessionStore.getState().session!.sets).toHaveLength(0);
     });
 
     it("removeLastSet remove a última série do exercício e sincroniza a exclusão", async () => {
@@ -246,9 +248,10 @@ describe("useActiveSessionStore — sincronização com a api", () => {
 
       useActiveSessionStore.getState().removeLastSet("pe-1");
 
-      expect(useActiveSessionStore.getState().session!.sets).toHaveLength(0);
+      expect(useActiveSessionStore.getState().setsForExercise("pe-1")).toHaveLength(0);
       await flush();
       expect(deleteSetMock).toHaveBeenCalledWith(logged.id);
+      expect(useActiveSessionStore.getState().session!.sets).toHaveLength(0);
     });
   });
 
@@ -427,6 +430,7 @@ describe("useActiveSessionStore — pending finish retry", () => {
     finishSessionMock.mockReset();
     logSetMock.mockReset();
     updateSetMock.mockReset();
+    deleteSetMock.mockReset();
     useActiveSessionStore.setState({ session: null, planDay: null, pendingFinishes: [] });
   });
 
@@ -642,6 +646,103 @@ describe("useActiveSessionStore — pending finish retry", () => {
       await flush();
 
       expect(updateSetMock).toHaveBeenCalledWith(logged.id, expect.objectContaining({ weight: 105 }));
+      expect(useActiveSessionStore.getState().pendingFinishes).toEqual([]);
+    });
+
+    it("sends the DELETE once the POST answers when the set is deleted in flight", async () => {
+      deleteSetMock.mockResolvedValue(undefined);
+      const logged = await logSlowSet();
+      await flush();
+
+      useActiveSessionStore.getState().deleteSet(logged.id);
+      await flush();
+      expect(deleteSetMock).not.toHaveBeenCalled();
+      expect(useActiveSessionStore.getState().setsForExercise("pe-1")).toEqual([]);
+
+      resolvePost(apiSetFor({ id: logged.id }));
+      await flush();
+
+      expect(deleteSetMock).toHaveBeenCalledWith(logged.id);
+      expect(useActiveSessionStore.getState().session!.sets).toEqual([]);
+    });
+  });
+
+  describe("delete while offline", () => {
+    const SYNCED_SET = { ...LOCAL_SET, syncedAt: "2026-08-27T10:05:01.000Z", createdOnServer: true };
+
+    it("keeps a hidden, persisted tombstone for a synced set and sends the DELETE when back online", async () => {
+      useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [SYNCED_SET] }, planDay: PLAN_DAY });
+      deleteSetMock.mockRejectedValueOnce(new Error("offline"));
+
+      useActiveSessionStore.getState().deleteSet(SYNCED_SET.id);
+      await flush();
+      await useActiveSessionStore.persist.rehydrate();
+
+      const [tombstone] = useActiveSessionStore.getState().session!.sets;
+      expect(tombstone!.deletedAt).not.toBeNull();
+      expect(tombstone!.syncedAt).toBeNull();
+      expect(useActiveSessionStore.getState().setsForExercise("pe-1")).toEqual([]);
+
+      deleteSetMock.mockResolvedValue(undefined);
+      await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+      expect(deleteSetMock).toHaveBeenCalledTimes(2);
+      expect(logSetMock).not.toHaveBeenCalled();
+      expect(useActiveSessionStore.getState().session!.sets).toEqual([]);
+    });
+
+    it("clears the tombstone when the DELETE answers 404", async () => {
+      useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [SYNCED_SET] } });
+      deleteSetMock.mockRejectedValue(new ApiError("not found", 404, "SET_NOT_FOUND"));
+
+      useActiveSessionStore.getState().deleteSet(SYNCED_SET.id);
+      await flush();
+
+      expect(useActiveSessionStore.getState().session!.sets).toEqual([]);
+    });
+
+    it("never sends a POST or a DELETE for a set the server never saw", async () => {
+      useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [] } });
+      echoSet();
+
+      const logged = useActiveSessionStore.getState().logSet(draftSet(1));
+      useActiveSessionStore.getState().deleteSet(logged.id);
+      await flush();
+      await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+
+      expect(logSetMock).not.toHaveBeenCalled();
+      expect(deleteSetMock).not.toHaveBeenCalled();
+      expect(useActiveSessionStore.getState().session!.sets).toEqual([]);
+    });
+
+    it("hides the deleted set from the load history", async () => {
+      useActiveSessionStore.setState({ session: { ...ACTIVE, sets: [] } });
+      echoSet();
+      deleteSetMock.mockRejectedValue(new Error("offline"));
+      const logged = useActiveSessionStore.getState().logSet(draftSet(1));
+      await flush();
+
+      useActiveSessionStore.getState().deleteSet(logged.id);
+      await flush();
+
+      const entryIds = useLoadHistoryStore
+        .getState()
+        .getEntriesFor("athlete-1", logged.exerciseId)
+        .map((entry) => entry.id);
+      expect(entryIds).not.toContain(logged.id);
+    });
+
+    it("sends the DELETE for a tombstone inside a pending finish instead of a POST", async () => {
+      const tombstone = { ...LOCAL_SET, createdOnServer: true, deletedAt: "2026-08-27T10:07:00.000Z" };
+      useActiveSessionStore.setState({
+        pendingFinishes: [{ ...FINISHED, serverSessionId: "server-session-1", sets: [tombstone] }],
+      });
+      deleteSetMock.mockResolvedValue(undefined);
+      finishSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY));
+
+      await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+
+      expect(deleteSetMock).toHaveBeenCalledWith(tombstone.id);
+      expect(logSetMock).not.toHaveBeenCalled();
       expect(useActiveSessionStore.getState().pendingFinishes).toEqual([]);
     });
   });
