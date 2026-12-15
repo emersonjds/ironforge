@@ -1,4 +1,5 @@
 import "../global.css";
+import { hideDevMenuButton } from "@lib/dev-menu";
 import { queryClient } from "@lib/query/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { colors } from "@theme/colors";
@@ -14,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 cssInterop(View, { className: "style" });
 
 SplashScreen.preventAutoHideAsync();
+hideDevMenuButton();
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
