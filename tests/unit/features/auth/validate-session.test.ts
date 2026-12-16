@@ -63,6 +63,31 @@ describe("validateSession", () => {
     expect(state.user?.displayName).toBe("Bruno Aluno Atualizado");
   });
 
+  it("refreshes the athlete's coach id from the API", async () => {
+    useAuthStore.setState({
+      athleteProfile: {
+        userId: "user-1",
+        coachId: "coach-amanda",
+        goal: "hypertrophy",
+        experienceLevel: "intermediate",
+        unitSystem: "kg",
+        bodyweightKg: null,
+        restrictions: [],
+        videoPerformerPref: "any",
+        onboardingCompleted: true,
+      },
+    });
+    fetchMeMock.mockResolvedValue({
+      ...EXISTING_USER,
+      coachId: "coach-1",
+      athleteId: "athlete-1",
+    });
+
+    await validateSession();
+
+    expect(useAuthStore.getState().athleteProfile?.coachId).toBe("coach-1");
+  });
+
   it("token inválido (401): derruba a sessão local", async () => {
     fetchMeMock.mockRejectedValue(new ApiError("Não autorizado", 401, "UNAUTHORIZED"));
 
