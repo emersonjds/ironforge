@@ -10,7 +10,6 @@ import {
 import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { purgeUserData } from "@shared/lib/storage/user-data";
-import { mockRelation } from "@shared/mocks";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { AthleteProfile, User } from "@/types/domain";
@@ -97,7 +96,7 @@ export const useAuthStore = create<AuthState>()(
       signIn: async (user, tokens, athleteProfile, role = "athlete") => {
         const profile: AthleteProfile = athleteProfile ?? {
           userId: user.id,
-          coachId: role === "athlete" ? mockRelation.coachId : null,
+          coachId: null,
           ...DEFAULT_ATHLETE_PROFILE,
         };
         await saveTokens(tokens);
@@ -170,7 +169,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: STORAGE_KEYS.auth,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({
         user,
@@ -187,7 +186,12 @@ export const useAuthStore = create<AuthState>()(
         hasCompletedOnboarding,
         dataOwnerId,
       }),
-      migrate: () => ({ ...SIGNED_OUT_STATE, dataOwnerId: null }),
+      migrate: (persistedState, version) => {
+        if (version !== 1) return { ...SIGNED_OUT_STATE, dataOwnerId: null };
+        const state = persistedState as PersistedAuthState;
+        if (state.athleteProfile?.coachId !== "coach-amanda") return state;
+        return { ...state, athleteProfile: { ...state.athleteProfile, coachId: null } };
+      },
       onRehydrateStorage: () => {
         const restoring = restoreTokens();
         return () => {
@@ -232,6 +236,10 @@ export async function validateSession(): Promise<void> {
   try {
     const me = await fetchMe();
     useAuthStore.getState().setUser(toDomainUser(me));
+    const { athleteProfile } = useAuthStore.getState();
+    if (athleteProfile) {
+      useAuthStore.setState({ athleteProfile: { ...athleteProfile, coachId: me.coachId } });
+    }
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) await expireSession();
   }
