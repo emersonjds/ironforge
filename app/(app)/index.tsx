@@ -230,25 +230,32 @@ function WeekStrip({
   onOpenDay: (date: Date, session: StoredSession | null) => void;
 }) {
   const assignments = useAssignments();
-  const plan = pickActiveAssignment(assignments.data ?? []);
+  const plan = assignments.data?.find((assignment) => assignment.status === "active");
   const today = new Date();
   const dayIdx = (today.getDay() + 6) % 7;
+  const weekDates = DAY_SHORT.map((_abbrev, idx) => {
+    const dayDate = new Date(today);
+    dayDate.setDate(today.getDate() - dayIdx + idx);
+    return dayDate;
+  });
+  const trainedThisWeek = weekDates.filter(
+    (dayDate) => sessionHistory[dayDate.toISOString().slice(0, 10)],
+  ).length;
 
   return (
     <VStack space={3}>
       <HStack justify="between" align="center">
         <Text variant="label">Frequência Semanal</Text>
-        {plan ? (
+        {plan?.days.length ? (
           <Text variant="caption" className="normal-case tracking-normal">
-            {Object.keys(sessionHistory).length} de {plan.days.length} sessões
+            {trainedThisWeek} de {plan.days.length} sessões
           </Text>
         ) : null}
       </HStack>
       <HStack space={2}>
         {DAY_SHORT.map((abbrev, idx) => {
           const isToday = idx === dayIdx;
-          const dayDate = new Date(today);
-          dayDate.setDate(today.getDate() - dayIdx + idx);
+          const dayDate = weekDates[idx] ?? today;
           const dateKey = dayDate.toISOString().slice(0, 10);
           const sessionForDay = sessionHistory[dateKey] ?? null;
           const isDone = sessionForDay !== null;

@@ -2,7 +2,10 @@ import DashboardScreen from "@app/(app)/index";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
 import type { AssignedPlan, PlanDay } from "@entities/plan";
+import type { SessionWithSets } from "@entities/session";
 import { useAuthStore } from "@features/auth/store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { router } from "expo-router";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../support/screen";
@@ -91,6 +94,20 @@ const PLAN: AssignedPlan = {
   syncedAt: null,
 };
 
+const SESSION: SessionWithSets = {
+  id: "session-1",
+  athleteId: "user-1",
+  assignedPlanId: "plan-1",
+  planDayId: "day-a",
+  startedAt: "2026-12-01T10:00:00.000Z",
+  endedAt: "2026-12-01T11:00:00.000Z",
+  bodyweightKg: null,
+  notes: null,
+  perceivedFatigue: null,
+  syncedAt: null,
+  sets: [],
+};
+
 const renderHome = async (): Promise<ReactTestRenderer> => {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
@@ -106,6 +123,11 @@ describe("DashboardScreen", () => {
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false });
     useAuthStore.setState({ user: null });
     jest.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    jest.useRealTimers();
+    await AsyncStorage.clear();
   });
 
   it("offers a retry when the plan cannot load", async () => {
@@ -188,8 +210,51 @@ describe("DashboardScreen", () => {
     expect(screenText(renderer)).toContain("0 de 2 sessões");
   });
 
-  it("hides the weekly frequency count without an assigned plan", async () => {
-    mockAssignments.data = [];
+  it("counts only this week's trained days", async () => {
+    jest.useFakeTimers({
+      now: new Date("2026-12-16T15:00:00.000Z"),
+      doNotFake: [
+        "nextTick",
+        "setImmediate",
+        "clearImmediate",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "queueMicrotask",
+      ],
+    });
+    const trainedOn = (date: string): SessionWithSets => ({
+      ...SESSION,
+      id: `session-${date}`,
+      startedAt: `${date}T10:00:00.000Z`,
+    });
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.sessionHistory,
+      JSON.stringify(
+        Object.fromEntries(
+          ["2026-12-08", "2026-12-13", "2026-12-14", "2026-12-16"].map((date) => [
+            date,
+            trainedOn(date),
+          ]),
+        ),
+      ),
+    );
+    mockAssignments.data = [{ ...PLAN, days: [...PLAN.days, { ...DAY, id: "day-c" }] }];
+    const renderer = await renderHome();
+    await act(async () => {});
+
+    expect(screenText(renderer)).toContain("2 de 3 sessões");
+  });
+
+  it.each([
+    ["without an assigned plan", { data: [] }],
+    ["while assignments load", { isLoading: true }],
+    ["when assignments fail", { isError: true }],
+    ["with only a finished plan", { data: [{ ...PLAN, status: "completed" as const }] }],
+    ["with a plan of no days", { data: [{ ...PLAN, days: [] }] }],
+  ])("hides the weekly frequency count %s", async (_case, assignmentsState) => {
+    Object.assign(mockAssignments, assignmentsState);
     const renderer = await renderHome();
 
     expect(screenText(renderer)).toContain("Frequência Semanal");
