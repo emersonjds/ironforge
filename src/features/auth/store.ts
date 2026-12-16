@@ -10,7 +10,6 @@ import {
 import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@shared/lib/api/client";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
 import { purgeUserData } from "@shared/lib/storage/user-data";
-import { mockRelation } from "@shared/mocks";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { AthleteProfile, User } from "@/types/domain";
@@ -97,7 +96,7 @@ export const useAuthStore = create<AuthState>()(
       signIn: async (user, tokens, athleteProfile, role = "athlete") => {
         const profile: AthleteProfile = athleteProfile ?? {
           userId: user.id,
-          coachId: role === "athlete" ? mockRelation.coachId : null,
+          coachId: null,
           ...DEFAULT_ATHLETE_PROFILE,
         };
         await saveTokens(tokens);

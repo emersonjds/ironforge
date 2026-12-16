@@ -47,12 +47,12 @@ describe("useAuthStore", () => {
   });
 
   describe("signIn", () => {
-    it("aluno sem athleteProfile: monta perfil default com o coach do mock e onboarding pendente", async () => {
+    it("athlete without athleteProfile: default profile with no coach and onboarding pending", async () => {
       await useAuthStore.getState().signIn(BASE_USER, TOKENS);
 
       const state = useAuthStore.getState();
       expect(state.role).toBe("athlete");
-      expect(state.athleteProfile?.coachId).toBe("coach-amanda");
+      expect(state.athleteProfile?.coachId).toBeNull();
       expect(state.hasCompletedOnboarding).toBe(false);
       expect(getApiAuthToken()).toBe("token-1");
     });
