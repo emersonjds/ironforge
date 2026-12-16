@@ -56,7 +56,12 @@
       "policy": "sdkVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/0269a230-d442-4fa6-8062-33eee62435a3"
+      "url": "https://u.expo.dev/0269a230-d442-4fa6-8062-33eee62435a3",
+      "codeSigningCertificate": "./certs/certificate.pem",
+      "codeSigningMetadata": {
+        "keyid": "main",
+        "alg": "rsa-v1_5-sha256"
+      }
     }
   }
 }

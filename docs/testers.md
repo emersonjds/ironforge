@@ -8,8 +8,11 @@ Testers run the app in Expo Go (SDK 54) from an EAS Update on the `preview` bran
 EXPO_PUBLIC_API_URL=https://api-production-2a7c791b.up.railway.app \
 EXPO_PUBLIC_WEB_PANEL_URL=https://web-production-fe757aee.up.railway.app \
 EXPO_NO_DOTENV=1 \
-npx eas update --branch preview --platform all --message "Versao de testes" --non-interactive
+npx eas update --branch preview --platform all --message "Versao de testes" --non-interactive \
+  --private-key-path ~/.ironforge/keys/private-key.pem
 ```
+
+- Updates must be signed: builds made after IRON-66 reject an unsigned update. Key, rotation and recovery: `docs/ota-code-signing.md`.
 
 - `eas update` does not read `eas.json` build env; the API URL comes from the shell. `EXPO_NO_DOTENV=1` keeps a local `.env` (localhost, dev password) out of the bundle.
 - The dev-login shortcut is gated by `__DEV__`, so it never ships in an update.
