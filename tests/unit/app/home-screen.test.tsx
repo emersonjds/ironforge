@@ -171,7 +171,32 @@ describe("DashboardScreen", () => {
     expect(screenText(renderer)).not.toContain("Atleta");
   });
 
-  it("ticks a supplement and opens a day of the week strip", async () => {
+  it("shows no hydration, supplements or reminder without a backend for them", async () => {
+    mockAssignments.data = [PLAN];
+    const renderer = await renderHome();
+
+    const text = screenText(renderer);
+    expect(text).not.toContain("Hidratação");
+    expect(text).not.toContain("Suplementação");
+    expect(text).not.toContain("Lembrete");
+  });
+
+  it("counts weekly frequency against the assigned plan's days", async () => {
+    mockAssignments.data = [PLAN];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("0 de 2 sessões");
+  });
+
+  it("hides the weekly frequency count without an assigned plan", async () => {
+    mockAssignments.data = [];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Frequência Semanal");
+    expect(screenText(renderer)).not.toContain("sessões");
+  });
+
+  it("opens a day of the week strip", async () => {
     mockAssignments.data = [];
     const renderer = await renderHome();
     const byLabelPrefix = (prefix: string) =>
@@ -181,16 +206,6 @@ describe("DashboardScreen", () => {
           typeof node.props.onPress === "function" &&
           String(node.props.accessibilityLabel ?? "").startsWith(prefix),
       )[0];
-
-    const firstSupplement = renderer.root.findAll(
-      (node) => typeof node.type !== "string" && node.props.accessibilityRole === "checkbox",
-    )[0];
-    const stateBefore = firstSupplement?.props.accessibilityState;
-    await act(async () => firstSupplement?.props.onPress?.());
-    const supplementAfter = renderer.root.findAll(
-      (node) => typeof node.type !== "string" && node.props.accessibilityRole === "checkbox",
-    )[0];
-    expect(supplementAfter?.props.accessibilityState).not.toEqual(stateBefore);
 
     await act(async () => byLabelPrefix("Ver treino de ")?.props.onPress?.());
     expect(screenText(renderer)).toMatch(/feira|sábado|domingo/);

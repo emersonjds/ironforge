@@ -9,15 +9,11 @@ import {
 } from "@entities/plan";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
-// Frequência semanal ainda não tem endpoint — SEED_PLAN segue mock só para essa seção.
-import { SEED_PLAN } from "@features/plans/data/seed-plan";
 import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
 import { useSessionHistory } from "@features/workout/hooks/use-session-history";
 import { reconcileActiveSession } from "@features/workout/store";
-// Hidratação, suplementação e lembrete ainda não têm endpoint — seguem mock só pra essas seções.
-import { mockHydration, mockReminder, mockSupplements, type Supplement } from "@shared/mocks";
 import { colors } from "@theme/colors";
 import { AppHeader, Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
 import { router } from "expo-router";
@@ -63,7 +59,6 @@ function getGreeting(): string {
 
 export default function DashboardScreen() {
   const sessionHistory = useSessionHistory();
-  const [supplements, setSupplements] = useState<Supplement[]>(mockSupplements);
   const [sheetSession, setSheetSession] = useState<StoredSession | null>(null);
   const [sheetDateLabel, setSheetDateLabel] = useState("");
   const [sheetVisible, setSheetVisible] = useState(false);
@@ -74,10 +69,6 @@ export default function DashboardScreen() {
       date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }),
     );
     setSheetVisible(true);
-  }
-
-  function toggleSupplement(id: string) {
-    setSupplements((prev) => prev.map((s) => (s.id === id ? { ...s, taken: !s.taken } : s)));
   }
 
   const authUser = useAuthStore((s) => s.user);
@@ -102,22 +93,9 @@ export default function DashboardScreen() {
 
             <TodayHeroCard />
 
-            <HydrationCard />
-
-            <SupplementsCard items={supplements} onToggle={toggleSupplement} />
-
             <WeekStrip sessionHistory={sessionHistory} onOpenDay={openDaySheet} />
 
             <UpcomingSessions />
-
-            <Card variant="sunken" padding="lg">
-              <VStack space={2}>
-                <Text variant="label">Lembrete</Text>
-                <Text variant="bodySmall" className="text-text-secondary leading-relaxed">
-                  {mockReminder}
-                </Text>
-              </VStack>
-            </Card>
           </VStack>
         </View>
       </ScrollView>
@@ -244,79 +222,6 @@ function TodayHeroCard() {
   );
 }
 
-function HydrationCard() {
-  const pct = Math.min(mockHydration.currentLiters / mockHydration.goalLiters, 1);
-  return (
-    <Card variant="raised" padding="lg">
-      <VStack space={3}>
-        <HStack justify="between" align="center">
-          <HStack space={2} align="center">
-            <Ionicons name="water-outline" size={16} color={colors.forest[500]} />
-            <Text variant="label">Hidratação</Text>
-          </HStack>
-          <Text variant="caption" className="normal-case tracking-normal">
-            Meta: {mockHydration.goalLiters.toFixed(1)}L
-          </Text>
-        </HStack>
-        <View className="flex-row items-baseline gap-1.5">
-          <Text className="font-display text-4xl font-black text-text-primary leading-none">
-            {mockHydration.currentLiters.toFixed(1)}
-          </Text>
-          <Text className="text-base font-semibold text-text-tertiary leading-none">Litros</Text>
-        </View>
-        <View className="h-2 rounded-full bg-surface-300 overflow-hidden">
-          <View className="h-2 rounded-full bg-forest-500" style={{ width: `${pct * 100}%` }} />
-        </View>
-      </VStack>
-    </Card>
-  );
-}
-
-function SupplementsCard({
-  items,
-  onToggle,
-}: {
-  items: Supplement[];
-  onToggle: (id: string) => void;
-}) {
-  return (
-    <Card variant="raised" padding="lg">
-      <VStack space={4}>
-        <HStack space={2} align="center">
-          <Ionicons name="nutrition-outline" size={16} color={colors.forest[500]} />
-          <Text variant="label">Suplementação</Text>
-        </HStack>
-        <VStack space={3}>
-          {items.map((s) => (
-            <Pressable
-              key={s.id}
-              onPress={() => onToggle(s.id)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: s.taken }}
-              accessibilityLabel={`${s.name}, ${s.dose}`}
-              className="flex-row items-center gap-3 active:opacity-70"
-            >
-              <Ionicons
-                name={s.taken ? "checkmark-circle" : "ellipse-outline"}
-                size={24}
-                color={s.taken ? colors.forest[500] : colors.text.tertiary}
-              />
-              <Text
-                className={`text-base flex-1 ${
-                  s.taken ? "text-text-tertiary line-through" : "text-text-primary"
-                }`}
-              >
-                {s.name}
-              </Text>
-              <Text variant="bodySmall">{s.dose}</Text>
-            </Pressable>
-          ))}
-        </VStack>
-      </VStack>
-    </Card>
-  );
-}
-
 function WeekStrip({
   sessionHistory,
   onOpenDay,
@@ -324,6 +229,8 @@ function WeekStrip({
   sessionHistory: Record<string, StoredSession>;
   onOpenDay: (date: Date, session: StoredSession | null) => void;
 }) {
+  const assignments = useAssignments();
+  const plan = pickActiveAssignment(assignments.data ?? []);
   const today = new Date();
   const dayIdx = (today.getDay() + 6) % 7;
 
@@ -331,9 +238,11 @@ function WeekStrip({
     <VStack space={3}>
       <HStack justify="between" align="center">
         <Text variant="label">Frequência Semanal</Text>
-        <Text variant="caption" className="normal-case tracking-normal">
-          {Object.keys(sessionHistory).length} de {SEED_PLAN.days.length} sessões
-        </Text>
+        {plan ? (
+          <Text variant="caption" className="normal-case tracking-normal">
+            {Object.keys(sessionHistory).length} de {plan.days.length} sessões
+          </Text>
+        ) : null}
       </HStack>
       <HStack space={2}>
         {DAY_SHORT.map((abbrev, idx) => {
