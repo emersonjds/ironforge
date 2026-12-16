@@ -11,8 +11,17 @@ function listSourceFiles(dir: string): string[] {
     .filter((path) => SOURCE_EXTENSIONS.some((extension) => path.endsWith(extension)));
 }
 
+const readIfPresent = (path: string): string => {
+  try {
+    return readFileSync(path, "utf-8");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return "";
+    throw error;
+  }
+};
+
 export function findFilesContaining(literal: string): string[] {
   return SCAN_DIRS.flatMap((dir) => listSourceFiles(join(REPO_ROOT, dir))).filter((path) =>
-    readFileSync(path, "utf-8").includes(literal),
+    readIfPresent(path).includes(literal),
   );
 }
