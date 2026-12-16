@@ -299,6 +299,33 @@ describe("useAuthStore", () => {
       expect(fetchMeMock).toHaveBeenCalledTimes(1);
     });
 
+    it("v1 migration clears the invented coach id and keeps the session", async () => {
+      fetchMeMock.mockRejectedValue(new Error("Network request failed"));
+      await SecureStore.setItemAsync("ironforge.access-token", "persisted-token");
+      await SecureStore.setItemAsync("ironforge.refresh-token", "persisted-refresh-token");
+      await AsyncStorage.setItem(
+        STORAGE_KEYS.auth,
+        JSON.stringify({
+          state: {
+            user: BASE_USER,
+            role: "athlete",
+            isAuthenticated: true,
+            hasCompletedOnboarding: true,
+            athleteProfile: { userId: "user-1", coachId: "coach-amanda", onboardingCompleted: true },
+          },
+          version: 1,
+        }),
+      );
+
+      await useAuthStore.persist.rehydrate();
+      await whenTokensRestored();
+
+      const state = useAuthStore.getState();
+      expect(state.isAuthenticated).toBe(true);
+      expect(state.user?.id).toBe("user-1");
+      expect(state.athleteProfile?.coachId).toBeNull();
+    });
+
     it("sem token persistido: limpa o token da API e não valida sessão", async () => {
       await AsyncStorage.setItem(
         STORAGE_KEYS.auth,

@@ -169,7 +169,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: STORAGE_KEYS.auth,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({
         user,
@@ -186,7 +186,12 @@ export const useAuthStore = create<AuthState>()(
         hasCompletedOnboarding,
         dataOwnerId,
       }),
-      migrate: () => ({ ...SIGNED_OUT_STATE, dataOwnerId: null }),
+      migrate: (persistedState, version) => {
+        if (version !== 1) return { ...SIGNED_OUT_STATE, dataOwnerId: null };
+        const state = persistedState as PersistedAuthState;
+        if (state.athleteProfile?.coachId !== "coach-amanda") return state;
+        return { ...state, athleteProfile: { ...state.athleteProfile, coachId: null } };
+      },
       onRehydrateStorage: () => {
         const restoring = restoreTokens();
         return () => {
@@ -231,6 +236,10 @@ export async function validateSession(): Promise<void> {
   try {
     const me = await fetchMe();
     useAuthStore.getState().setUser(toDomainUser(me));
+    const { athleteProfile } = useAuthStore.getState();
+    if (athleteProfile) {
+      useAuthStore.setState({ athleteProfile: { ...athleteProfile, coachId: me.coachId } });
+    }
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) await expireSession();
   }
