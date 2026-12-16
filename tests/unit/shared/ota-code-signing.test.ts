@@ -27,11 +27,10 @@ describe("OTA code signing", () => {
   });
 
   it("tracks no private key in git", () => {
-    const search = spawnSync(
-      "git",
-      ["grep", "-l", "-E", "BEGIN (RSA )?PRIVATE KEY"],
-      { cwd: repoRoot, encoding: "utf8" },
-    );
+    const search = spawnSync("git", ["grep", "-l", "-E", "BEGIN (RSA )?PRIVATE KEY"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    });
     expect(search.status).toBe(1);
     expect(search.stdout).toBe("");
   });
