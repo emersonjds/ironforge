@@ -311,7 +311,11 @@ describe("useAuthStore", () => {
             role: "athlete",
             isAuthenticated: true,
             hasCompletedOnboarding: true,
-            athleteProfile: { userId: "user-1", coachId: "coach-amanda", onboardingCompleted: true },
+            athleteProfile: {
+              userId: "user-1",
+              coachId: "coach-amanda",
+              onboardingCompleted: true,
+            },
           },
           version: 1,
         }),
