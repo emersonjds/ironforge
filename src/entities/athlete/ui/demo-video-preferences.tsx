@@ -1,18 +1,13 @@
 import { HStack, Text, VStack } from "@ui/index";
 import { cssInterop } from "nativewind";
 import { Pressable } from "react-native";
-import type { Gender, OwnPreferencesInput, VideoPerformerPref } from "../schema";
+import type { Gender, OwnPreferencesInput } from "../schema";
 
 cssInterop(Pressable, { className: "style" });
 
 const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: "female", label: "Feminino" },
   { value: "male", label: "Masculino" },
-];
-
-const PERFORMER_OPTIONS: { value: VideoPerformerPref; label: string }[] = [
-  { value: "same", label: "Pessoas do mesmo sexo" },
-  { value: "any", label: "Tanto faz" },
 ];
 
 function Choice({
@@ -47,12 +42,10 @@ function Choice({
 
 export function DemoVideoPreferences({
   gender,
-  videoPerformerPref,
   disabled = false,
   onChange,
 }: {
   gender: Gender | null;
-  videoPerformerPref: VideoPerformerPref | null;
   disabled?: boolean;
   onChange: (input: OwnPreferencesInput) => void;
 }) {
@@ -72,25 +65,9 @@ export function DemoVideoPreferences({
           ))}
         </HStack>
       </VStack>
-      <VStack space={2}>
-        <Text variant="label">Quem aparece nos vídeos</Text>
-        <HStack space={2}>
-          {PERFORMER_OPTIONS.map((option) => (
-            <Choice
-              key={option.value}
-              label={option.label}
-              checked={videoPerformerPref === option.value}
-              disabled={disabled || (option.value === "same" && gender === null)}
-              onPress={() => onChange({ videoPerformerPref: option.value })}
-            />
-          ))}
-        </HStack>
-        {gender === null ? (
-          <Text variant="bodySmall" className="text-text-tertiary">
-            Informe o sexo para usar esta opção.
-          </Text>
-        ) : null}
-      </VStack>
+      <Text variant="bodySmall" className="text-text-tertiary">
+        Os vídeos mostram pessoas do mesmo sexo sempre que houver.
+      </Text>
     </VStack>
   );
 }

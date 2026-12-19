@@ -73,7 +73,6 @@ describe("validateSession", () => {
         unitSystem: "kg",
         bodyweightKg: null,
         restrictions: [],
-        videoPerformerPref: "any",
         onboardingCompleted: true,
       },
     });

@@ -121,7 +121,6 @@ describe("onboarding demo videos", () => {
           experienceLevel: "intermediate",
           unitSystem: "kg",
           gender: "female",
-          videoPerformerPref: "same",
           onboardingCompleted: false,
         });
       }),
@@ -158,15 +157,14 @@ describe("onboarding demo videos", () => {
     expect(router.replace).toHaveBeenCalledWith("/(app)");
   });
 
-  it("saves the picked gender and preference before opening the app", async () => {
+  it("saves the picked gender before opening the app, with no performer choice", async () => {
     const renderer = await renderDemoVideos();
 
-    expect(isDisabled(renderer, "Pessoas do mesmo sexo")).toBe(true);
+    expect(screenText(renderer)).not.toContain("Tanto faz");
     await press(renderer, "Feminino");
-    await press(renderer, "Pessoas do mesmo sexo");
     await press(renderer, "Continuar");
 
-    expect(patchBodies).toEqual([{ gender: "female", videoPerformerPref: "same" }]);
+    expect(patchBodies).toEqual([{ gender: "female" }]);
     expect(completeOnboarding).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/(app)");
   });
@@ -179,7 +177,7 @@ describe("onboarding demo videos", () => {
     );
     const renderer = await renderDemoVideos();
 
-    await press(renderer, "Tanto faz");
+    await press(renderer, "Masculino");
     await press(renderer, "Continuar");
 
     expect(alertSpy).toHaveBeenCalledWith(

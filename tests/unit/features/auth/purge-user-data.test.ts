@@ -200,7 +200,6 @@ describe("user data purge", () => {
             unitSystem: "kg",
             bodyweightKg: 82.5,
             restrictions: [],
-            videoPerformerPref: "any",
             onboardingCompleted: true,
           },
           isAuthenticated: false,

@@ -283,6 +283,13 @@ export function ExerciseDetailScreen({
               {exercise.equipmentDetail ? ` · ${exercise.equipmentDetail}` : ""}
             </Text>
           </VStack>
+
+          <Button
+            label="Ver evolução de carga"
+            variant="ghost"
+            fullWidth
+            onPress={() => router.push(`/exercise-progress/${chosenExerciseId}`)}
+          />
         </VStack>
       </ScrollView>
 

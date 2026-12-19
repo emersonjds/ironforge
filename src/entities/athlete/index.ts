@@ -25,7 +25,6 @@ export type {
   Gender,
   OwnAthleteProfile,
   OwnPreferencesInput,
-  VideoPerformerPref,
 } from "./schema";
 export { AthleteProfileSchema } from "./schema";
 export { DemoVideoPreferences } from "./ui/demo-video-preferences";

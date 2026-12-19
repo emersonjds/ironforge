@@ -19,7 +19,7 @@ jest.mock(
   "react-native-safe-area-context",
   () => require("react-native-safe-area-context/jest/mock").default,
 );
-jest.mock("expo-router", () => ({ router: { back: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn() } }));
 jest.mock("react-native-youtube-iframe", () => () => null);
 jest.mock("expo-video", () => ({ useVideoPlayer: jest.fn(), VideoView: () => null }));
 
@@ -255,6 +255,17 @@ describe("ExerciseDetailScreen", () => {
       expect(earlierSet.exerciseId).toBe("ex-bench-barbell");
       expect(laterSet.exerciseId).toBe("ex-bench-machine");
       expect(laterSet.planExerciseId).toBe("pe-1");
+    });
+
+    it("opens the load evolution of the chosen variation", async () => {
+      mockCatalog.items = [BENCH, MACHINE, DUMBBELL];
+      startWorkout();
+      const renderer = await renderDetail();
+
+      await press(renderer, "Fazer na máquina");
+      await press(renderer, "Ver evolução de carga");
+
+      expect(router.push).toHaveBeenCalledWith("/exercise-progress/ex-bench-machine");
     });
 
     it("lets the student pick among several members of the other mode", async () => {
