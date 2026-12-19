@@ -1,10 +1,13 @@
 export type { PersonalRecordEntry, RemoteLoadHistoryEntry, WeekSummary } from "./api";
 export { fetchLoadHistory, fetchLoadHistorySummary, fetchPersonalRecords } from "./api";
+export { useExerciseEvolution } from "./hooks/use-exercise-evolution";
 export { useLoadHistorySummary } from "./hooks/use-load-history-summary";
 export { usePersonalRecords } from "./hooks/use-personal-records";
 export { useRemoteLoadHistory } from "./hooks/use-remote-load-history";
 export type { SetSuggestionWithNote } from "./hooks/use-suggest-next-set";
 export { useSuggestNextSet } from "./hooks/use-suggest-next-set";
+export type { ExerciseEvolutionPoint } from "./lib/exercise-evolution";
+export { buildExerciseEvolution } from "./lib/exercise-evolution";
 export { pickHeaviestRecord } from "./lib/pick-heaviest-record";
 export type {
   PreviousSet,
