@@ -1,4 +1,10 @@
-import { type CoachPayment, useCoachPayment } from "@entities/athlete";
+import {
+  type CoachPayment,
+  DemoVideoPreferences,
+  useCoachPayment,
+  useOwnAthleteProfile,
+  useUpdateOwnPreferences,
+} from "@entities/athlete";
 import { useExercises } from "@entities/exercise";
 import {
   activeWeeksCount,
@@ -125,6 +131,8 @@ export default function ProfileScreen() {
             <PersonalRecordHero />
 
             <CoachCard />
+
+            <DemoVideosCard />
 
             <PaymentCard />
 
@@ -327,6 +335,29 @@ function CoachCard() {
           onPress={() => Alert.alert("Suporte", "Abrindo conversa com sua treinadora…")}
         />
       </HStack>
+    </Card>
+  );
+}
+
+function DemoVideosCard() {
+  const ownProfile = useOwnAthleteProfile();
+  const updatePreferences = useUpdateOwnPreferences();
+
+  return (
+    <Card variant="raised" padding="lg">
+      <VStack space={3}>
+        <Text variant="label">Vídeos de demonstração</Text>
+        <DemoVideoPreferences
+          gender={ownProfile.data?.gender ?? null}
+          videoPerformerPref={ownProfile.data?.videoPerformerPref ?? null}
+          disabled={ownProfile.isLoading}
+          onChange={(input) =>
+            updatePreferences.mutate(input, {
+              onError: () => Alert.alert("Não foi possível salvar sua preferência. Tente de novo."),
+            })
+          }
+        />
+      </VStack>
     </Card>
   );
 }

@@ -41,6 +41,8 @@ jest.mock("@entities/plan", () => ({
   useAssignments: () => mockAssignments,
 }));
 jest.mock("@entities/exercise", () => ({ useExercises: () => mockExercises }));
+const mockDiet: { data: { name: string } | null | undefined } = { data: undefined };
+jest.mock("@entities/diet", () => ({ useOwnDiet: () => mockDiet }));
 jest.mock("@features/workout/store", () => ({ reconcileActiveSession: jest.fn() }));
 
 const DAY: PlanDay = {
@@ -121,8 +123,34 @@ describe("DashboardScreen", () => {
   beforeEach(() => {
     Object.assign(mockAssignments, { data: undefined, isLoading: false, isError: false });
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false });
+    mockDiet.data = undefined;
     useAuthStore.setState({ user: null });
     jest.clearAllMocks();
+  });
+
+  it("opens the assigned diet from its shortcut", async () => {
+    mockAssignments.data = [];
+    mockDiet.data = { name: "Cutting verão" };
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Cutting verão");
+    await press(renderer, "Sua dieta");
+    expect(router.push).toHaveBeenCalledWith("/diet");
+  });
+
+  it("says there is no diet yet on the shortcut", async () => {
+    mockAssignments.data = [];
+    mockDiet.data = null;
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Nenhuma dieta ainda");
+  });
+
+  it("keeps the diet shortcut quiet while the diet is unknown", async () => {
+    mockAssignments.data = [];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Toque para ver");
   });
 
   afterEach(async () => {
@@ -174,6 +202,29 @@ describe("DashboardScreen", () => {
     });
     await press(renderer, "Ver agenda");
     expect(router.push).toHaveBeenCalledWith("/(app)/workouts");
+  });
+
+  it("shows this week's periodization on the hero card only when the coach set it", async () => {
+    const today = new Date();
+    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const week1 = {
+      weekNumber: 1,
+      volumeMultiplier: 0.9,
+      rir: 2,
+      intensityNote: "Semana de deload",
+    };
+    mockAssignments.data = [{ ...PLAN, startDate: localToday, weekConfigs: [week1] }];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Semana 1 · Volume 90% · RIR 2");
+    expect(screenText(renderer)).toContain("Semana de deload");
+
+    mockAssignments.data = [
+      { ...PLAN, startDate: localToday, weekConfigs: [{ ...week1, weekNumber: 4 }] },
+    ];
+    const withoutConfig = await renderHome();
+
+    expect(screenText(withoutConfig)).not.toContain("Volume 90%");
   });
 
   it("greets the student by first name and opens the profile", async () => {

@@ -11,6 +11,7 @@ export default function OnboardingLayout() {
     >
       <Stack.Screen name="goal" />
       <Stack.Screen name="restrictions" />
+      <Stack.Screen name="demo-videos" />
     </Stack>
   );
 }

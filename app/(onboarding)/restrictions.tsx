@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useAuthStore } from "@features/auth/store";
 import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
 import { colors } from "@theme/colors";
 import { Button, Card, HStack, Screen, Text, VStack } from "@ui/index";
@@ -37,11 +36,9 @@ const RESTRICTION_OPTIONS: RestrictionOption[] = [
 ];
 
 export default function OnboardingRestrictions() {
-  const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
-  const { goal, experienceLevel, unitSystem, reset } = useOnboardingDraftStore();
+  const { unitSystem, setStep2 } = useOnboardingDraftStore();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bodyweightInput, setBodyweightInput] = useState("");
-  const [saving, setSaving] = useState(false);
 
   function toggle(value: string) {
     setSelected((prev) => {
@@ -52,20 +49,11 @@ export default function OnboardingRestrictions() {
     });
   }
 
-  async function handleComplete() {
-    setSaving(true);
+  function handleComplete() {
     const parsed = parseFloat(bodyweightInput.replace(",", "."));
     const bodyweightKg = !isNaN(parsed) && parsed > 0 ? parsed : null;
-    completeOnboarding({
-      goal: goal ?? "hypertrophy",
-      experienceLevel: experienceLevel ?? "intermediate",
-      unitSystem: unitSystem,
-      bodyweightKg,
-      restrictions: Array.from(selected),
-      onboardingCompleted: true,
-    });
-    reset();
-    router.replace("/(app)");
+    setStep2({ bodyweightKg, restrictions: Array.from(selected) });
+    router.push("/(onboarding)/demo-videos");
   }
 
   return (
@@ -160,14 +148,7 @@ export default function OnboardingRestrictions() {
               <Text className="text-sm text-forest-500">Nenhuma restrição por enquanto</Text>
             </Pressable>
 
-            <Button
-              label={saving ? "Salvando…" : "CONCLUIR"}
-              variant="solid"
-              size="xl"
-              fullWidth
-              disabled={saving}
-              onPress={handleComplete}
-            />
+            <Button label="CONCLUIR" variant="solid" size="xl" fullWidth onPress={handleComplete} />
 
             <Text className="text-2xs text-text-disabled text-center">
               Você pode ajustar isso depois em Perfil.

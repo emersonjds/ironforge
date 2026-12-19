@@ -1,9 +1,15 @@
+import OnboardingDemoVideos from "@app/(onboarding)/demo-videos";
 import OnboardingGoal from "@app/(onboarding)/goal";
 import OnboardingRestrictions from "@app/(onboarding)/restrictions";
 import { useAuthStore } from "@features/auth/store";
 import { useOnboardingDraftStore } from "@features/auth/store/onboarding-draft.store";
+import { API_BASE_URL } from "@shared/lib/api/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { HttpResponse, http } from "msw";
+import { Alert } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { server } from "../../msw/server";
 import { isDisabled, press, screenText, typeText } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -53,7 +59,7 @@ describe("onboarding", () => {
     expect(router.push).toHaveBeenCalledWith("/(onboarding)/restrictions");
   });
 
-  it("saves restrictions and a comma bodyweight, then opens the app", async () => {
+  it("keeps restrictions and a comma bodyweight in the draft, then asks about demo videos", async () => {
     useOnboardingDraftStore
       .getState()
       .setStep1({ goal: "cutting", experienceLevel: "beginner", unitSystem: "kg" });
@@ -65,20 +71,16 @@ describe("onboarding", () => {
     await press(renderer, "Joelho direito");
     await press(renderer, "CONCLUIR");
 
-    expect(completeOnboarding).toHaveBeenCalledWith({
+    expect(useOnboardingDraftStore.getState()).toMatchObject({
       goal: "cutting",
-      experienceLevel: "beginner",
-      unitSystem: "kg",
       bodyweightKg: 72.5,
       restrictions: ["lombar"],
-      onboardingCompleted: true,
     });
-    expect(useOnboardingDraftStore.getState().goal).toBeNull();
-    expect(router.replace).toHaveBeenCalledWith("/(app)");
-    expect(screenText(renderer)).toContain("Salvando…");
+    expect(completeOnboarding).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/(onboarding)/demo-videos");
   });
 
-  it("falls back to defaults when the student skips everything", async () => {
+  it("drops an unreadable bodyweight and cleared restrictions", async () => {
     const renderer = await render(<OnboardingRestrictions />);
 
     await press(renderer, "Cervical");
@@ -86,13 +88,104 @@ describe("onboarding", () => {
     await typeText(renderer, "abc");
     await press(renderer, "CONCLUIR");
 
-    expect(completeOnboarding).toHaveBeenCalledWith(
-      expect.objectContaining({
-        goal: "hypertrophy",
-        experienceLevel: "intermediate",
-        bodyweightKg: null,
-        restrictions: [],
+    expect(useOnboardingDraftStore.getState()).toMatchObject({
+      bodyweightKg: null,
+      restrictions: [],
+    });
+  });
+});
+
+describe("onboarding demo videos", () => {
+  const completeOnboarding = jest.fn();
+  let alertSpy: jest.SpyInstance;
+  const patchBodies: unknown[] = [];
+
+  const renderDemoVideos = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingDemoVideos />
+      </QueryClientProvider>,
+    );
+
+  beforeEach(() => {
+    useOnboardingDraftStore.getState().reset();
+    useAuthStore.setState({ completeOnboarding });
+    jest.clearAllMocks();
+    patchBodies.length = 0;
+    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    server.use(
+      http.patch(`${API_BASE_URL}/athletes/me`, async ({ request }) => {
+        patchBodies.push(await request.json());
+        return HttpResponse.json({
+          goal: "hypertrophy",
+          experienceLevel: "intermediate",
+          unitSystem: "kg",
+          gender: "female",
+          videoPerformerPref: "same",
+          onboardingCompleted: false,
+        });
       }),
     );
+  });
+
+  afterEach(() => alertSpy.mockRestore());
+
+  it("skips without saving and opens the app with the draft defaults", async () => {
+    const renderer = await renderDemoVideos();
+
+    expect(screenText(renderer)).toContain("Opcional. Você pode mudar depois no perfil.");
+    await press(renderer, "Pular");
+
+    expect(patchBodies).toEqual([]);
+    expect(completeOnboarding).toHaveBeenCalledWith({
+      goal: "hypertrophy",
+      experienceLevel: "intermediate",
+      unitSystem: "kg",
+      bodyweightKg: null,
+      restrictions: [],
+      onboardingCompleted: true,
+    });
+    expect(useOnboardingDraftStore.getState().goal).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith("/(app)");
+  });
+
+  it("continues without saving when nothing was picked", async () => {
+    const renderer = await renderDemoVideos();
+
+    await press(renderer, "Continuar");
+
+    expect(patchBodies).toEqual([]);
+    expect(router.replace).toHaveBeenCalledWith("/(app)");
+  });
+
+  it("saves the picked gender and preference before opening the app", async () => {
+    const renderer = await renderDemoVideos();
+
+    expect(isDisabled(renderer, "Pessoas do mesmo sexo")).toBe(true);
+    await press(renderer, "Feminino");
+    await press(renderer, "Pessoas do mesmo sexo");
+    await press(renderer, "Continuar");
+
+    expect(patchBodies).toEqual([{ gender: "female", videoPerformerPref: "same" }]);
+    expect(completeOnboarding).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/(app)");
+  });
+
+  it("still opens the app when the save fails, with the fixed warning", async () => {
+    server.use(
+      http.patch(`${API_BASE_URL}/athletes/me`, () =>
+        HttpResponse.json({ error: { code: "INTERNAL", message: "boom" } }, { status: 500 }),
+      ),
+    );
+    const renderer = await renderDemoVideos();
+
+    await press(renderer, "Tanto faz");
+    await press(renderer, "Continuar");
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Não foi possível salvar sua preferência. Tente de novo.",
+    );
+    expect(completeOnboarding).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/(app)");
   });
 });

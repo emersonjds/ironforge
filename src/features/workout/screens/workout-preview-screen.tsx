@@ -1,7 +1,13 @@
 import { useExercises } from "@entities/exercise";
-import { pickActiveAssignment, resolveNextSession, useAssignments } from "@entities/plan";
+import {
+  currentWeekConfig,
+  pickActiveAssignment,
+  resolveNextSession,
+  useAssignments,
+} from "@entities/plan";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
+import { WeekConfigNote } from "@features/workout/components/week-config-note";
 import { useFirstSheetHint } from "@features/workout/hooks/use-first-sheet-hint";
 import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
 import {
@@ -128,6 +134,7 @@ export function WorkoutPreviewScreen() {
             <Text className="text-text-disabled">·</Text>
             <Text variant="bodySmall">~{estimatedMinutes} min</Text>
           </HStack>
+          <WeekConfigNote config={currentWeekConfig(activeAssignment, new Date())} />
         </VStack>
 
         {/* Exercise list */}
