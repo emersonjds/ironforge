@@ -204,6 +204,29 @@ describe("DashboardScreen", () => {
     expect(router.push).toHaveBeenCalledWith("/(app)/workouts");
   });
 
+  it("shows this week's periodization on the hero card only when the coach set it", async () => {
+    const today = new Date();
+    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const week1 = {
+      weekNumber: 1,
+      volumeMultiplier: 0.9,
+      rir: 2,
+      intensityNote: "Semana de deload",
+    };
+    mockAssignments.data = [{ ...PLAN, startDate: localToday, weekConfigs: [week1] }];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Semana 1 · Volume 90% · RIR 2");
+    expect(screenText(renderer)).toContain("Semana de deload");
+
+    mockAssignments.data = [
+      { ...PLAN, startDate: localToday, weekConfigs: [{ ...week1, weekNumber: 4 }] },
+    ];
+    const withoutConfig = await renderHome();
+
+    expect(screenText(withoutConfig)).not.toContain("Volume 90%");
+  });
+
   it("greets the student by first name and opens the profile", async () => {
     useAuthStore.setState({
       user: {
