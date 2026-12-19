@@ -1,3 +1,4 @@
+import { useOwnDiet } from "@entities/diet";
 import { useExercises } from "@entities/exercise";
 import { muscleLabel } from "@entities/exercise/lib/muscle-labels";
 import {
@@ -92,6 +93,8 @@ export default function DashboardScreen() {
             </VStack>
 
             <TodayHeroCard />
+
+            <DietShortcutCard />
 
             <WeekStrip sessionHistory={sessionHistory} onOpenDay={openDaySheet} />
 
@@ -219,6 +222,34 @@ function TodayHeroCard() {
         />
       </VStack>
     </Card>
+  );
+}
+
+function DietShortcutCard() {
+  const diet = useOwnDiet();
+  const subtitle =
+    diet.data === undefined ? "Toque para ver" : (diet.data?.name ?? "Nenhuma dieta ainda");
+
+  return (
+    <Pressable
+      onPress={() => router.push("/diet")}
+      accessibilityRole="button"
+      accessibilityLabel="Sua dieta"
+      className="active:opacity-70"
+    >
+      <Card variant="raised" padding="md">
+        <HStack align="center" className="min-h-11 gap-3">
+          <Ionicons name="nutrition-outline" size={22} color={colors.forest[500]} />
+          <VStack space={1} className="flex-1">
+            <Text className="text-sm font-semibold text-text-primary">Sua dieta</Text>
+            <Text className="text-xs text-text-tertiary" numberOfLines={1}>
+              {subtitle}
+            </Text>
+          </VStack>
+          <Ionicons name="chevron-forward" size={18} color={colors.text.tertiary} />
+        </HStack>
+      </Card>
+    </Pressable>
   );
 }
 

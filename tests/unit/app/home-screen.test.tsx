@@ -41,6 +41,8 @@ jest.mock("@entities/plan", () => ({
   useAssignments: () => mockAssignments,
 }));
 jest.mock("@entities/exercise", () => ({ useExercises: () => mockExercises }));
+const mockDiet: { data: { name: string } | null | undefined } = { data: undefined };
+jest.mock("@entities/diet", () => ({ useOwnDiet: () => mockDiet }));
 jest.mock("@features/workout/store", () => ({ reconcileActiveSession: jest.fn() }));
 
 const DAY: PlanDay = {
@@ -121,8 +123,34 @@ describe("DashboardScreen", () => {
   beforeEach(() => {
     Object.assign(mockAssignments, { data: undefined, isLoading: false, isError: false });
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false });
+    mockDiet.data = undefined;
     useAuthStore.setState({ user: null });
     jest.clearAllMocks();
+  });
+
+  it("opens the assigned diet from its shortcut", async () => {
+    mockAssignments.data = [];
+    mockDiet.data = { name: "Cutting verão" };
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Cutting verão");
+    await press(renderer, "Sua dieta");
+    expect(router.push).toHaveBeenCalledWith("/diet");
+  });
+
+  it("says there is no diet yet on the shortcut", async () => {
+    mockAssignments.data = [];
+    mockDiet.data = null;
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Nenhuma dieta ainda");
+  });
+
+  it("keeps the diet shortcut quiet while the diet is unknown", async () => {
+    mockAssignments.data = [];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("Toque para ver");
   });
 
   afterEach(async () => {
