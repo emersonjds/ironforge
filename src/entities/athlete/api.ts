@@ -1,5 +1,10 @@
 import { ApiError, apiRequest } from "@shared/lib/api/client";
 import { z } from "zod";
+import {
+  type OwnAthleteProfile,
+  OwnAthleteProfileSchema,
+  type OwnPreferencesInput,
+} from "./schema";
 
 const MeasurementSchema = z.object({
   id: z.string(),
@@ -26,6 +31,16 @@ export type Measurement = z.infer<typeof MeasurementSchema>;
 export async function fetchMeasurements(): Promise<Measurement[]> {
   const raw = await apiRequest<unknown>("/athletes/me/measurements");
   return z.array(MeasurementSchema).parse(raw);
+}
+
+export async function fetchOwnAthleteProfile(): Promise<OwnAthleteProfile> {
+  const raw = await apiRequest<unknown>("/athletes/me");
+  return OwnAthleteProfileSchema.parse(raw);
+}
+
+export async function updateOwnPreferences(input: OwnPreferencesInput): Promise<OwnAthleteProfile> {
+  const raw = await apiRequest<unknown>("/athletes/me", { method: "PATCH", body: input });
+  return OwnAthleteProfileSchema.parse(raw);
 }
 
 const CoachPaymentSchema = z.object({

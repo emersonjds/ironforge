@@ -1,10 +1,10 @@
 import ProfileScreen from "@app/(app)/profile";
-import type { CoachPayment } from "@entities/athlete";
+import type { CoachPayment, OwnAthleteProfile } from "@entities/athlete";
 import type { PersonalRecordEntry, WeekSummary } from "@entities/load-history";
 import { useAuthStore } from "@features/auth/store";
 import { Alert, Share } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { isDisabled, press, screenText } from "../../support/screen";
+import { isDisabled, press, screenText, textOf } from "../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -33,6 +33,8 @@ const mockSessionsCount = query<number>();
 const mockRecords = query<PersonalRecordEntry[]>();
 const mockSummary = query<WeekSummary[]>();
 const mockPayment = query<CoachPayment | null>();
+const mockOwnProfile = query<OwnAthleteProfile>();
+const mockUpdatePreferences = { mutate: jest.fn() };
 const mockGuard = { syncing: false, signOut: jest.fn() };
 
 jest.mock("@entities/session", () => ({ useSessionsCount: () => mockSessionsCount }));
@@ -41,7 +43,12 @@ jest.mock("@entities/load-history", () => ({
   usePersonalRecords: () => mockRecords,
   useLoadHistorySummary: () => mockSummary,
 }));
-jest.mock("@entities/athlete", () => ({ useCoachPayment: () => mockPayment }));
+jest.mock("@entities/athlete", () => ({
+  ...jest.requireActual("@entities/athlete"),
+  useCoachPayment: () => mockPayment,
+  useOwnAthleteProfile: () => mockOwnProfile,
+  useUpdateOwnPreferences: () => mockUpdatePreferences,
+}));
 jest.mock("@entities/exercise", () => ({
   useExercises: () => ({
     data: jest.requireActual("@entities/exercise/catalog").EXERCISE_CATALOG,
@@ -71,7 +78,13 @@ describe("ProfileScreen", () => {
   let alertSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    for (const state of [mockSessionsCount, mockRecords, mockSummary, mockPayment]) {
+    for (const state of [
+      mockSessionsCount,
+      mockRecords,
+      mockSummary,
+      mockPayment,
+      mockOwnProfile,
+    ]) {
       Object.assign(state, { data: undefined, isLoading: false, isError: false });
     }
     mockGuard.syncing = false;
@@ -202,5 +215,65 @@ describe("ProfileScreen", () => {
     mockGuard.syncing = true;
     const syncing = await renderProfile();
     expect(isDisabled(syncing, "Sair da conta")).toBe(true);
+  });
+
+  describe("demo video preferences", () => {
+    const OWN_PROFILE: OwnAthleteProfile = {
+      goal: "hypertrophy",
+      experienceLevel: "intermediate",
+      unitSystem: "kg",
+      gender: null,
+      videoPerformerPref: "same",
+      onboardingCompleted: true,
+    };
+
+    it("keeps the options locked while the profile loads", async () => {
+      mockOwnProfile.isLoading = true;
+      const renderer = await renderProfile();
+
+      expect(screenText(renderer)).toContain("Vídeos de demonstração");
+      expect(isDisabled(renderer, "Feminino")).toBe(true);
+      expect(isDisabled(renderer, "Tanto faz")).toBe(true);
+    });
+
+    it("explains that same-gender videos need a gender and saves the picked gender", async () => {
+      mockOwnProfile.data = OWN_PROFILE;
+      const renderer = await renderProfile();
+
+      expect(isDisabled(renderer, "Pessoas do mesmo sexo")).toBe(true);
+      expect(screenText(renderer)).toContain("Informe o sexo para usar esta opção.");
+      const sameOption = renderer.root.findAll(
+        (node) =>
+          typeof node.type !== "string" &&
+          node.props.accessibilityRole === "radio" &&
+          textOf(node).trim() === "Pessoas do mesmo sexo",
+      )[0];
+      expect(sameOption?.props.accessibilityState).toEqual({ checked: true, disabled: true });
+
+      await press(renderer, "Feminino");
+      expect(mockUpdatePreferences.mutate).toHaveBeenCalledWith(
+        { gender: "female" },
+        expect.objectContaining({ onError: expect.any(Function) }),
+      );
+    });
+
+    it("saves the performer preference and warns with fixed copy when it fails", async () => {
+      mockOwnProfile.data = { ...OWN_PROFILE, gender: "male", videoPerformerPref: "any" };
+      mockUpdatePreferences.mutate.mockImplementation(
+        (_input: unknown, options: { onError: () => void }) => options.onError(),
+      );
+      const renderer = await renderProfile();
+
+      expect(isDisabled(renderer, "Pessoas do mesmo sexo")).toBe(false);
+      await press(renderer, "Pessoas do mesmo sexo");
+
+      expect(mockUpdatePreferences.mutate).toHaveBeenCalledWith(
+        { videoPerformerPref: "same" },
+        expect.anything(),
+      );
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Não foi possível salvar sua preferência. Tente de novo.",
+      );
+    });
   });
 });
