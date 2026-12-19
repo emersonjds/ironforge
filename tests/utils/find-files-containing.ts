@@ -15,7 +15,8 @@ const readIfPresent = (path: string): string => {
   try {
     return readFileSync(path, "utf-8");
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return "";
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT")
+      return "";
     throw error;
   }
 };
