@@ -1,5 +1,6 @@
 import DietScreen from "@app/(app)/diet";
 import type { Diet } from "@entities/diet";
+import { RefreshControl } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { press, screenText } from "../../support/screen";
 
@@ -81,6 +82,15 @@ describe("DietScreen", () => {
     expect(text).toContain("Café: ovos\nAlmoço: frango");
     expect(text).toContain("Atualizada em 10 de dez");
     expect(text).toContain("Dúvidas sobre a dieta? Fale com seu personal.");
+  });
+
+  it("refetches the diet on pull to refresh", async () => {
+    mockDiet.data = DIET;
+    const renderer = await renderDiet();
+    await act(async () => {
+      renderer.root.findByType(RefreshControl).props.onRefresh();
+    });
+    expect(mockDiet.refetch).toHaveBeenCalled();
   });
 
   it("explains a diet with blank content", async () => {
