@@ -126,6 +126,21 @@ describe("WorkoutPreviewScreen", () => {
     jest.clearAllMocks();
   });
 
+  it("shows this week's periodization only when the coach set it", async () => {
+    const today = new Date();
+    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const week1 = { weekNumber: 1, volumeMultiplier: 1.1, rir: null, intensityNote: null };
+    mockAssignments.data = [{ ...PLAN, startDate: localToday, weekConfigs: [week1] }];
+    const renderer = await renderPreview();
+
+    expect(screenText(renderer)).toContain("Semana 1 · Volume 110%");
+
+    mockAssignments.data = [PLAN];
+    const withoutConfig = await renderPreview();
+
+    expect(screenText(withoutConfig)).not.toContain("Volume 110%");
+  });
+
   it("offers a retry when the plan or the exercises cannot load", async () => {
     mockExercises.isError = true;
     const renderer = await renderPreview();

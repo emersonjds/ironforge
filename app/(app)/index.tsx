@@ -3,6 +3,7 @@ import { useExercises } from "@entities/exercise";
 import { muscleLabel } from "@entities/exercise/lib/muscle-labels";
 import {
   type AssignedPlan,
+  currentWeekConfig,
   type PlanDay,
   pickActiveAssignment,
   resolveNextSession,
@@ -11,6 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
 import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
+import { WeekConfigNote } from "@features/workout/components/week-config-note";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
 import { useSessionHistory } from "@features/workout/hooks/use-session-history";
@@ -209,6 +211,7 @@ function TodayHeroCard() {
             {planDay.exercises.length} exercícios · ~{estimatedMin} min
           </Text>
         </VStack>
+        {plan ? <WeekConfigNote config={currentWeekConfig(plan, new Date())} /> : null}
         <View className="h-px bg-border-subtle" />
         <Button
           label="INICIAR TREINO"
