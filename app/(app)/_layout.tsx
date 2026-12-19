@@ -30,6 +30,7 @@ function AuthenticatedTabs() {
       {/* rotas navegáveis fora da tab bar */}
       <Tabs.Screen name="history" options={{ href: null }} />
       <Tabs.Screen name="diet" options={{ href: null }} />
+      <Tabs.Screen name="exercise-progress/[exerciseId]" options={{ href: null }} />
     </Tabs>
   );
 }

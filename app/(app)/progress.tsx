@@ -14,10 +14,11 @@ import { AppHeader, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/i
 import { router } from "expo-router";
 import { cssInterop } from "nativewind";
 import { useMemo } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 cssInterop(ScrollView, { className: "style" });
 cssInterop(View, { className: "style" });
+cssInterop(Pressable, { className: "style" });
 
 function shortDate(iso: string): string {
   return new Date(iso)
@@ -320,7 +321,12 @@ function PersonalRecordsCard() {
 
   return (
     <VStack space={3}>
-      <Text variant="label">Recordes Pessoais</Text>
+      <VStack space={1}>
+        <Text variant="label">Recordes Pessoais</Text>
+        <Text variant="caption" className="normal-case tracking-normal">
+          Toque em um exercício para ver a evolução de carga
+        </Text>
+      </VStack>
 
       {records.isLoading || exercises.isLoading ? (
         <View className="py-8 items-center">
@@ -341,26 +347,29 @@ function PersonalRecordsCard() {
       ) : (
         <Card variant="raised" padding="none">
           {sorted.map((pr, i) => (
-            <HStack
+            <Pressable
               key={`${pr.exerciseId}-${pr.performedAt}`}
-              space={3}
-              align="center"
-              className={`px-4 py-3 ${i > 0 ? "border-t border-border-subtle" : ""}`}
+              onPress={() => router.push(`/exercise-progress/${pr.exerciseId}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver evolução de ${exerciseName(pr.exerciseId)}`}
+              className={`min-h-11 px-4 py-3 ${i > 0 ? "border-t border-border-subtle" : ""}`}
             >
-              <Ionicons name="trophy-outline" size={20} color={colors.forest[500]} />
-              <VStack space={1} className="flex-1">
-                <Text className="text-sm font-semibold text-text-primary">
-                  {exerciseName(pr.exerciseId)}
+              <HStack space={3} align="center">
+                <Ionicons name="trophy-outline" size={20} color={colors.forest[500]} />
+                <VStack space={1} className="flex-1">
+                  <Text className="text-sm font-semibold text-text-primary">
+                    {exerciseName(pr.exerciseId)}
+                  </Text>
+                  <Text variant="caption" className="normal-case tracking-normal">
+                    {pr.reps} {pr.reps === 1 ? "rep" : "reps"} · {shortDate(pr.performedAt)}
+                  </Text>
+                </VStack>
+                <Text className="font-display text-lg font-black text-text-primary">
+                  {pr.weight}
+                  <Text className="text-sm text-text-tertiary"> kg</Text>
                 </Text>
-                <Text variant="caption" className="normal-case tracking-normal">
-                  {pr.reps} {pr.reps === 1 ? "rep" : "reps"} · {shortDate(pr.performedAt)}
-                </Text>
-              </VStack>
-              <Text className="font-display text-lg font-black text-text-primary">
-                {pr.weight}
-                <Text className="text-sm text-text-tertiary"> kg</Text>
-              </Text>
-            </HStack>
+              </HStack>
+            </Pressable>
           ))}
         </Card>
       )}

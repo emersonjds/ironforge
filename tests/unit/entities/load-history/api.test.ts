@@ -93,7 +93,7 @@ describe("fetchLoadHistory", () => {
 
     expect(await fetchLoadHistory("6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12")).toEqual([row]);
     const [url] = (global.fetch as jest.Mock).mock.calls[0] as [string];
-    expect(url).toContain("/load-history?exerciseId=6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12");
+    expect(url).toContain("/load-history?exerciseId=6f1c2b9e-1d2a-4c3b-8e4f-5a6b7c8d9e12&limit=200");
   });
 
   it("rejects a row outside the contract", async () => {
