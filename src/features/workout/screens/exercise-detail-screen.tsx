@@ -1,4 +1,11 @@
-import { ExerciseInstructions, parseInstructions, useExercise } from "@entities/exercise";
+import {
+  type Exercise,
+  ExerciseInstructions,
+  isMachineLike,
+  parseInstructions,
+  useExercise,
+  useExerciseFamily,
+} from "@entities/exercise";
 import { muscleLabel } from "@entities/exercise/lib/muscle-labels";
 import { DemoPlayer, DemoSelector, useExerciseDemos } from "@entities/video";
 import { Ionicons } from "@expo/vector-icons";
@@ -37,6 +44,11 @@ const EQUIPMENT_LABEL: Record<string, string> = {
   band: "Elástico",
 };
 
+const MODES = [
+  { label: "Na máquina", accessibilityLabel: "Fazer na máquina", onMachine: true },
+  { label: "Livre", accessibilityLabel: "Fazer livre", onMachine: false },
+];
+
 export interface ExercisePrescription {
   targetSets: number;
   repRangeMin: number;
@@ -56,9 +68,30 @@ export function ExerciseDetailScreen({
   planExerciseId,
   prescription,
 }: ExerciseDetailScreenProps) {
-  const { exercise, isLoading } = useExercise(exerciseId);
-  const { data: demos } = useExerciseDemos(exerciseId);
+  const chosenExerciseId =
+    useActiveSessionStore((s) => s.exerciseChoices[planExerciseId]) ?? exerciseId;
+  const chooseExercise = useActiveSessionStore((s) => s.chooseExercise);
+  const { exercise, isLoading } = useExercise(chosenExerciseId);
+  const { data: demos } = useExerciseDemos(chosenExerciseId);
+  const { family, alternativesFor } = useExerciseFamily(exerciseId);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [alternatives, setAlternatives] = useState<Exercise[]>([]);
+  const hasBothModes =
+    family.some((member) => isMachineLike(member.equipment)) &&
+    family.some((member) => !isMachineLike(member.equipment));
+
+  function handleChoose(option: Exercise) {
+    chooseExercise(planExerciseId, option.id);
+    setAlternatives([]);
+    setActiveIndex(0);
+  }
+
+  function handlePickMode(current: Exercise, onMachine: boolean) {
+    if (isMachineLike(current.equipment) === onMachine) return;
+    const options = alternativesFor(current);
+    if (options.length === 1) handleChoose(options[0]!);
+    else setAlternatives(options);
+  }
 
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
@@ -120,6 +153,48 @@ export function ExerciseDetailScreen({
               {prescription.targetSets}×{prescription.repRangeMin}–{prescription.repRangeMax} · RIR{" "}
               {prescription.targetRir}
             </Text>
+          ) : null}
+
+          {hasBothModes ? (
+            <VStack space={2}>
+              <HStack space={2}>
+                {MODES.map((mode) => {
+                  const isSelected = isMachineLike(exercise.equipment) === mode.onMachine;
+                  return (
+                    <Pressable
+                      key={mode.label}
+                      onPress={() => handlePickMode(exercise, mode.onMachine)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: isSelected }}
+                      accessibilityLabel={mode.accessibilityLabel}
+                      className={`min-h-11 flex-1 items-center justify-center rounded-pill px-3 ${
+                        isSelected ? "bg-forest-500" : "bg-surface-muted"
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs font-semibold ${isSelected ? "text-white" : "text-text-muted"}`}
+                      >
+                        {mode.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </HStack>
+              {alternatives.map((option) => (
+                <Pressable
+                  key={option.id}
+                  onPress={() => handleChoose(option)}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.name}
+                  className="min-h-11 justify-center rounded-md border border-border-subtle px-3 py-2"
+                >
+                  <Text className="text-sm text-text-primary">{option.name}</Text>
+                  <Text className="text-xs text-text-secondary">
+                    {EQUIPMENT_LABEL[option.equipment]}
+                  </Text>
+                </Pressable>
+              ))}
+            </VStack>
           ) : null}
 
           {coachNote ? (

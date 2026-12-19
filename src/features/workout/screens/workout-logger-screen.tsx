@@ -91,7 +91,10 @@ export function WorkoutLoggerScreen() {
       }
     }, [planExercise?.id, clearPendingAction]),
   );
-  const { exercise, isLoading: exerciseLoading } = useExercise(planExercise?.exerciseId ?? null);
+  const chosenExerciseId = useActiveSessionStore((s) =>
+    planExercise ? (s.exerciseChoices[planExercise.id] ?? planExercise.exerciseId) : null,
+  );
+  const { exercise, isLoading: exerciseLoading } = useExercise(chosenExerciseId);
   const supersetPartnerId = planExercise?.isSupersetWith ?? null;
   const supersetPartner =
     (supersetPartnerId ? planDay?.exercises.find((e) => e.id === supersetPartnerId) : null) ?? null;
@@ -100,7 +103,7 @@ export function WorkoutLoggerScreen() {
   const doneSets = planExercise ? setsForExercise(planExercise.id) : [];
 
   // Historical suggestion from LoadHistory (cross-session, persisted)
-  const activeExerciseId = planExercise?.exerciseId ?? "";
+  const activeExerciseId = chosenExerciseId ?? "";
   const activeMovementPattern = exercise?.movementPattern ?? "push_h";
   const activePlanExercise = planExercise ?? {
     id: "",
