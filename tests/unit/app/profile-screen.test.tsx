@@ -153,7 +153,6 @@ describe("ProfileScreen", () => {
         unitSystem: "lb",
         bodyweightKg: null,
         restrictions: [],
-        videoPerformerPref: "any",
         onboardingCompleted: true,
       },
     });
@@ -217,38 +216,32 @@ describe("ProfileScreen", () => {
     expect(isDisabled(syncing, "Sair da conta")).toBe(true);
   });
 
-  describe("demo video preferences", () => {
+  describe("demo video gender", () => {
     const OWN_PROFILE: OwnAthleteProfile = {
       goal: "hypertrophy",
       experienceLevel: "intermediate",
       unitSystem: "kg",
       gender: null,
-      videoPerformerPref: "same",
       onboardingCompleted: true,
     };
 
-    it("keeps the options locked while the profile loads", async () => {
+    it("keeps the gender locked while the profile loads", async () => {
       mockOwnProfile.isLoading = true;
       const renderer = await renderProfile();
 
       expect(screenText(renderer)).toContain("Vídeos de demonstração");
       expect(isDisabled(renderer, "Feminino")).toBe(true);
-      expect(isDisabled(renderer, "Tanto faz")).toBe(true);
     });
 
-    it("explains that same-gender videos need a gender and saves the picked gender", async () => {
+    it("only asks the gender and explains the videos follow it", async () => {
       mockOwnProfile.data = OWN_PROFILE;
       const renderer = await renderProfile();
 
-      expect(isDisabled(renderer, "Pessoas do mesmo sexo")).toBe(true);
-      expect(screenText(renderer)).toContain("Informe o sexo para usar esta opção.");
-      const sameOption = renderer.root.findAll(
-        (node) =>
-          typeof node.type !== "string" &&
-          node.props.accessibilityRole === "radio" &&
-          textOf(node).trim() === "Pessoas do mesmo sexo",
-      )[0];
-      expect(sameOption?.props.accessibilityState).toEqual({ checked: true, disabled: true });
+      expect(screenText(renderer)).toContain(
+        "Os vídeos mostram pessoas do mesmo sexo sempre que houver.",
+      );
+      expect(screenText(renderer)).not.toContain("Tanto faz");
+      expect(screenText(renderer)).not.toContain("Quem aparece nos vídeos");
 
       await press(renderer, "Feminino");
       expect(mockUpdatePreferences.mutate).toHaveBeenCalledWith(
@@ -257,20 +250,15 @@ describe("ProfileScreen", () => {
       );
     });
 
-    it("saves the performer preference and warns with fixed copy when it fails", async () => {
-      mockOwnProfile.data = { ...OWN_PROFILE, gender: "male", videoPerformerPref: "any" };
+    it("warns with fixed copy when saving the gender fails", async () => {
+      mockOwnProfile.data = { ...OWN_PROFILE, gender: "male" };
       mockUpdatePreferences.mutate.mockImplementation(
         (_input: unknown, options: { onError: () => void }) => options.onError(),
       );
       const renderer = await renderProfile();
 
-      expect(isDisabled(renderer, "Pessoas do mesmo sexo")).toBe(false);
-      await press(renderer, "Pessoas do mesmo sexo");
+      await press(renderer, "Feminino");
 
-      expect(mockUpdatePreferences.mutate).toHaveBeenCalledWith(
-        { videoPerformerPref: "same" },
-        expect.anything(),
-      );
       expect(alertSpy).toHaveBeenCalledWith(
         "Não foi possível salvar sua preferência. Tente de novo.",
       );

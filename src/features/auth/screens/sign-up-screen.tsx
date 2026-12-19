@@ -69,7 +69,6 @@ export function SignUpScreen() {
           unitSystem: "kg",
           bodyweightKg: null,
           restrictions: [],
-          videoPerformerPref: "any",
           onboardingCompleted: false,
         },
         role,

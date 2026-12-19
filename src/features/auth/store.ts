@@ -84,7 +84,6 @@ const DEFAULT_ATHLETE_PROFILE: Omit<AthleteProfile, "userId" | "coachId"> = {
   unitSystem: "kg",
   bodyweightKg: null,
   restrictions: [],
-  videoPerformerPref: "any",
   onboardingCompleted: false,
 };
 
