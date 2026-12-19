@@ -100,7 +100,9 @@ interface ActiveSessionState {
   planDay: PlanDay | null;
   currentExerciseIndex: number;
   pendingAction: PendingAction | null;
+  exerciseChoices: Record<string, string>;
 
+  chooseExercise: (planExerciseId: string, exerciseId: string) => void;
   startSession: (planDay: PlanDay, athleteId: string, assignedPlanId?: string) => void;
   setPendingAction: (action: PendingAction) => void;
   clearPendingAction: () => void;
@@ -318,9 +320,12 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         planDay: null,
         currentExerciseIndex: 0,
         pendingAction: null,
+        exerciseChoices: {},
 
         setPendingAction: (action) => set({ pendingAction: action }),
         clearPendingAction: () => set({ pendingAction: null }),
+        chooseExercise: (planExerciseId, exerciseId) =>
+          set({ exerciseChoices: { ...get().exerciseChoices, [planExerciseId]: exerciseId } }),
 
         startSession: (planDay, athleteId, assignedPlanId) => {
           const localId = randomUuidV4();
@@ -339,7 +344,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             syncedAt: null,
             sets: [],
           };
-          set({ session, planDay, currentExerciseIndex: 0 });
+          set({ session, planDay, currentExerciseIndex: 0, exerciseChoices: {} });
 
           pendingSessionCreate = startSessionRequest({
             assignedPlanId: resolvedAssignedPlanId,
@@ -368,7 +373,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           const newSet: LocalSet = {
             id: randomUuidV4(),
             sessionId: session.id,
-            exerciseId: input.exerciseId,
+            exerciseId: get().exerciseChoices[input.planExerciseId] ?? input.exerciseId,
             planExerciseId: input.planExerciseId,
             assignedPlanId: session.assignedPlanId,
             setIndex: input.setIndex,
@@ -482,7 +487,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         },
 
         cancelSession: () => {
-          set({ session: null, planDay: null, currentExerciseIndex: 0 });
+          set({ session: null, planDay: null, currentExerciseIndex: 0, exerciseChoices: {} });
         },
 
         adoptResumableSession: (detail, planDay) => {
@@ -498,6 +503,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             },
             planDay,
             currentExerciseIndex: 0,
+            exerciseChoices: {},
           });
         },
 
@@ -545,6 +551,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             planDay: null,
             currentExerciseIndex: 0,
             pendingAction: null,
+            exerciseChoices: {},
           };
         }
         return {
@@ -555,6 +562,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
           currentExerciseIndex:
             typeof p.currentExerciseIndex === "number" ? p.currentExerciseIndex : 0,
           pendingAction: null,
+          exerciseChoices: z.record(z.string()).catch({}).parse(p.exerciseChoices),
         };
       },
     },
@@ -568,6 +576,7 @@ onUserDataPurge(() =>
     planDay: null,
     currentExerciseIndex: 0,
     pendingAction: null,
+    exerciseChoices: {},
   }),
 );
 onSignOutSync(() => useActiveSessionStore.getState().syncPendingWork());

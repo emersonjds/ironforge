@@ -28,15 +28,27 @@ const mockExercise: { exercise: Exercise | undefined; isLoading: boolean } = {
   isLoading: false,
 };
 const mockDemos: { data: ExerciseDemo[] | undefined } = { data: undefined };
+const mockCatalog: { items: Exercise[] } = { items: [] };
+const mockUseExerciseDemos = jest.fn((_exerciseId: string) => mockDemos);
 
+jest.mock("@entities/exercise/hooks/use-exercises", () => ({
+  useExercises: () => ({ data: mockCatalog.items }),
+}));
 jest.mock("@entities/exercise", () => ({
   ...jest.requireActual("@entities/exercise"),
-  useExercise: () => mockExercise,
+  useExercise: (exerciseId: string) => ({
+    isLoading: mockExercise.isLoading,
+    exercise: mockCatalog.items.find((member) => member.id === exerciseId) ?? mockExercise.exercise,
+  }),
 }));
 jest.mock("@entities/video", () => ({
   ...jest.requireActual("@entities/video"),
-  useExerciseDemos: () => mockDemos,
+  useExerciseDemos: (exerciseId: string) => mockUseExerciseDemos(exerciseId),
   DemoPlayer: () => null,
+}));
+jest.mock("@entities/session", () => ({
+  ...jest.requireActual("@entities/session"),
+  logSetRequest: () => new Promise(() => {}),
 }));
 
 const BENCH = getExercise("ex-bench-barbell");
@@ -91,7 +103,8 @@ describe("ExerciseDetailScreen", () => {
   beforeEach(() => {
     Object.assign(mockExercise, { exercise: BENCH, isLoading: false });
     mockDemos.data = undefined;
-    useActiveSessionStore.setState({ session: null, pendingAction: null });
+    mockCatalog.items = [];
+    useActiveSessionStore.setState({ session: null, pendingAction: null, exerciseChoices: {} });
     jest.clearAllMocks();
   });
 
@@ -178,5 +191,86 @@ describe("ExerciseDetailScreen", () => {
     });
     expect(router.back).toHaveBeenCalled();
     expect(hasPressable(renderer, "Fechar e voltar ao treino")).toBe(true);
+  });
+
+  describe("machine or free", () => {
+    const variation = (id: string, name: string, equipment: Exercise["equipment"]): Exercise => ({
+      ...BENCH,
+      id,
+      name,
+      equipment,
+      baseExerciseId: "ex-bench-barbell",
+    });
+    const MACHINE = variation("ex-bench-machine", "Supino na máquina", "machine");
+    const SMITH = variation("ex-bench-smith", "Supino no Smith", "smith");
+    const DUMBBELL = variation("ex-bench-dumbbell", "Supino com halteres", "dumbbell");
+
+    const startWorkout = () =>
+      useActiveSessionStore.setState({
+        session: {
+          id: "session-1",
+          athleteId: "athlete-1",
+          assignedPlanId: null,
+          planDayId: "day-1",
+          startedAt: new Date().toISOString(),
+          endedAt: null,
+          bodyweightKg: null,
+          perceivedFatigue: null,
+          notes: null,
+          syncedAt: null,
+          sets: [],
+        },
+        exerciseChoices: {},
+      });
+    const logBenchSet = (setIndex: number) =>
+      useActiveSessionStore.getState().logSet({
+        planExerciseId: "pe-1",
+        exerciseId: "ex-bench-barbell",
+        setIndex,
+        weight: 60,
+        reps: 8,
+        rir: 2,
+        restTakenSeconds: 90,
+      });
+
+    it("hides the choice when the family has a single mode", async () => {
+      mockCatalog.items = [BENCH, DUMBBELL];
+      const renderer = await renderDetail();
+
+      expect(hasPressable(renderer, "Fazer na máquina")).toBe(false);
+      expect(hasPressable(renderer, "Fazer livre")).toBe(false);
+    });
+
+    it("swaps to the only machine member and logs the next sets under it", async () => {
+      mockCatalog.items = [BENCH, MACHINE, DUMBBELL];
+      startWorkout();
+      const renderer = await renderDetail();
+      const earlierSet = logBenchSet(1);
+
+      await press(renderer, "Fazer na máquina");
+
+      expect(screenText(renderer)).toContain("Supino na máquina");
+      expect(mockUseExerciseDemos).toHaveBeenLastCalledWith("ex-bench-machine");
+      const laterSet = logBenchSet(2);
+      expect(earlierSet.exerciseId).toBe("ex-bench-barbell");
+      expect(laterSet.exerciseId).toBe("ex-bench-machine");
+      expect(laterSet.planExerciseId).toBe("pe-1");
+    });
+
+    it("lets the student pick among several members of the other mode", async () => {
+      mockCatalog.items = [BENCH, MACHINE, SMITH];
+      startWorkout();
+      const renderer = await renderDetail();
+
+      await press(renderer, "Fazer na máquina");
+      expect(screenText(renderer)).toContain("Barra guiada (Smith)");
+      await press(renderer, "Supino no Smith");
+
+      expect(mockUseExerciseDemos).toHaveBeenLastCalledWith("ex-bench-smith");
+      expect(logBenchSet(1).exerciseId).toBe("ex-bench-smith");
+
+      await press(renderer, "Fazer livre");
+      expect(mockUseExerciseDemos).toHaveBeenLastCalledWith("ex-bench-barbell");
+    });
   });
 });
