@@ -5,7 +5,10 @@ interface OnboardingDraftState {
   goal: Goal | null;
   experienceLevel: Experience | null;
   unitSystem: UnitSystem;
+  bodyweightKg: number | null;
+  restrictions: string[];
   setStep1: (data: { goal: Goal; experienceLevel: Experience; unitSystem: UnitSystem }) => void;
+  setStep2: (data: { bodyweightKg: number | null; restrictions: string[] }) => void;
   reset: () => void;
 }
 
@@ -14,6 +17,16 @@ export const useOnboardingDraftStore = create<OnboardingDraftState>()((set) => (
   goal: null,
   experienceLevel: null,
   unitSystem: "kg",
+  bodyweightKg: null,
+  restrictions: [],
   setStep1: (data) => set(data),
-  reset: () => set({ goal: null, experienceLevel: null, unitSystem: "kg" }),
+  setStep2: (data) => set(data),
+  reset: () =>
+    set({
+      goal: null,
+      experienceLevel: null,
+      unitSystem: "kg",
+      bodyweightKg: null,
+      restrictions: [],
+    }),
 }));
