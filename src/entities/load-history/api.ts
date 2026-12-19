@@ -47,7 +47,7 @@ export type RemoteLoadHistoryEntry = z.infer<typeof RemoteLoadHistoryEntrySchema
 
 export async function fetchLoadHistory(exerciseId: string): Promise<RemoteLoadHistoryEntry[]> {
   const raw = await apiRequest<unknown>(
-    `/load-history?exerciseId=${encodeURIComponent(exerciseId)}`,
+    `/load-history?exerciseId=${encodeURIComponent(exerciseId)}&limit=200`,
   );
   return z.array(RemoteLoadHistoryEntrySchema).parse(raw);
 }
