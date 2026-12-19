@@ -10,7 +10,6 @@ const PROFILE: OwnAthleteProfile = {
   experienceLevel: "intermediate",
   unitSystem: "kg",
   gender: null,
-  videoPerformerPref: "any",
   onboardingCompleted: true,
 };
 const PROFILE_KEY = ["athlete", "me"];
@@ -71,22 +70,19 @@ describe("useUpdateOwnPreferences", () => {
         return HttpResponse.json({ ...PROFILE, gender: "female", ...body });
       }),
       http.get(`${API_BASE_URL}/athletes/me`, () =>
-        HttpResponse.json({ ...PROFILE, gender: "female", videoPerformerPref: "any" }),
+        HttpResponse.json({ ...PROFILE, gender: "female" }),
       ),
     );
     const { queryClient, mutate } = await setup();
 
-    await mutate({ gender: "female", videoPerformerPref: "same" });
+    await mutate({ gender: "female" });
     expect(demosInvalidated(queryClient)).toBe(true);
 
     queryClient.setQueryData(DEMOS_KEY, []);
     expect(demosInvalidated(queryClient)).toBe(false);
-    await mutate({ videoPerformerPref: "any" });
+    await mutate({ gender: "male" });
 
-    expect(bodies).toEqual([
-      { gender: "female", videoPerformerPref: "same" },
-      { videoPerformerPref: "any" },
-    ]);
+    expect(bodies).toEqual([{ gender: "female" }, { gender: "male" }]);
     expect(demosInvalidated(queryClient)).toBe(true);
   });
 });

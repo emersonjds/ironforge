@@ -75,7 +75,6 @@ describe("useAuthStore", () => {
         unitSystem: "kg",
         bodyweightKg: null,
         restrictions: [],
-        videoPerformerPref: "any",
         onboardingCompleted: true,
       });
 

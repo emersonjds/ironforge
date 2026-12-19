@@ -349,7 +349,6 @@ function DemoVideosCard() {
         <Text variant="label">Vídeos de demonstração</Text>
         <DemoVideoPreferences
           gender={ownProfile.data?.gender ?? null}
-          videoPerformerPref={ownProfile.data?.videoPerformerPref ?? null}
           disabled={ownProfile.isLoading}
           onChange={(input) =>
             updatePreferences.mutate(input, {

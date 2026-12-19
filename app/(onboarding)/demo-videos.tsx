@@ -46,7 +46,6 @@ export default function OnboardingDemoVideos() {
 
         <DemoVideoPreferences
           gender={choice.gender ?? null}
-          videoPerformerPref={choice.videoPerformerPref ?? null}
           disabled={saving}
           onChange={(input) => setChoice((previous) => ({ ...previous, ...input }))}
         />

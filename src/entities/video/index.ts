@@ -2,7 +2,6 @@ export { fetchExerciseDemos } from "./api";
 export { useExerciseDemos } from "./hooks/use-exercise-demos";
 export type { DemoSectionState } from "./lib/resolve-demo-state";
 export { resolveDemoState } from "./lib/resolve-demo-state";
-export { sortDemos } from "./lib/sort-demos";
 export type {
   CreateExerciseDemoRequest,
   DemoCoach,

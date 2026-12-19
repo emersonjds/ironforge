@@ -103,18 +103,16 @@ const OWN_PROFILE = {
   experienceLevel: "intermediate",
   unitSystem: "kg",
   gender: "female",
-  videoPerformerPref: "same",
   onboardingCompleted: true,
 };
 
 describe("fetchOwnAthleteProfile", () => {
-  it("parses gender and the video performer preference from /athletes/me", async () => {
+  it("parses gender from /athletes/me", async () => {
     mockFetchOk({ ...OWN_PROFILE, gender: null });
 
     const result = await fetchOwnAthleteProfile();
 
     expect(result.gender).toBeNull();
-    expect(result.videoPerformerPref).toBe("same");
     const [url] = (global.fetch as jest.Mock).mock.calls[0] as [string];
     expect(url).toMatch(/\/athletes\/me$/);
   });
@@ -124,7 +122,7 @@ describe("updateOwnPreferences", () => {
   it("sends only the chosen fields as a PATCH and returns the profile", async () => {
     mockFetchOk(OWN_PROFILE);
 
-    const result = await updateOwnPreferences({ gender: "female", videoPerformerPref: "same" });
+    const result = await updateOwnPreferences({ gender: "female" });
 
     expect(result.gender).toBe("female");
     const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
@@ -132,7 +130,6 @@ describe("updateOwnPreferences", () => {
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(String(init.body))).toEqual({
       gender: "female",
-      videoPerformerPref: "same",
     });
   });
 });
