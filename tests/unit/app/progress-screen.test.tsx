@@ -208,4 +208,20 @@ describe("ProgressScreen", () => {
     expect(text).not.toContain("kg+");
     expect(text).toContain("-3.0t");
   });
+
+  it("opens the load evolution of a record's exercise", async () => {
+    mockRecords.data = [
+      {
+        exerciseId: "ex-bench-barbell",
+        weight: 90,
+        reps: 4,
+        performedAt: "2026-12-02T12:00:00.000Z",
+      },
+    ];
+    const renderer = await renderProgress();
+
+    expect(screenText(renderer)).toContain("Toque em um exercício para ver a evolução de carga");
+    await press(renderer, "Ver evolução de Supino reto");
+    expect(router.push).toHaveBeenCalledWith("/exercise-progress/ex-bench-barbell");
+  });
 });
