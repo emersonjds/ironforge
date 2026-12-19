@@ -44,6 +44,14 @@ describe("buildConsistencyGrid", () => {
     );
   });
 
+  it("paints the local day of a late-evening session, not the next UTC day", () => {
+    const lateEvening = new Date(2026, 11, 9, 23, 30, 0);
+    jest.setSystemTime(lateEvening);
+    const grid = buildConsistencyGrid([session(lateEvening.toISOString(), 1)]);
+
+    expect(grid[25]?.[lateEvening.getDay()]).toBe(1);
+  });
+
   it("ranks each trained day by quartile of the session volume", () => {
     const sessions = [
       ...sessionsOn(3, 1),
