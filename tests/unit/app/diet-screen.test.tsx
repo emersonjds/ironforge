@@ -88,7 +88,8 @@ describe("DietScreen", () => {
     mockDiet.data = DIET;
     const renderer = await renderDiet();
     await act(async () => {
-      renderer.root.findByType(RefreshControl).props.onRefresh();
+      const { onRefresh } = renderer.root.findByType(RefreshControl).props;
+      if (typeof onRefresh === "function") onRefresh();
     });
     expect(mockDiet.refetch).toHaveBeenCalled();
   });
