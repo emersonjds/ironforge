@@ -1,7 +1,7 @@
 import { apiRequest } from "@shared/lib/api/client";
 import { z } from "zod";
 import { SetTypeSchema } from "@/types/enums";
-import type { Session, SetLog } from "./schema";
+import type { Session, SessionWithSets, SetLog } from "./schema";
 
 const ApiSessionSchema = z.object({
   id: z.string(),
@@ -220,6 +220,12 @@ export interface SessionsPage {
   total: number;
   limit: number;
   offset: number;
+}
+
+export async function fetchSessionDetail(sessionId: string): Promise<SessionWithSets> {
+  const raw = await apiRequest<unknown>(`/sessions/${sessionId}`);
+  const detail = ApiSessionDetailSchema.parse(raw);
+  return { ...mapApiSessionToLocal(detail), sets: detail.sets.map(mapApiSetToLocal) };
 }
 
 export async function fetchSessions(params: FetchSessionsParams = {}): Promise<SessionsPage> {

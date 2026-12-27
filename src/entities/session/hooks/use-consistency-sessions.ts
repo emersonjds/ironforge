@@ -1,17 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { fetchSessions } from "../api";
 import { weeksRangeEndingNow } from "../lib/weeks-range";
 
 const CONSISTENCY_WEEKS = 26;
 
 export function useConsistencySessions() {
-  const { from, to } = useMemo(() => weeksRangeEndingNow(CONSISTENCY_WEEKS), []);
-
   return useQuery({
-    queryKey: ["sessions", "consistency", from, to],
+    queryKey: ["sessions", "consistency"],
     queryFn: async () => {
-      const page = await fetchSessions({ from, to, limit: 200 });
+      const page = await fetchSessions({ ...weeksRangeEndingNow(CONSISTENCY_WEEKS), limit: 200 });
       return page.items;
     },
   });

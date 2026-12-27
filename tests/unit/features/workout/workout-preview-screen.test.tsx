@@ -1,6 +1,7 @@
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
 import type { AssignedPlan, PlanExercise } from "@entities/plan";
+import type { Session } from "@entities/session";
 import { WorkoutPreviewScreen } from "@features/workout/screens/workout-preview-screen";
 import { useActiveSessionStore } from "@features/workout/store";
 import { STORAGE_KEYS } from "@lib/storage/keys";
@@ -52,6 +53,11 @@ jest.mock("@entities/plan", () => ({
   useAssignments: () => mockAssignments,
 }));
 jest.mock("@entities/exercise", () => ({ useExercises: () => mockExercises }));
+const mockSyncedSessions: { data: Session[] | undefined } = { data: undefined };
+jest.mock("@entities/session", () => ({
+  ...jest.requireActual("@entities/session"),
+  useConsistencySessions: () => mockSyncedSessions,
+}));
 
 const planExercise = (overrides: Partial<PlanExercise>): PlanExercise => ({
   id: "pe-1",
@@ -120,6 +126,7 @@ describe("WorkoutPreviewScreen", () => {
   beforeEach(async () => {
     Object.assign(mockAssignments, { data: [PLAN], isLoading: false, isError: false });
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false, isError: false });
+    mockSyncedSessions.data = undefined;
     delete mockParams.dayId;
     useActiveSessionStore.setState({ session: null, planDay: null });
     await AsyncStorage.clear();
@@ -163,6 +170,26 @@ describe("WorkoutPreviewScreen", () => {
     const renderer = await renderPreview();
 
     expect(screenText(renderer)).toContain("Nenhum plano ativo");
+  });
+
+  it("previews the day after the last session kept by the API", async () => {
+    mockSyncedSessions.data = [
+      {
+        id: "session-1",
+        athleteId: "user-1",
+        assignedPlanId: "plan-1",
+        planDayId: "day-a",
+        startedAt: "2026-12-01T10:00:00.000Z",
+        endedAt: "2026-12-01T11:00:00.000Z",
+        bodyweightKg: null,
+        perceivedFatigue: null,
+        notes: null,
+        syncedAt: null,
+      },
+    ];
+    const renderer = await renderPreview();
+
+    expect(screenText(renderer)).toContain("Costas e bíceps");
   });
 
   it("previews the next day, hints the sheet and opens an exercise", async () => {

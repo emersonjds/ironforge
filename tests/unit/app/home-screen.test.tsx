@@ -2,7 +2,7 @@ import DashboardScreen from "@app/(app)/index";
 import type { Exercise } from "@entities/exercise";
 import { EXERCISE_CATALOG } from "@entities/exercise/catalog";
 import type { AssignedPlan, PlanDay } from "@entities/plan";
-import type { SessionWithSets } from "@entities/session";
+import type { Session, SessionWithSets } from "@entities/session";
 import { useAuthStore } from "@features/auth/store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { STORAGE_KEYS } from "@shared/lib/storage/keys";
@@ -41,6 +41,12 @@ jest.mock("@entities/plan", () => ({
   useAssignments: () => mockAssignments,
 }));
 jest.mock("@entities/exercise", () => ({ useExercises: () => mockExercises }));
+const mockSyncedSessions: { data: Session[] | undefined } = { data: undefined };
+jest.mock("@entities/session", () => ({
+  ...jest.requireActual("@entities/session"),
+  useConsistencySessions: () => mockSyncedSessions,
+  useSessionDetail: () => ({ data: undefined, isError: false, refetch: jest.fn() }),
+}));
 const mockDiet: { data: { name: string } | null | undefined } = { data: undefined };
 jest.mock("@entities/diet", () => ({ useOwnDiet: () => mockDiet }));
 jest.mock("@features/workout/store", () => ({ reconcileActiveSession: jest.fn() }));
@@ -124,6 +130,7 @@ describe("DashboardScreen", () => {
     Object.assign(mockAssignments, { data: undefined, isLoading: false, isError: false });
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false });
     mockDiet.data = undefined;
+    mockSyncedSessions.data = undefined;
     useAuthStore.setState({ user: null });
     jest.clearAllMocks();
   });
@@ -310,6 +317,67 @@ describe("DashboardScreen", () => {
 
     expect(screenText(renderer)).toContain("Frequência Semanal");
     expect(screenText(renderer)).not.toContain("sessões");
+  });
+
+  describe("after a reinstall, with nothing stored on the device", () => {
+    const syncedNow = (overrides: Partial<Session> = {}): Session => {
+      const { sets: _sets, ...session } = SESSION;
+      const now = new Date().toISOString();
+      return { ...session, startedAt: now, endedAt: now, ...overrides };
+    };
+
+    beforeEach(async () => {
+      await AsyncStorage.clear();
+      mockAssignments.data = [PLAN];
+    });
+
+    it("counts the week's sessions kept by the API", async () => {
+      mockSyncedSessions.data = [syncedNow()];
+      const renderer = await renderHome();
+
+      expect(screenText(renderer)).toContain("1 de 2 sessões");
+    });
+
+    it("continues the plan from the last session kept by the API", async () => {
+      mockSyncedSessions.data = [syncedNow({ planDayId: "day-a" })];
+      const renderer = await renderHome();
+      await press(renderer, "INICIAR TREINO");
+
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: "/(workout)/preview",
+        params: { dayId: "day-b" },
+      });
+    });
+
+    it("ignores a session still open on the API", async () => {
+      mockSyncedSessions.data = [syncedNow({ endedAt: null })];
+      const renderer = await renderHome();
+      await press(renderer, "INICIAR TREINO");
+
+      expect(screenText(renderer)).toContain("0 de 2 sessões");
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: "/(workout)/preview",
+        params: { dayId: "day-a" },
+      });
+    });
+  });
+
+  it("continues from the device's session when it is newer than the API's", async () => {
+    const { sets: _sets, ...olderSession } = SESSION;
+    mockSyncedSessions.data = [{ ...olderSession, planDayId: "day-b" }];
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.lastFinishedSession,
+      JSON.stringify({ ...SESSION, startedAt: "2026-12-02T10:00:00.000Z" }),
+    );
+    mockAssignments.data = [PLAN];
+    const renderer = await renderHome();
+    await act(async () => {});
+    await press(renderer, "INICIAR TREINO");
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(workout)/preview",
+      params: { dayId: "day-b" },
+    });
   });
 
   it("opens a day of the week strip", async () => {

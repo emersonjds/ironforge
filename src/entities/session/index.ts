@@ -11,6 +11,7 @@ export type {
 export {
   deleteSetRequest,
   fetchResumableSession,
+  fetchSessionDetail,
   fetchSessions,
   finishSessionRequest,
   fromApiSetIndex,
@@ -22,10 +23,11 @@ export {
   updateSetRequest,
 } from "./api";
 export { useConsistencySessions } from "./hooks/use-consistency-sessions";
+export { useSessionDetail } from "./hooks/use-session-detail";
 export { useSessionsCount } from "./hooks/use-sessions-count";
 export { useSessionsInfinite } from "./hooks/use-sessions-infinite";
 export type { ConsistencyLevel } from "./lib/consistency-grid";
-export { buildConsistencyGrid } from "./lib/consistency-grid";
+export { buildConsistencyGrid, dateKey } from "./lib/consistency-grid";
 export type { E1RMFormula } from "./lib/e1rm";
 export { bestE1RM, brzycki1RM, epley1RM, estimated1RM } from "./lib/e1rm";
 export type { PRResult, PRType, SetSnapshot } from "./lib/pr-detection";

@@ -9,13 +9,15 @@ import {
   resolveNextSession,
   useAssignments,
 } from "@entities/plan";
+import { dateKey } from "@entities/session";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
 import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
 import { WeekConfigNote } from "@features/workout/components/week-config-note";
-import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
-import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
-import { useSessionHistory } from "@features/workout/hooks/use-session-history";
+import {
+  type TrainedSession,
+  useTrainingHistory,
+} from "@features/workout/hooks/use-training-history";
 import { reconcileActiveSession } from "@features/workout/store";
 import { colors } from "@theme/colors";
 import { AppHeader, Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
@@ -61,12 +63,12 @@ function getGreeting(): string {
 }
 
 export default function DashboardScreen() {
-  const sessionHistory = useSessionHistory();
-  const [sheetSession, setSheetSession] = useState<StoredSession | null>(null);
+  const { byDay } = useTrainingHistory();
+  const [sheetSession, setSheetSession] = useState<TrainedSession | null>(null);
   const [sheetDateLabel, setSheetDateLabel] = useState("");
   const [sheetVisible, setSheetVisible] = useState(false);
 
-  function openDaySheet(date: Date, session: StoredSession | null) {
+  function openDaySheet(date: Date, session: TrainedSession | null) {
     setSheetSession(session);
     setSheetDateLabel(
       date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }),
@@ -98,7 +100,7 @@ export default function DashboardScreen() {
 
             <DietShortcutCard />
 
-            <WeekStrip sessionHistory={sessionHistory} onOpenDay={openDaySheet} />
+            <WeekStrip sessionsByDay={byDay} onOpenDay={openDaySheet} />
 
             <UpcomingSessions />
           </VStack>
@@ -118,7 +120,7 @@ export default function DashboardScreen() {
 function TodayHeroCard() {
   const assignments = useAssignments();
   const exercises = useExercises();
-  const lastSession = useLastFinishedSession();
+  const { lastSession } = useTrainingHistory();
 
   const plan = pickActiveAssignment(assignments.data ?? []);
   const isLoading = assignments.isLoading || exercises.isLoading;
@@ -257,11 +259,11 @@ function DietShortcutCard() {
 }
 
 function WeekStrip({
-  sessionHistory,
+  sessionsByDay,
   onOpenDay,
 }: {
-  sessionHistory: Record<string, StoredSession>;
-  onOpenDay: (date: Date, session: StoredSession | null) => void;
+  sessionsByDay: Map<string, TrainedSession>;
+  onOpenDay: (date: Date, session: TrainedSession | null) => void;
 }) {
   const assignments = useAssignments();
   const plan = assignments.data?.find((assignment) => assignment.status === "active");
@@ -272,9 +274,7 @@ function WeekStrip({
     dayDate.setDate(today.getDate() - dayIdx + idx);
     return dayDate;
   });
-  const trainedThisWeek = weekDates.filter(
-    (dayDate) => sessionHistory[dayDate.toISOString().slice(0, 10)],
-  ).length;
+  const trainedThisWeek = weekDates.filter((dayDate) => sessionsByDay.has(dateKey(dayDate))).length;
 
   return (
     <VStack space={3}>
@@ -290,8 +290,7 @@ function WeekStrip({
         {DAY_SHORT.map((abbrev, idx) => {
           const isToday = idx === dayIdx;
           const dayDate = weekDates[idx] ?? today;
-          const dateKey = dayDate.toISOString().slice(0, 10);
-          const sessionForDay = sessionHistory[dateKey] ?? null;
+          const sessionForDay = sessionsByDay.get(dateKey(dayDate)) ?? null;
           const isDone = sessionForDay !== null;
 
           const containerClass = isToday
@@ -345,7 +344,7 @@ function upcomingDays(
 function UpcomingSessions() {
   const assignments = useAssignments();
   const exercises = useExercises();
-  const lastSession = useLastFinishedSession();
+  const { lastSession } = useTrainingHistory();
 
   const plan = pickActiveAssignment(assignments.data ?? []);
   const byId = useMemo(

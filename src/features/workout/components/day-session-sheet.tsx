@@ -1,11 +1,13 @@
+import { useSessionDetail } from "@entities/session";
 import { ExerciseName } from "@features/workout/components/exercise-name";
-import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
 import { useSessionExercises } from "@features/workout/hooks/use-session-exercises";
+import type { TrainedSession } from "@features/workout/hooks/use-training-history";
 import { sessionDurationSeconds, sessionTotalVolume } from "@features/workout/lib/session-stats";
 import { formatDuration } from "@lib/utils/format";
-import { HStack, Text, VStack } from "@ui/index";
+import { colors } from "@theme/colors";
+import { Button, HStack, Text, VStack } from "@ui/index";
 import { cssInterop } from "nativewind";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native";
 
 cssInterop(Pressable, { className: "style" });
 cssInterop(View, { className: "style" });
@@ -13,12 +15,21 @@ cssInterop(ScrollView, { className: "style" });
 
 interface DaySessionSheetProps {
   visible: boolean;
-  session: StoredSession | null;
+  session: TrainedSession | null;
   dateLabel: string;
   onClose: () => void;
 }
 
-export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySessionSheetProps) {
+export function DaySessionSheet({
+  visible,
+  session: trainedSession,
+  dateLabel,
+  onClose,
+}: DaySessionSheetProps) {
+  const storedSession = trainedSession && "sets" in trainedSession ? trainedSession : null;
+  const missingSetsId = visible && trainedSession && !storedSession ? trainedSession.id : null;
+  const detail = useSessionDetail(missingSetsId);
+  const session = storedSession ?? (missingSetsId ? (detail.data ?? null) : null);
   const { planDay, rows } = useSessionExercises(session);
   if (!visible) return null;
 
@@ -78,7 +89,24 @@ export function DaySessionSheet({ visible, session, dateLabel, onClose }: DaySes
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ padding: 20, gap: 16 }}
           >
-            {!session ? (
+            {missingSetsId && !session ? (
+              detail.isError ? (
+                <VStack space={4} className="py-10">
+                  <Text className="text-text-secondary text-sm text-center">
+                    Não foi possível carregar as séries deste treino.
+                  </Text>
+                  <Button
+                    label="Tentar de novo"
+                    variant="outline"
+                    onPress={() => detail.refetch()}
+                  />
+                </VStack>
+              ) : (
+                <View className="py-10 items-center">
+                  <ActivityIndicator color={colors.forest[500]} />
+                </View>
+              )
+            ) : !session ? (
               <View className="py-10 items-center">
                 <Text className="text-text-tertiary text-sm">
                   Nenhum treino registrado neste dia.

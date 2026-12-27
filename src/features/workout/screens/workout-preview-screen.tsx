@@ -9,7 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
 import { WeekConfigNote } from "@features/workout/components/week-config-note";
 import { useFirstSheetHint } from "@features/workout/hooks/use-first-sheet-hint";
-import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
+import { useTrainingHistory } from "@features/workout/hooks/use-training-history";
 import {
   resolveSessionExercises,
   type SessionExerciseView,
@@ -29,7 +29,7 @@ export function WorkoutPreviewScreen() {
   const { dayId } = useLocalSearchParams<{ dayId?: string }>();
   const assignmentsQuery = useAssignments();
   const exercisesQuery = useExercises();
-  const lastSession = useLastFinishedSession();
+  const { lastSession } = useTrainingHistory();
   const startSession = useActiveSessionStore((s) => s.startSession);
   const user = useAuthStore((s) => s.user);
   const { showHint, dismissHint } = useFirstSheetHint();
