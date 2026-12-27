@@ -472,7 +472,7 @@ describe("useActiveSessionStore — pending finish retry", () => {
     expect(useActiveSessionStore.getState().pendingFinishes[0]!.sets[0]!.syncedAt).not.toBeNull();
   });
 
-  it("uploads the rest of the workout when the API rejects one set as invalid", async () => {
+  it("uploads the rest of the workout and keeps the set the API rejects as invalid", async () => {
     const [firstSet] = FINISHED.sets;
     const rejected = { ...firstSet!, id: "set-rejected" };
     const accepted = { ...firstSet!, id: "set-accepted" };
@@ -485,13 +485,21 @@ describe("useActiveSessionStore — pending finish retry", () => {
       ],
     });
 
-    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(false);
 
     expect(logSetMock.mock.calls.map(([, sentSet]) => sentSet.id)).toEqual([
       "set-rejected",
       "set-accepted",
     ]);
     expect(finishSessionMock).toHaveBeenCalledTimes(1);
+    const [kept] = useActiveSessionStore.getState().pendingFinishes;
+    expect(kept!.sets.map((setLog) => [setLog.id, setLog.syncedAt !== null])).toEqual([
+      ["set-rejected", false],
+      ["set-accepted", true],
+    ]);
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+    expect(useActiveSessionStore.getState().pendingFinishes).toEqual([]);
   });
 
   it("keeps a rejected edit unsynced without blocking the next set", async () => {

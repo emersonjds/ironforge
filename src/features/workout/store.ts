@@ -85,6 +85,12 @@ const isApiStatus = (error: unknown, status: number): boolean =>
 
 let inFlightSync: Promise<boolean> | null = null;
 const postsInFlight = new Set<string>();
+const rejectedSetIds = new Set<string>();
+
+const rejectIfInvalid = (setId: string, error: unknown): false => {
+  if (isApiStatus(error, 422)) rejectedSetIds.add(setId);
+  return false;
+};
 
 const visibleSets = <Row extends SetLog>(sets: Row[]): Row[] =>
   sets.filter((setLog) => !setLog.deletedAt);
@@ -218,7 +224,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             })
             .finally(() => postsInFlight.delete(newSet.id));
         } catch (error) {
-          return isApiStatus(error, 422);
+          return rejectIfInvalid(newSet.id, error);
         }
         return settleSet(newSet, knownSessionId);
       }
@@ -229,7 +235,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         } catch (error) {
           return isApiStatus(error, 404)
             ? syncNewSet(setLog, knownSessionId)
-            : isApiStatus(error, 422);
+            : rejectIfInvalid(setLog.id, error);
         }
         return settleSet(setLog, knownSessionId);
       }
@@ -245,7 +251,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
 
       async function syncInOrder(sets: LocalSet[], knownSessionId?: string): Promise<boolean> {
         for (const setLog of sets.filter((pending) => !isSynced(pending))) {
-          if (!(await syncSet(setLog, knownSessionId))) return false;
+          rejectedSetIds.delete(setLog.id);
+          const synced = await syncSet(setLog, knownSessionId);
+          if (!synced && !rejectedSetIds.has(setLog.id)) return false;
         }
         return true;
       }
@@ -301,11 +309,10 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
       async function syncFinishedSession(finished: PendingFinish): Promise<boolean> {
         const serverSessionId = await ensureServerSession(finished.id);
         if (!serverSessionId) return false;
-        const synced =
+        return (
           (await syncInOrder(finished.sets, serverSessionId)) &&
-          (await syncEndSession(finished, serverSessionId));
-        if (synced) dropPendingFinish(finished.id);
-        return synced;
+          (await syncEndSession(finished, serverSessionId))
+        );
       }
 
       async function runPendingSync(): Promise<boolean> {
