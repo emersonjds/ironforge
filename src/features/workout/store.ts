@@ -217,8 +217,8 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
               if (newSet.editedAt) await patchSet(newSet);
             })
             .finally(() => postsInFlight.delete(newSet.id));
-        } catch {
-          return false;
+        } catch (error) {
+          return isApiStatus(error, 422);
         }
         return settleSet(newSet, knownSessionId);
       }
@@ -227,7 +227,9 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
         try {
           await patchSet(setLog);
         } catch (error) {
-          return isApiStatus(error, 404) ? syncNewSet(setLog, knownSessionId) : false;
+          return isApiStatus(error, 404)
+            ? syncNewSet(setLog, knownSessionId)
+            : isApiStatus(error, 422);
         }
         return settleSet(setLog, knownSessionId);
       }
