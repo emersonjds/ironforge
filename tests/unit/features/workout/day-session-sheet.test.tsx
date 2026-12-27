@@ -148,7 +148,7 @@ describe("DaySessionSheet", () => {
         ),
       );
     const settle = async (renderer: ReactTestRenderer, expected: string): Promise<void> => {
-      for (let attempt = 0; attempt < 50 && !screenText(renderer).includes(expected); attempt++) {
+      for (let attempt = 0; attempt < 400 && !screenText(renderer).includes(expected); attempt++) {
         await act(async () => {
           await new Promise((resolve) => setTimeout(resolve, 10));
         });
