@@ -41,7 +41,11 @@ jest.mock("@entities/plan", () => ({
   useAssignments: () => mockAssignments,
 }));
 jest.mock("@entities/exercise", () => ({ useExercises: () => mockExercises }));
-const mockSyncedSessions: { data: Session[] | undefined } = { data: undefined };
+const mockSyncedSessions: { data: Session[] | undefined; isLoading: boolean; isError: boolean } = {
+  data: undefined,
+  isLoading: false,
+  isError: false,
+};
 jest.mock("@entities/session", () => ({
   ...jest.requireActual("@entities/session"),
   useConsistencySessions: () => mockSyncedSessions,
@@ -130,7 +134,7 @@ describe("DashboardScreen", () => {
     Object.assign(mockAssignments, { data: undefined, isLoading: false, isError: false });
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false });
     mockDiet.data = undefined;
-    mockSyncedSessions.data = undefined;
+    Object.assign(mockSyncedSessions, { data: undefined, isLoading: false, isError: false });
     useAuthStore.setState({ user: null });
     jest.clearAllMocks();
   });
@@ -355,6 +359,37 @@ describe("DashboardScreen", () => {
         pathname: "/(workout)/preview",
         params: { dayId: "day-b" },
       });
+    });
+
+    it("offers no workout or count while the history loads", async () => {
+      mockSyncedSessions.isLoading = true;
+      const renderer = await renderHome();
+
+      expect(screenText(renderer)).not.toContain("INICIAR TREINO");
+      expect(screenText(renderer)).not.toContain("Próximos Treinos");
+      expect(screenText(renderer)).not.toContain("sessões");
+    });
+
+    it("warns that the sequence is unconfirmed when the history cannot load", async () => {
+      mockSyncedSessions.isError = true;
+      const renderer = await renderHome();
+
+      expect(screenText(renderer)).toContain("Não foi possível conferir seu último treino.");
+      expect(screenText(renderer)).toContain("INICIAR TREINO");
+      expect(screenText(renderer)).not.toContain("sessões");
+    });
+
+    it("counts a late evening workout on its local day", async () => {
+      jest.useFakeTimers({
+        now: new Date("2026-12-14T01:00:00.000Z"),
+        doNotFake: ["setTimeout", "setImmediate", "nextTick", "queueMicrotask"],
+      });
+      const startedAt = "2026-12-14T00:30:00.000Z";
+      mockSyncedSessions.data = [syncedNow({ startedAt, endedAt: startedAt })];
+      const renderer = await renderHome();
+      jest.useRealTimers();
+
+      expect(screenText(renderer)).toContain("1 de 2 sessões");
     });
 
     it("ignores a session still open on the API", async () => {

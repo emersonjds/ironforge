@@ -101,6 +101,12 @@ describe("finished session storage", () => {
     expect(await storedHistory()).toEqual({ "2026-12-01": STORED_SESSION });
   });
 
+  it("files a late evening session under its local day", async () => {
+    await persistSessionToHistory({ ...SESSION, startedAt: "2026-12-02T00:30:00.000Z" });
+
+    expect(Object.keys(await storedHistory())).toEqual(["2026-12-01"]);
+  });
+
   it("keeps valid history days and drops corrupt ones when adding a session", async () => {
     const older: StoredSession = {
       ...STORED_SESSION,

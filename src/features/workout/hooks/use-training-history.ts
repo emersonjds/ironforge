@@ -13,6 +13,8 @@ export type TrainedSession = Session | SessionWithSets;
 interface TrainingHistory {
   byDay: Map<string, TrainedSession>;
   lastSession: TrainedSession | null;
+  isLoading: boolean;
+  isError: boolean;
 }
 
 const startTime = (session: Session): number => Date.parse(session.startedAt);
@@ -21,9 +23,9 @@ const startTime = (session: Session): number => Date.parse(session.startedAt);
 export function useTrainingHistory(): TrainingHistory {
   const storedByDay = useSessionHistory();
   const lastStored = useLastFinishedSession();
-  const { data: syncedSessions } = useConsistencySessions();
+  const { data: syncedSessions, isLoading, isError } = useConsistencySessions();
 
-  return useMemo(() => {
+  const history = useMemo(() => {
     const finishedSynced = (syncedSessions ?? []).filter((session) => session.endedAt !== null);
     const oldestFirst = [...finishedSynced].sort(
       (left, right) => startTime(left) - startTime(right),
@@ -39,4 +41,7 @@ export function useTrainingHistory(): TrainingHistory {
       lastSynced !== null && (!lastStored || startTime(lastSynced) > startTime(lastStored));
     return { byDay, lastSession: isSyncedNewer ? lastSynced : lastStored };
   }, [storedByDay, lastStored, syncedSessions]);
+
+  const hasNoSource = !lastStored && !syncedSessions;
+  return { ...history, isLoading: hasNoSource && isLoading, isError: hasNoSource && isError };
 }

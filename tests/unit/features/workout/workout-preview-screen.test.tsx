@@ -53,7 +53,10 @@ jest.mock("@entities/plan", () => ({
   useAssignments: () => mockAssignments,
 }));
 jest.mock("@entities/exercise", () => ({ useExercises: () => mockExercises }));
-const mockSyncedSessions: { data: Session[] | undefined } = { data: undefined };
+const mockSyncedSessions: { data: Session[] | undefined; isLoading: boolean } = {
+  data: undefined,
+  isLoading: false,
+};
 jest.mock("@entities/session", () => ({
   ...jest.requireActual("@entities/session"),
   useConsistencySessions: () => mockSyncedSessions,
@@ -126,7 +129,7 @@ describe("WorkoutPreviewScreen", () => {
   beforeEach(async () => {
     Object.assign(mockAssignments, { data: [PLAN], isLoading: false, isError: false });
     Object.assign(mockExercises, { data: EXERCISE_CATALOG, isLoading: false, isError: false });
-    mockSyncedSessions.data = undefined;
+    Object.assign(mockSyncedSessions, { data: undefined, isLoading: false });
     delete mockParams.dayId;
     useActiveSessionStore.setState({ session: null, planDay: null });
     await AsyncStorage.clear();
@@ -170,6 +173,14 @@ describe("WorkoutPreviewScreen", () => {
     const renderer = await renderPreview();
 
     expect(screenText(renderer)).toContain("Nenhum plano ativo");
+  });
+
+  it("waits for the history only when no day was chosen", async () => {
+    mockSyncedSessions.isLoading = true;
+    expect(screenText(await renderPreview())).toBe("");
+
+    mockParams.dayId = "day-b";
+    expect(screenText(await renderPreview())).toContain("Costas e bíceps");
   });
 
   it("previews the day after the last session kept by the API", async () => {

@@ -12,6 +12,7 @@ import {
 } from "@entities/session";
 import { reconcileActiveSession, useActiveSessionStore } from "@features/workout/store";
 import { ApiError } from "@shared/lib/api/client";
+import { queryClient } from "@shared/lib/query/client";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -441,6 +442,22 @@ describe("useActiveSessionStore — pending finish retry", () => {
     updateSetMock.mockReset();
     deleteSetMock.mockReset();
     useActiveSessionStore.setState({ session: null, planDay: null, pendingFinishes: [] });
+  });
+
+  it("refreshes the cached sessions only after the API confirms the finish", async () => {
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+    startSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "server-1"));
+    finishSessionMock.mockRejectedValueOnce(new Error("offline"));
+    useActiveSessionStore.getState().startSession(PLAN_DAY, "athlete-1");
+    await flush();
+    useActiveSessionStore.getState().endSession();
+    await flush();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    finishSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "server-1"));
+    await useActiveSessionStore.getState().syncPendingWork();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["sessions"] });
+    invalidate.mockRestore();
   });
 
   it("marks the set synced inside the pending finish even when the finish fails", async () => {

@@ -30,7 +30,7 @@ export function WorkoutPreviewScreen() {
   const { dayId } = useLocalSearchParams<{ dayId?: string }>();
   const assignmentsQuery = useAssignments();
   const exercisesQuery = useExercises();
-  const { lastSession } = useTrainingHistory();
+  const { lastSession, isLoading: isHistoryLoading } = useTrainingHistory();
   const startSession = useActiveSessionStore((s) => s.startSession);
   const user = useAuthStore((s) => s.user);
   const { showHint, dismissHint } = useFirstSheetHint();
@@ -40,7 +40,7 @@ export function WorkoutPreviewScreen() {
     [exercisesQuery.data],
   );
 
-  if (assignmentsQuery.isLoading || exercisesQuery.isLoading) {
+  if (assignmentsQuery.isLoading || exercisesQuery.isLoading || (!dayId && isHistoryLoading)) {
     return (
       <Screen>
         <View className="flex-1 items-center justify-center">
