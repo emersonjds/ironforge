@@ -129,10 +129,10 @@ describe("WorkoutsScreen", () => {
     const text = screenText(renderer);
     expect(text).toContain("Hipertrofia · 8 semanas");
     expect(text).toContain("Peito");
-    expect(text).toContain("1 exercícios · 3 séries");
-    expect(text).toContain("1 exercícios · 4 séries");
+    expect(text).toContain("1 exercício · 3 séries");
+    expect(text).toContain("1 exercício · 4 séries");
 
-    await press(renderer, "Treino Livre, 1 exercícios");
+    await press(renderer, "Treino Livre, 1 exercício");
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/(workout)/preview",
       params: { dayId: "day-b" },

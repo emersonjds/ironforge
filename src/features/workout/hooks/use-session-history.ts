@@ -1,5 +1,5 @@
 import { withoutDeleted } from "@entities/load-history";
-import { SessionWithSetsSchema } from "@entities/session";
+import { dateKey, SessionWithSetsSchema } from "@entities/session";
 import { STORAGE_KEYS } from "@lib/storage/keys";
 import { getPurgeEpoch } from "@lib/storage/user-data";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -8,10 +8,6 @@ import type { StoredSession } from "./use-last-finished-session";
 
 // Record<"YYYY-MM-DD", StoredSession>
 export type SessionHistoryMap = Record<string, StoredSession>;
-
-function toDateKey(isoString: string): string {
-  return isoString.slice(0, 10); // "YYYY-MM-DD"
-}
 
 /**
  * Valida cada entrada no limite do storage com o schema v2, descartando
@@ -42,7 +38,7 @@ export async function persistSessionToHistory(
   const raw = await AsyncStorage.getItem(STORAGE_KEYS.sessionHistory);
   if (epoch !== getPurgeEpoch()) return;
   const history: SessionHistoryMap = raw ? parseHistory(raw) : {};
-  history[toDateKey(session.startedAt)] = session;
+  history[dateKey(new Date(session.startedAt))] = session;
   const stripped = Object.fromEntries(
     Object.entries(history).map(([key, entry]) => [key, { ...entry, bodyweightKg: null }]),
   );

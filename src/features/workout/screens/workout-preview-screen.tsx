@@ -9,12 +9,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
 import { WeekConfigNote } from "@features/workout/components/week-config-note";
 import { useFirstSheetHint } from "@features/workout/hooks/use-first-sheet-hint";
-import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
+import { useTrainingHistory } from "@features/workout/hooks/use-training-history";
 import {
   resolveSessionExercises,
   type SessionExerciseView,
 } from "@features/workout/lib/resolve-session-exercises";
 import { useActiveSessionStore } from "@features/workout/store";
+import { formatCount } from "@lib/utils/format";
 import { colors } from "@theme/colors";
 import { Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
 import { router, useLocalSearchParams } from "expo-router";
@@ -29,7 +30,7 @@ export function WorkoutPreviewScreen() {
   const { dayId } = useLocalSearchParams<{ dayId?: string }>();
   const assignmentsQuery = useAssignments();
   const exercisesQuery = useExercises();
-  const lastSession = useLastFinishedSession();
+  const { lastSession, isLoading: isHistoryLoading } = useTrainingHistory();
   const startSession = useActiveSessionStore((s) => s.startSession);
   const user = useAuthStore((s) => s.user);
   const { showHint, dismissHint } = useFirstSheetHint();
@@ -39,7 +40,7 @@ export function WorkoutPreviewScreen() {
     [exercisesQuery.data],
   );
 
-  if (assignmentsQuery.isLoading || exercisesQuery.isLoading) {
+  if (assignmentsQuery.isLoading || exercisesQuery.isLoading || (!dayId && isHistoryLoading)) {
     return (
       <Screen>
         <View className="flex-1 items-center justify-center">
@@ -128,9 +129,11 @@ export function WorkoutPreviewScreen() {
           </Text>
           <Text variant="title">{planDay.name}</Text>
           <HStack space={2} align="center">
-            <Text variant="bodySmall">{planDay.exercises.length} exercícios</Text>
+            <Text variant="bodySmall">
+              {formatCount(planDay.exercises.length, "exercício", "exercícios")}
+            </Text>
             <Text className="text-text-disabled">·</Text>
-            <Text variant="bodySmall">{totalSets} séries</Text>
+            <Text variant="bodySmall">{formatCount(totalSets, "série", "séries")}</Text>
             <Text className="text-text-disabled">·</Text>
             <Text variant="bodySmall">~{estimatedMinutes} min</Text>
           </HStack>

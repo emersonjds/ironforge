@@ -18,6 +18,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "globalSetup": "<rootDir>/tests/setup/timezone.js",
     "testMatch": [
       "**/tests/unit/**/*.test.ts",
       "**/tests/unit/**/*.test.tsx",

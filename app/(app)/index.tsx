@@ -9,14 +9,17 @@ import {
   resolveNextSession,
   useAssignments,
 } from "@entities/plan";
+import { dateKey } from "@entities/session";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
 import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
 import { WeekConfigNote } from "@features/workout/components/week-config-note";
-import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
-import { useLastFinishedSession } from "@features/workout/hooks/use-last-finished-session";
-import { useSessionHistory } from "@features/workout/hooks/use-session-history";
+import {
+  type TrainedSession,
+  useTrainingHistory,
+} from "@features/workout/hooks/use-training-history";
 import { reconcileActiveSession } from "@features/workout/store";
+import { formatCount } from "@lib/utils/format";
 import { colors } from "@theme/colors";
 import { AppHeader, Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
 import { router } from "expo-router";
@@ -61,12 +64,12 @@ function getGreeting(): string {
 }
 
 export default function DashboardScreen() {
-  const sessionHistory = useSessionHistory();
-  const [sheetSession, setSheetSession] = useState<StoredSession | null>(null);
+  const { byDay, isLoading, isError } = useTrainingHistory();
+  const [sheetSession, setSheetSession] = useState<TrainedSession | null>(null);
   const [sheetDateLabel, setSheetDateLabel] = useState("");
   const [sheetVisible, setSheetVisible] = useState(false);
 
-  function openDaySheet(date: Date, session: StoredSession | null) {
+  function openDaySheet(date: Date, session: TrainedSession | null) {
     setSheetSession(session);
     setSheetDateLabel(
       date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }),
@@ -98,7 +101,11 @@ export default function DashboardScreen() {
 
             <DietShortcutCard />
 
-            <WeekStrip sessionHistory={sessionHistory} onOpenDay={openDaySheet} />
+            <WeekStrip
+              sessionsByDay={byDay}
+              isCountKnown={!isLoading && !isError}
+              onOpenDay={openDaySheet}
+            />
 
             <UpcomingSessions />
           </VStack>
@@ -118,10 +125,11 @@ export default function DashboardScreen() {
 function TodayHeroCard() {
   const assignments = useAssignments();
   const exercises = useExercises();
-  const lastSession = useLastFinishedSession();
+  const history = useTrainingHistory();
+  const { lastSession } = history;
 
   const plan = pickActiveAssignment(assignments.data ?? []);
-  const isLoading = assignments.isLoading || exercises.isLoading;
+  const isLoading = assignments.isLoading || exercises.isLoading || history.isLoading;
 
   useEffect(() => {
     if (!assignments.data) return;
@@ -208,9 +216,14 @@ function TodayHeroCard() {
             <Text className="text-sm text-text-secondary">{musclesSummary}</Text>
           ) : null}
           <Text className="text-xs text-text-tertiary mt-1">
-            {planDay.exercises.length} exercícios · ~{estimatedMin} min
+            {formatCount(planDay.exercises.length, "exercício", "exercícios")} · ~{estimatedMin} min
           </Text>
         </VStack>
+        {history.isError ? (
+          <Text className="text-sm text-text-secondary">
+            Não foi possível conferir seu último treino. Veja se este é o próximo antes de começar.
+          </Text>
+        ) : null}
         {plan ? <WeekConfigNote config={currentWeekConfig(plan, new Date())} /> : null}
         <View className="h-px bg-border-subtle" />
         <Button
@@ -257,11 +270,13 @@ function DietShortcutCard() {
 }
 
 function WeekStrip({
-  sessionHistory,
+  sessionsByDay,
+  isCountKnown,
   onOpenDay,
 }: {
-  sessionHistory: Record<string, StoredSession>;
-  onOpenDay: (date: Date, session: StoredSession | null) => void;
+  sessionsByDay: Map<string, TrainedSession>;
+  isCountKnown: boolean;
+  onOpenDay: (date: Date, session: TrainedSession | null) => void;
 }) {
   const assignments = useAssignments();
   const plan = assignments.data?.find((assignment) => assignment.status === "active");
@@ -272,17 +287,15 @@ function WeekStrip({
     dayDate.setDate(today.getDate() - dayIdx + idx);
     return dayDate;
   });
-  const trainedThisWeek = weekDates.filter(
-    (dayDate) => sessionHistory[dayDate.toISOString().slice(0, 10)],
-  ).length;
+  const trainedThisWeek = weekDates.filter((dayDate) => sessionsByDay.has(dateKey(dayDate))).length;
 
   return (
     <VStack space={3}>
       <HStack justify="between" align="center">
         <Text variant="label">Frequência Semanal</Text>
-        {plan?.days.length ? (
+        {isCountKnown && plan?.days.length ? (
           <Text variant="caption" className="normal-case tracking-normal">
-            {trainedThisWeek} de {plan.days.length} sessões
+            {trainedThisWeek} de {formatCount(plan.days.length, "sessão", "sessões")}
           </Text>
         ) : null}
       </HStack>
@@ -290,8 +303,7 @@ function WeekStrip({
         {DAY_SHORT.map((abbrev, idx) => {
           const isToday = idx === dayIdx;
           const dayDate = weekDates[idx] ?? today;
-          const dateKey = dayDate.toISOString().slice(0, 10);
-          const sessionForDay = sessionHistory[dateKey] ?? null;
+          const sessionForDay = sessionsByDay.get(dateKey(dayDate)) ?? null;
           const isDone = sessionForDay !== null;
 
           const containerClass = isToday
@@ -345,7 +357,7 @@ function upcomingDays(
 function UpcomingSessions() {
   const assignments = useAssignments();
   const exercises = useExercises();
-  const lastSession = useLastFinishedSession();
+  const { lastSession, isLoading: isHistoryLoading } = useTrainingHistory();
 
   const plan = pickActiveAssignment(assignments.data ?? []);
   const byId = useMemo(
@@ -362,7 +374,8 @@ function UpcomingSessions() {
     return upcomingDays(plan, resolved);
   }, [plan, lastSession]);
 
-  if (assignments.isLoading || exercises.isLoading || days.length === 0) return null;
+  if (assignments.isLoading || exercises.isLoading || isHistoryLoading || days.length === 0)
+    return null;
 
   return (
     <VStack space={3}>

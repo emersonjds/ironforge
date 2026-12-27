@@ -62,12 +62,8 @@ export default function OnboardingRestrictions() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <Screen edges={["top", "bottom"]} padded={false}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerClassName="px-5 pt-8 pb-10"
-          keyboardShouldPersistTaps="handled"
-        >
-          <VStack space={8}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <VStack space={8} className="px-5 pt-8 pb-10">
             {/* Progress */}
             <VStack space={2}>
               <HStack space={2}>

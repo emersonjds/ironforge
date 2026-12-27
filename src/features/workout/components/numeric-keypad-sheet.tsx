@@ -78,7 +78,7 @@ export function NumericKeypadSheet({
       const parsed = buffer === "" || buffer === "." ? NaN : Number(buffer);
       if (!Number.isNaN(parsed)) {
         if (field === "kg") k = roundHalf(parsed);
-        else if (field === "reps") r = Math.max(0, Math.floor(parsed));
+        else if (field === "reps") r = parsed >= 1 ? Math.floor(parsed) : reps;
         else rr = clamp(Math.floor(parsed), 0, 5);
       }
     }
@@ -99,20 +99,12 @@ export function NumericKeypadSheet({
   function tapDigit(d: string) {
     haptics.tap();
     setBuffer((prev) => {
-      const base =
-        prev ??
-        (field === "kg"
-          ? String(kg)
-          : field === "reps"
-            ? String(reps)
-            : rir === null
-              ? ""
-              : String(rir));
+      const base = prev ?? "";
       if (d === "." && base.includes(".")) return base;
       if (field !== "kg" && d === ".") return base;
       if (base === "0" && d !== ".") return d;
       const next = base + d;
-      return next.length > 6 ? base : next;
+      return next.length > (field === "kg" ? 6 : 3) ? base : next;
     });
   }
 
@@ -126,10 +118,10 @@ export function NumericKeypadSheet({
 
   function tapIncrement(delta: number) {
     haptics.tap();
-    if (field === "kg") setKg((k) => Math.max(0, roundHalf(k + delta)));
-    else if (field === "reps") setReps((r) => Math.max(0, r + Math.sign(delta)));
-    else setRir((r) => clamp((r ?? 0) + Math.sign(delta), 0, 5));
-    setBuffer(null);
+    const current = commitBuffer();
+    if (field === "kg") setKg(Math.max(0, roundHalf(current.kg + delta)));
+    else if (field === "reps") setReps(Math.max(1, current.reps + Math.sign(delta)));
+    else setRir(clamp((current.rir ?? 0) + Math.sign(delta), 0, 5));
   }
 
   function tapSameAsPrevious() {
