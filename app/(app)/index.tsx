@@ -19,6 +19,7 @@ import {
   useTrainingHistory,
 } from "@features/workout/hooks/use-training-history";
 import { reconcileActiveSession } from "@features/workout/store";
+import { formatCount } from "@lib/utils/format";
 import { colors } from "@theme/colors";
 import { AppHeader, Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
 import { router } from "expo-router";
@@ -210,7 +211,7 @@ function TodayHeroCard() {
             <Text className="text-sm text-text-secondary">{musclesSummary}</Text>
           ) : null}
           <Text className="text-xs text-text-tertiary mt-1">
-            {planDay.exercises.length} exercícios · ~{estimatedMin} min
+            {formatCount(planDay.exercises.length, "exercício", "exercícios")} · ~{estimatedMin} min
           </Text>
         </VStack>
         {plan ? <WeekConfigNote config={currentWeekConfig(plan, new Date())} /> : null}
@@ -282,7 +283,7 @@ function WeekStrip({
         <Text variant="label">Frequência Semanal</Text>
         {plan?.days.length ? (
           <Text variant="caption" className="normal-case tracking-normal">
-            {trainedThisWeek} de {plan.days.length} sessões
+            {trainedThisWeek} de {formatCount(plan.days.length, "sessão", "sessões")}
           </Text>
         ) : null}
       </HStack>

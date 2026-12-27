@@ -195,7 +195,7 @@ describe("DashboardScreen", () => {
     const renderer = await renderHome();
 
     expect(screenText(renderer)).toContain("Peito e tríceps");
-    expect(screenText(renderer)).toContain("1 exercícios · ~9 min");
+    expect(screenText(renderer)).toContain("1 exercício · ~9 min");
     await press(renderer, "INICIAR TREINO");
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/(workout)/preview",
@@ -266,6 +266,14 @@ describe("DashboardScreen", () => {
     const renderer = await renderHome();
 
     expect(screenText(renderer)).toContain("0 de 2 sessões");
+  });
+
+  it("uses the singular for a plan of one day", async () => {
+    mockAssignments.data = [{ ...PLAN, days: [DAY] }];
+    const renderer = await renderHome();
+
+    expect(screenText(renderer)).toContain("0 de 1 sessão");
+    expect(screenText(renderer)).not.toContain("sessões");
   });
 
   it("counts only this week's trained days", async () => {

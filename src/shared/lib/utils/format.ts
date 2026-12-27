@@ -6,6 +6,10 @@ export function formatWeight(kg: number, unit: "kg" | "lb" = "kg"): string {
   return `${kg.toFixed(kg % 1 === 0 ? 0 : 1)} kg`;
 }
 
+export function formatCount(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 export function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;

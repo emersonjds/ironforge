@@ -15,6 +15,7 @@ import {
   type SessionExerciseView,
 } from "@features/workout/lib/resolve-session-exercises";
 import { useActiveSessionStore } from "@features/workout/store";
+import { formatCount } from "@lib/utils/format";
 import { colors } from "@theme/colors";
 import { Button, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
 import { router, useLocalSearchParams } from "expo-router";
@@ -128,9 +129,11 @@ export function WorkoutPreviewScreen() {
           </Text>
           <Text variant="title">{planDay.name}</Text>
           <HStack space={2} align="center">
-            <Text variant="bodySmall">{planDay.exercises.length} exercícios</Text>
+            <Text variant="bodySmall">
+              {formatCount(planDay.exercises.length, "exercício", "exercícios")}
+            </Text>
             <Text className="text-text-disabled">·</Text>
-            <Text variant="bodySmall">{totalSets} séries</Text>
+            <Text variant="bodySmall">{formatCount(totalSets, "série", "séries")}</Text>
             <Text className="text-text-disabled">·</Text>
             <Text variant="bodySmall">~{estimatedMinutes} min</Text>
           </HStack>
