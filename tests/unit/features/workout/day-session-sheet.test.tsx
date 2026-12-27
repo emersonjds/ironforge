@@ -1,10 +1,14 @@
 import type { AssignedPlan } from "@entities/plan";
-import type { SetLog } from "@entities/session";
+import type { Session, SetLog } from "@entities/session";
 import { DaySessionSheet } from "@features/workout/components/day-session-sheet";
 import type { StoredSession } from "@features/workout/hooks/use-last-finished-session";
+import { API_BASE_URL } from "@shared/lib/api/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HttpResponse, http } from "msw";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { server } from "../../../msw/server";
 import { ASSIGNED_PLAN, findApiExercise, INCLINE_ID } from "../../../support/assigned-plan";
-import { screenText } from "../../../support/screen";
+import { press, screenText } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -58,19 +62,22 @@ const SESSION: StoredSession = {
 };
 
 const renderSheet = async (
-  session: StoredSession | null,
+  session: StoredSession | Session | null,
   visible = true,
 ): Promise<{ renderer: ReactTestRenderer; onClose: jest.Mock }> => {
   const onClose = jest.fn();
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
     renderer = create(
-      <DaySessionSheet
-        visible={visible}
-        session={session}
-        dateLabel="SEG, 1 DEZ"
-        onClose={onClose}
-      />,
+      <QueryClientProvider client={queryClient}>
+        <DaySessionSheet
+          visible={visible}
+          session={session}
+          dateLabel="SEG, 1 DEZ"
+          onClose={onClose}
+        />
+      </QueryClientProvider>,
     );
   });
   if (!renderer) throw new Error("sheet did not render");
@@ -80,7 +87,7 @@ const renderSheet = async (
 describe("DaySessionSheet", () => {
   it("renders nothing while hidden", async () => {
     const { renderer } = await renderSheet(SESSION, false);
-    expect(renderer.root.children).toEqual([]);
+    expect(screenText(renderer)).toBe("");
   });
 
   it("says nothing was logged on an empty day and closes from the backdrop", async () => {
@@ -119,6 +126,61 @@ describe("DaySessionSheet", () => {
     expect(text).toContain("Supino reto com barra");
     expect(text).toContain("90");
     expect(text).not.toContain("nenhuma série registrada");
+  });
+
+  describe("with a session the device no longer has", () => {
+    const { sets: _sets, ...SYNCED_SESSION } = SESSION;
+    const { deletedAt: _deletedAt, syncedAt: _syncedAt, ...API_SET } = SET;
+    const { syncedAt: _sessionSyncedAt, ...API_SESSION } = SYNCED_SESSION;
+    const audit = {
+      version: 1,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+    const respondWithDetail = () =>
+      server.use(
+        http.get(`${API_BASE_URL}/sessions/session-1`, () =>
+          HttpResponse.json({
+            ...API_SESSION,
+            ...audit,
+            sets: [{ ...API_SET, ...audit, setIndex: 0 }],
+          }),
+        ),
+      );
+    const settle = async (renderer: ReactTestRenderer, expected: string): Promise<void> => {
+      for (let attempt = 0; attempt < 50 && !screenText(renderer).includes(expected); attempt++) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+      }
+    };
+
+    it("loads the sets from the API", async () => {
+      respondWithDetail();
+      const { renderer } = await renderSheet(SYNCED_SESSION);
+      expect(screenText(renderer)).not.toContain("0kg");
+      expect(screenText(renderer)).not.toContain("nenhuma série registrada");
+
+      await settle(renderer, "800kg");
+      expect(screenText(renderer)).toContain("800kg");
+      expect(screenText(renderer)).toContain("Supino reto com barra");
+    });
+
+    it("offers a retry when the sets cannot load", async () => {
+      server.use(
+        http.get(`${API_BASE_URL}/sessions/session-1`, () =>
+          HttpResponse.json({ message: "down" }, { status: 500 }),
+        ),
+      );
+      const { renderer } = await renderSheet(SYNCED_SESSION);
+      await settle(renderer, "Não foi possível");
+      expect(screenText(renderer)).toContain("Não foi possível carregar as séries deste treino.");
+
+      respondWithDetail();
+      await press(renderer, "Tentar de novo");
+      await settle(renderer, "800kg");
+      expect(screenText(renderer)).toContain("800kg");
+    });
   });
 
   it("falls back to a generic title for a day outside the plan", async () => {

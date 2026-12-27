@@ -2,6 +2,7 @@ import { useExercises } from "@entities/exercise";
 import { pickActiveAssignment, useAssignments } from "@entities/plan";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@features/auth/store";
+import { formatCount } from "@lib/utils/format";
 import { colors } from "@theme/colors";
 import { AppHeader, Card, EmptyState, HStack, Screen, Text, VStack } from "@ui/index";
 import { router } from "expo-router";
@@ -99,7 +100,7 @@ export default function WorkoutsScreen() {
                         })
                       }
                       accessibilityRole="button"
-                      accessibilityLabel={`Treino ${day.name}, ${day.exercises.length} exercícios`}
+                      accessibilityLabel={`Treino ${day.name}, ${formatCount(day.exercises.length, "exercício", "exercícios")}`}
                       className="active:opacity-80"
                     >
                       <Card variant="raised" padding="lg">
@@ -119,7 +120,8 @@ export default function WorkoutsScreen() {
                               </Text>
                             ) : null}
                             <Text variant="caption" className="normal-case tracking-normal mt-0.5">
-                              {day.exercises.length} exercícios · {totalSets} séries
+                              {formatCount(day.exercises.length, "exercício", "exercícios")} ·{" "}
+                              {formatCount(totalSets, "série", "séries")}
                             </Text>
                           </VStack>
                           <Ionicons name="chevron-forward" size={20} color={colors.text.tertiary} />

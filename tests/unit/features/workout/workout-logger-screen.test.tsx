@@ -17,7 +17,7 @@ import type { ReactElement } from "react";
 import { ActivityIndicator, Alert, type AlertButton } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { ASSIGNED_PLAN } from "../../../support/assigned-plan";
-import { press, screenText } from "../../../support/screen";
+import { press, screenText, textOf } from "../../../support/screen";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -147,6 +147,12 @@ const pressLabelStart = async (
 ): Promise<void> => {
   const target = findByLabelStart(renderer, prefix);
   await act(async () => target[handler]?.());
+};
+
+const confirmKeypad = async (renderer: ReactTestRenderer): Promise<void> => {
+  await press(renderer, "próximo →");
+  await press(renderer, "próximo →");
+  await press(renderer, "✓ confirmar série");
 };
 
 const logSet = async (
@@ -504,9 +510,7 @@ describe("WorkoutLoggerScreen", () => {
       );
       await pressLabelStart(renderer, "Série 1 registrada");
       await press(renderer, "+5");
-      await press(renderer, "próximo →");
-      await press(renderer, "próximo →");
-      await press(renderer, "✓ confirmar série");
+      await confirmKeypad(renderer);
       expect(loggedWeights()).toEqual([85]);
 
       await pressLabelStart(renderer, "Série 1 registrada");
@@ -516,6 +520,34 @@ describe("WorkoutLoggerScreen", () => {
       await act(async () => alertButton("Excluir").onPress?.());
 
       expect(loggedWeights()).toEqual([]);
+    });
+
+    it("drops the record badge once a logged set is edited", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      await pressLabelStart(renderer, "Registrar série 1");
+      await logSet(renderer, 2, ["9", "0"]);
+      expect(screenText(renderer)).toContain("Novo recorde");
+
+      await pressLabelStart(renderer, "Série 2 registrada");
+      await confirmKeypad(renderer);
+
+      expect(screenText(renderer)).not.toContain("Novo recorde");
+    });
+
+    it("draws the load of the log button in white over green", async () => {
+      seedHistory("ex-bench-barbell");
+      startWith(TWO_EXERCISES);
+      const renderer = await renderLogger();
+      const load = renderer.root.findAll(
+        (node) =>
+          typeof node.type !== "string" &&
+          textOf(node) === "80kg×8" &&
+          node.props.style !== undefined,
+      )[0];
+
+      expect(load?.props.style).toMatchObject({ color: "#FFFFFF" });
     });
 
     it("exposes custom actions on the active and done rows", async () => {

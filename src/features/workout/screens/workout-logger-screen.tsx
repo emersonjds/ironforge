@@ -213,6 +213,7 @@ export function WorkoutLoggerScreen() {
   function handleEditSet(values: KeypadValues) {
     if (editingSetId)
       editSet(editingSetId, { weight: values.kg, reps: values.reps, rir: values.rir });
+    setLastPRMessage(null);
     haptics.setLogged();
     closeKeypad();
   }
@@ -225,6 +226,7 @@ export function WorkoutLoggerScreen() {
         style: "destructive",
         onPress: () => {
           deleteSet(setId);
+          setLastPRMessage(null);
           closeKeypad();
         },
       },
@@ -566,12 +568,12 @@ export function WorkoutLoggerScreen() {
                 : "DEFINIR CARGA"}
             </Text>
             {canOneTap && prefill ? (
-              <Text className="text-forest-100/70 text-sm font-medium">
+              <Text className="text-sm font-medium" style={{ color: colors.text.inverse }}>
                 {prefillLoad ? `${formatKg(prefillLoad)}kg×` : ""}
                 {prefill.reps}
               </Text>
             ) : hydratingHistory ? (
-              <Text className="text-forest-100/70 text-sm font-medium">
+              <Text className="text-sm font-medium" style={{ color: colors.text.inverse }}>
                 {planExercise.repRangeMin}-{planExercise.repRangeMax}
               </Text>
             ) : null}

@@ -19,6 +19,7 @@ import { onSignOutSync, onUserDataPurge } from "@lib/storage/user-data";
 import { randomUuidV4 } from "@lib/utils/uuid";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ApiError } from "@shared/lib/api/client";
+import { queryClient } from "@shared/lib/query/client";
 import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -267,6 +268,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()(
             perceivedFatigue: finished.perceivedFatigue,
             notes: finished.notes,
           });
+          void queryClient.invalidateQueries({ queryKey: ["sessions"] });
           if (findPendingFinish(finished.id)?.sets.every(isSynced)) dropPendingFinish(finished.id);
           return true;
         } catch {
