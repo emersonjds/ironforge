@@ -472,6 +472,57 @@ describe("useActiveSessionStore — pending finish retry", () => {
     expect(useActiveSessionStore.getState().pendingFinishes[0]!.sets[0]!.syncedAt).not.toBeNull();
   });
 
+  it("uploads the rest of the workout and keeps the set the API rejects as invalid", async () => {
+    const [firstSet] = FINISHED.sets;
+    const rejected = { ...firstSet!, id: "set-rejected" };
+    const accepted = { ...firstSet!, id: "set-accepted" };
+    echoSet();
+    logSetMock.mockRejectedValueOnce(new ApiError("invalid", 422, "VALIDATION_ERROR"));
+    finishSessionMock.mockResolvedValue(apiSessionFor(PLAN_DAY, "server-session-1"));
+    useActiveSessionStore.setState({
+      pendingFinishes: [
+        { ...FINISHED, sets: [rejected, accepted], serverSessionId: "server-session-1" },
+      ],
+    });
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(false);
+
+    expect(logSetMock.mock.calls.map(([, sentSet]) => sentSet.id)).toEqual([
+      "set-rejected",
+      "set-accepted",
+    ]);
+    expect(finishSessionMock).toHaveBeenCalledTimes(1);
+    const [kept] = useActiveSessionStore.getState().pendingFinishes;
+    expect(kept!.sets.map((setLog) => [setLog.id, setLog.syncedAt !== null])).toEqual([
+      ["set-rejected", false],
+      ["set-accepted", true],
+    ]);
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(true);
+    expect(useActiveSessionStore.getState().pendingFinishes).toEqual([]);
+  });
+
+  it("keeps a rejected edit unsynced without blocking the next set", async () => {
+    const [firstSet] = ACTIVE.sets;
+    updateSetMock.mockRejectedValue(new ApiError("invalid", 422, "VALIDATION_ERROR"));
+    echoSet();
+    useActiveSessionStore.setState({
+      session: {
+        ...ACTIVE,
+        sets: [
+          { ...firstSet!, id: "set-edited", editedAt: "2026-08-27T10:05:00.000Z", syncedAt: null },
+          { ...firstSet!, id: "set-next", syncedAt: null },
+        ],
+      },
+    });
+
+    await expect(useActiveSessionStore.getState().syncPendingWork()).resolves.toBe(false);
+
+    const [edited, next] = useActiveSessionStore.getState().session!.sets;
+    expect(edited!.syncedAt).toBeNull();
+    expect(next!.syncedAt).not.toBeNull();
+  });
+
   it("treats SET_ALREADY_EXISTS as synced", async () => {
     logSetMock.mockRejectedValue(new ApiError("exists", 409, "SET_ALREADY_EXISTS"));
     useActiveSessionStore.setState({ session: ACTIVE });
