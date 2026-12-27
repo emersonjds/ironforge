@@ -80,6 +80,17 @@ describe("onboarding", () => {
     expect(router.push).toHaveBeenCalledWith("/(onboarding)/demo-videos");
   });
 
+  it("keeps the restrictions content off the screen edges", async () => {
+    const renderer = await render(<OnboardingRestrictions />);
+
+    expect(
+      renderer.root.findAll((node) => typeof node.props.contentContainerClassName === "string"),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAll((node) => String(node.props.className).includes("px-5 pt-8 pb-10")),
+    ).not.toHaveLength(0);
+  });
+
   it("drops an unreadable bodyweight and cleared restrictions", async () => {
     const renderer = await render(<OnboardingRestrictions />);
 
