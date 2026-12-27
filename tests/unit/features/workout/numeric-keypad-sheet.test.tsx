@@ -70,6 +70,30 @@ describe("NumericKeypadSheet", () => {
     expect(onConfirm).toHaveBeenCalledWith({ kg: 40, reps: 10, rir: 1 });
   });
 
+  it("keeps the suggested reps when zero is typed", async () => {
+    const { renderer, onConfirm } = await renderKeypad();
+
+    await tapAll(renderer, ["REPS", "0", "próximo →", "✓ confirmar série"]);
+
+    expect(onConfirm).toHaveBeenCalledWith({ kg: 60, reps: 8, rir: 2 });
+  });
+
+  it("never steps the reps below one", async () => {
+    const { renderer, onConfirm } = await renderKeypad();
+
+    await tapAll(renderer, ["REPS", "1", "-1", "próximo →", "✓ confirmar série"]);
+
+    expect(onConfirm).toHaveBeenCalledWith({ kg: 60, reps: 1, rir: 2 });
+  });
+
+  it("steps from the value being typed", async () => {
+    const { renderer, onConfirm } = await renderKeypad();
+
+    await tapAll(renderer, ["4", "0", "+2.5", "próximo →", "próximo →", "✓ confirmar série"]);
+
+    expect(onConfirm).toHaveBeenCalledWith({ kg: 42.5, reps: 8, rir: 2 });
+  });
+
   it("accepts at most three digits of reps", async () => {
     const { renderer, onConfirm } = await renderKeypad();
 
