@@ -28,6 +28,8 @@ export interface KeypadSuggestion {
   note: string;
 }
 
+const MAX_KG = 9999.5;
+
 export interface NumericKeypadSheetProps {
   visible: boolean;
   initial: KeypadValues;
@@ -77,7 +79,7 @@ export function NumericKeypadSheet({
     if (buffer !== null) {
       const parsed = buffer === "" || buffer === "." ? NaN : Number(buffer);
       if (!Number.isNaN(parsed)) {
-        if (field === "kg") k = roundHalf(parsed);
+        if (field === "kg") k = clamp(roundHalf(parsed), 0, MAX_KG);
         else if (field === "reps") r = parsed >= 1 ? Math.floor(parsed) : reps;
         else rr = clamp(Math.floor(parsed), 0, 5);
       }
@@ -119,7 +121,7 @@ export function NumericKeypadSheet({
   function tapIncrement(delta: number) {
     haptics.tap();
     const current = commitBuffer();
-    if (field === "kg") setKg(Math.max(0, roundHalf(current.kg + delta)));
+    if (field === "kg") setKg(clamp(roundHalf(current.kg + delta), 0, MAX_KG));
     else if (field === "reps") setReps(Math.max(1, current.reps + Math.sign(delta)));
     else setRir(clamp((current.rir ?? 0) + Math.sign(delta), 0, 5));
   }

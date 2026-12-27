@@ -94,6 +94,23 @@ describe("NumericKeypadSheet", () => {
     expect(onConfirm).toHaveBeenCalledWith({ kg: 42.5, reps: 8, rir: 2 });
   });
 
+  it("caps the load at the heaviest value the API stores", async () => {
+    const { renderer, onConfirm } = await renderKeypad();
+
+    await tapAll(renderer, [
+      "9",
+      "9",
+      "9",
+      "9",
+      "9",
+      "próximo →",
+      "próximo →",
+      "✓ confirmar série",
+    ]);
+
+    expect(onConfirm).toHaveBeenCalledWith({ kg: 9999.5, reps: 8, rir: 2 });
+  });
+
   it("accepts at most three digits of reps", async () => {
     const { renderer, onConfirm } = await renderKeypad();
 
@@ -142,11 +159,12 @@ describe("NumericKeypadSheet", () => {
   });
 
   it("caps typed weight at six characters", async () => {
-    const { renderer, onConfirm } = await renderKeypad();
+    const { renderer } = await renderKeypad();
 
-    await tapAll(renderer, ["⌫", "8", "4", "6", "2", "3", "1", "9", "RIR", "✓ confirmar série"]);
+    await tapAll(renderer, ["8", "4", "6", ".", "2", "3", "1"]);
 
-    expect(onConfirm).toHaveBeenCalledWith({ kg: 846231, reps: 8, rir: 2 });
+    expect(screenText(renderer)).toContain("846.23");
+    expect(screenText(renderer)).not.toContain("846.231");
   });
 
   it("closes when the backdrop is tapped", async () => {
