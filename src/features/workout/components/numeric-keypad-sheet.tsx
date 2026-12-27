@@ -99,20 +99,12 @@ export function NumericKeypadSheet({
   function tapDigit(d: string) {
     haptics.tap();
     setBuffer((prev) => {
-      const base =
-        prev ??
-        (field === "kg"
-          ? String(kg)
-          : field === "reps"
-            ? String(reps)
-            : rir === null
-              ? ""
-              : String(rir));
+      const base = prev ?? "";
       if (d === "." && base.includes(".")) return base;
       if (field !== "kg" && d === ".") return base;
       if (base === "0" && d !== ".") return d;
       const next = base + d;
-      return next.length > 6 ? base : next;
+      return next.length > (field === "kg" ? 6 : 3) ? base : next;
     });
   }
 

@@ -53,6 +53,31 @@ describe("NumericKeypadSheet", () => {
     expect(onConfirm).toHaveBeenCalledWith({ kg: 72.5, reps: 10, rir: 5 });
   });
 
+  it("replaces the suggested value with the first typed digit of each field", async () => {
+    const { renderer, onConfirm } = await renderKeypad();
+
+    await tapAll(renderer, [
+      "4",
+      "0",
+      "próximo →",
+      "1",
+      "0",
+      "próximo →",
+      "1",
+      "✓ confirmar série",
+    ]);
+
+    expect(onConfirm).toHaveBeenCalledWith({ kg: 40, reps: 10, rir: 1 });
+  });
+
+  it("accepts at most three digits of reps", async () => {
+    const { renderer, onConfirm } = await renderKeypad();
+
+    await tapAll(renderer, ["REPS", "1", "2", "3", "4", "próximo →", "✓ confirmar série"]);
+
+    expect(onConfirm).toHaveBeenCalledWith({ kg: 60, reps: 123, rir: 2 });
+  });
+
   it("adjusts each field with the quick keys and keeps values at zero or above", async () => {
     const { renderer, onConfirm } = await renderKeypad();
 
